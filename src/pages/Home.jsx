@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-
 import Header from "../components/Header.jsx";
 import Navibar from "../components/Navibar.jsx";
 import Card from "../components/Card.jsx";
@@ -20,6 +19,7 @@ import {
   Clock,
   Cake,
   Send,
+  ArrowUpRight,
 } from "lucide-react";
 
 export default function Home() {
@@ -49,7 +49,7 @@ export default function Home() {
       title: "Sunday Worship Service",
       description:
         "A time of worship, prayer and sharing God's Word.",
-      date: "Sunday, 22 November 2026",
+      date: "Sunday, 6 December 2026",
       time: "09:00 AM – 12:00 PM",
       venue: "MUST Campus",
       category: "Worship",
@@ -59,7 +59,7 @@ export default function Home() {
       title: "Midweek Fellowship",
       description:
         "Growing together through fellowship and Bible study.",
-      date: "Wednesday, 25 November 2026",
+      date: "Wednesday, 2 December 2026",
       time: "05:00 PM – 06:30 PM",
       venue: "MUST Campus",
       category: "Fellowship",
@@ -147,35 +147,42 @@ export default function Home() {
 
       <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-6 md:px-8">
 
-        {/* Welcome Heading */}
         <section className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight">
-            Welcome
-          </h1>
+          <Card className="relative isolate overflow-hidden bg-gray-900 p-7 text-white sm:p-9">
+            <div
+              aria-hidden="true"
+              className="absolute -right-12 -top-20 -z-10 h-64 w-64 rounded-full border-[32px] border-white/5"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-24 right-24 -z-10 h-48 w-48 rounded-full bg-white/5 blur-2xl"
+            />
 
-          <p className="mt-2 text-sm text-gray-500">
-            MUST Assemblies of God Student Church
-          </p>
-        </section>
-
-        {/* Welcome Card */}
-        <section className="mb-8">
-          <Card className="flex items-center gap-5">
-
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-gray-600">
-              <Sparkles size={25} />
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-300">
+              <Sparkles size={15} />
+              MUST Assemblies of God
             </div>
+            <h1 className="mt-5 max-w-xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+              Faith grows better together.
+            </h1>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-gray-300 sm:text-base">
+              A place to worship, find your people and grow in purpose on campus.
+            </p>
 
-            <div>
-              <h2 className="text-lg font-semibold">
-                A Place to Belong
-              </h2>
-
-              <p className="mt-1 text-sm leading-6 text-gray-500">
-                Growing together in faith, fellowship and purpose.
-              </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                to="/services"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-gray-900 transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900"
+              >
+                Explore services <ArrowUpRight size={17} />
+              </Link>
+              <Link
+                to="/my-cell"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                Find your cell <Users size={17} />
+              </Link>
             </div>
-
           </Card>
         </section>
 

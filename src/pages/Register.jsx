@@ -16,6 +16,7 @@ import {
 
 import Card from "../components/Card.jsx";
 import Button from "../components/Button.jsx";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 
 const departments = [
   "Ushering",
@@ -197,20 +198,23 @@ export default function Register() {
     <div className="min-h-screen bg-[#F2F2F2] px-4 py-8 text-gray-900">
 
       {/* Branding */}
-      <div className="mx-auto flex w-full max-w-lg items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
-          <Church size={25} strokeWidth={1.8} />
-        </div>
+      <div className="mx-auto flex w-full max-w-lg items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
+            <Church size={25} strokeWidth={1.8} />
+          </div>
 
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">
-            MUST <span className="text-gray-500">AoG</span>
-          </h1>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight">
+              MUST <span className="text-gray-500">AoG</span>
+            </h1>
 
-          <p className="text-[10px] font-medium tracking-wider text-gray-500">
-            Anointing without measure
-          </p>
+            <p className="text-[10px] font-medium tracking-wider text-gray-500">
+              Anointing without measure
+            </p>
+          </div>
         </div>
+        <ThemeToggle />
       </div>
 
       <main className="mx-auto w-full max-w-lg py-10">

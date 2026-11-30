@@ -9,7 +9,8 @@ import { NavLink } from "react-router-dom";
 import useScrollDirection from "../hooks/useScrollDirection";
 
 export default function Navibar() {
-  const isVisible = useScrollDirection();
+  const { direction, isAtTop, isScrolling } = useScrollDirection();
+  const isVisible = isAtTop || direction === "up" || !isScrolling;
 
   const navItems = [
     { label: "Home", icon: House, href: "/" },
@@ -20,11 +21,12 @@ export default function Navibar() {
 
   return (
     <nav
-      className={`fixed bottom-4 left-0 right-0 z-50 mx-auto w-full max-w-lg px-4 transition-transform duration-300 ease-in-out ${
+      className={`fixed bottom-4 left-0 right-0 z-50 mx-auto w-full max-w-lg px-4 transition-[transform,opacity] duration-200 ease-in-out ${
         isVisible
-          ? "translate-y-0"
-          : "translate-y-[150%]"
+          ? "translate-y-0 opacity-100"
+          : "pointer-events-none translate-y-[150%] opacity-0"
       }`}
+      aria-hidden={!isVisible}
     >
       <div className="flex items-center justify-between rounded-2xl border border-gray-100 bg-white p-2 shadow-lg shadow-black/5">
         {navItems.map(({ label, icon: Icon, href }) => (

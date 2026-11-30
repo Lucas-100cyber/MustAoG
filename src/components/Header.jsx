@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-
+import logo from "../assets/images.jpeg";
+import ThemeToggle from "./ThemeToggle.jsx";
+import useScrollDirection from "../hooks/useScrollDirection.js";
 import {
 Menu,
 X,
 Bell,
 Search,
-Church,
 HandHeart,
 Settings,
 LayoutGrid,
@@ -21,6 +22,9 @@ ChartNoAxesGantt,
 
 export default function Header() {
 const [isOpen, setIsOpen] = useState(false);
+const { scrollY, isScrolling, isAtTop } = useScrollDirection();
+const compactProgress = Math.min(scrollY / 100, 1);
+const isCompact = !isAtTop && isScrolling;
 
 const navLinks = [
 { label: "Home", href: "/" },
@@ -81,22 +85,27 @@ setIsOpen(false);
 return (
 <>
 <header className="sticky top-0 z-50 w-full bg-[#F2F2F2]/95 backdrop-blur-md">
-<div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 md:px-8">
-
-      <a href="/" className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-700">
-          <Church size={23} strokeWidth={1.8} />
+  <div className="mx-auto max-w-3xl px-4 md:px-8">
+    <div className="flex min-h-14 items-center gap-3">
+      <a
+        href="/"
+        aria-label="MUST AoG home"
+        aria-hidden={!isCompact}
+        tabIndex={isCompact ? 0 : -1}
+        className={`flex shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap transition-[width,opacity] duration-300 ease-out ${
+          isCompact ? "opacity-100" : "pointer-events-none w-0 opacity-0"
+        }`}
+        style={{ width: isCompact ? "min(48vw, 190px)" : 0 }}
+      >
+        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-white text-gray-700 sm:h-9 sm:w-9">
+          <img src={logo} alt="" className="h-full w-full object-cover" />
         </div>
-
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-gray-900">
-            MUST <span className="text-gray-500">AoG</span>
-          </h1>
-
-          <p className="text-[10px] font-medium tracking-wider text-gray-500">
-            Annointing without measure
-          </p>
-        </div>
+        <span
+          className="font-bold leading-none tracking-tight text-gray-900 transition-[font-size] duration-300"
+          style={{ fontSize: `${20 - compactProgress * 2}px` }}
+        >
+          MUST <span className="text-gray-500">AoG</span>
+        </span>
       </a>
 
       <nav className="hidden items-center gap-7 md:flex">
@@ -111,7 +120,8 @@ return (
         ))}
       </nav>
 
-      <div className="flex items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+        <ThemeToggle />
         <button
           type="button"
           aria-label="Search"
@@ -139,6 +149,40 @@ return (
         </button>
       </div>
     </div>
+
+    <a
+      href="/"
+      aria-label="MUST AoG home"
+      aria-hidden={isCompact}
+      tabIndex={isCompact ? -1 : 0}
+      className={`flex items-center gap-3 overflow-hidden transition-[max-height,opacity,padding] duration-300 ease-out ${
+        isCompact
+          ? "pointer-events-none max-h-0 pb-0 opacity-0"
+          : "max-h-28 pb-3 opacity-100"
+      }`}
+    >
+      <div
+        className="shrink-0 overflow-hidden rounded-full bg-white text-gray-700 transition-[width,height] duration-300"
+        style={{
+          width: "clamp(48px, 14vw, 64px)",
+          height: "clamp(48px, 14vw, 64px)",
+        }}
+      >
+        <img src={logo} alt="" className="h-full w-full object-cover" />
+      </div>
+      <div className="min-w-0">
+        <p
+          className="whitespace-nowrap font-bold leading-none tracking-tight text-gray-900 transition-[font-size] duration-300"
+          style={{ fontSize: "clamp(38px, 11vw, 52px)" }}
+        >
+          MUST <span className="text-gray-500">AoG</span>
+        </p>
+        <p className="pt-1 text-[10px] font-medium tracking-wider text-gray-500 sm:text-xs">
+          Anointing without measure
+        </p>
+      </div>
+    </a>
+  </div>
   </header>
 
   {isOpen &&
