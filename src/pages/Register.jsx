@@ -32,6 +32,96 @@ const cellGroups = [
   "Antioch",
 ];
 
+const inputClass =
+  "w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-11 pr-4 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-gray-400 focus:bg-white";
+
+const labelClass =
+  "mb-2 block text-sm font-semibold text-gray-700";
+
+const iconClass =
+  "absolute left-4 top-1/2 -translate-y-1/2 text-gray-400";
+
+function SelectField({
+  label,
+  name,
+  icon: Icon,
+  options,
+  placeholder,
+  formData,
+  onChange,
+}) {
+  return (
+    <div>
+      <label htmlFor={name} className={labelClass}>
+        {label}
+      </label>
+
+      <div className="relative">
+        <Icon size={19} className={iconClass} />
+
+        <select
+          id={name}
+          name={name}
+          value={formData[name]}
+          onChange={onChange}
+          required
+          className={`${inputClass} appearance-none cursor-pointer pr-10`}
+        >
+          <option value="">{placeholder}</option>
+
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+
+        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+          ▾
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function InputField({
+  label,
+  name,
+  icon: Icon,
+  type = "text",
+  placeholder,
+  required = true,
+  autoComplete,
+  formData,
+  onChange,
+}) {
+  return (
+    <div>
+      <label htmlFor={name} className={labelClass}>
+        {label} {!required && (
+          <span className="font-normal text-gray-400">(Optional)</span>
+        )}
+      </label>
+
+      <div className="relative">
+        <Icon size={19} className={iconClass} />
+
+        <input
+          id={name}
+          name={name}
+          type={type}
+          value={formData[name]}
+          onChange={onChange}
+          placeholder={placeholder}
+          required={required}
+          autoComplete={autoComplete}
+          className={inputClass}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -103,82 +193,6 @@ export default function Register() {
     );
   };
 
-  const inputClass =
-    "w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-11 pr-4 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-gray-400 focus:bg-white";
-
-  const labelClass =
-    "mb-2 block text-sm font-semibold text-gray-700";
-
-  const iconClass =
-    "absolute left-4 top-1/2 -translate-y-1/2 text-gray-400";
-
-  const SelectField = ({ label, name, icon: Icon, options, placeholder }) => (
-    <div>
-      <label htmlFor={name} className={labelClass}>
-        {label}
-      </label>
-
-      <div className="relative">
-        <Icon size={19} className={iconClass} />
-
-        <select
-          id={name}
-          name={name}
-          value={formData[name]}
-          onChange={handleChange}
-          required
-          className={`${inputClass} appearance-none cursor-pointer pr-10`}
-        >
-          <option value="">{placeholder}</option>
-
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-
-        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
-          ▾
-        </span>
-      </div>
-    </div>
-  );
-
-  const InputField = ({
-    label,
-    name,
-    icon: Icon,
-    type = "text",
-    placeholder,
-    required = true,
-    autoComplete,
-  }) => (
-    <div>
-      <label htmlFor={name} className={labelClass}>
-        {label} {!required && (
-          <span className="font-normal text-gray-400">(Optional)</span>
-        )}
-      </label>
-
-      <div className="relative">
-        <Icon size={19} className={iconClass} />
-
-        <input
-          id={name}
-          name={name}
-          type={type}
-          value={formData[name]}
-          onChange={handleChange}
-          placeholder={placeholder}
-          required={required}
-          autoComplete={autoComplete}
-          className={inputClass}
-        />
-      </div>
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-[#F2F2F2] px-4 py-8 text-gray-900">
 
@@ -233,6 +247,8 @@ export default function Register() {
                   icon={UserRound}
                   placeholder="Enter your full name"
                   autoComplete="name"
+                  formData={formData}
+                  onChange={handleChange}
                 />
 
                 <InputField
@@ -242,6 +258,8 @@ export default function Register() {
                   type="email"
                   placeholder="example@email.com"
                   autoComplete="email"
+                  formData={formData}
+                  onChange={handleChange}
                 />
 
                 <InputField
@@ -251,6 +269,8 @@ export default function Register() {
                   type="tel"
                   placeholder="Enter your phone number"
                   autoComplete="tel"
+                  formData={formData}
+                  onChange={handleChange}
                 />
               </div>
             </section>
@@ -269,6 +289,8 @@ export default function Register() {
                   name="studentId"
                   icon={GraduationCap}
                   placeholder="Enter your student ID"
+                  formData={formData}
+                  onChange={handleChange}
                 />
 
                 <SelectField
@@ -277,6 +299,8 @@ export default function Register() {
                   icon={Building2}
                   options={departments}
                   placeholder="Select your department"
+                  formData={formData}
+                  onChange={handleChange}
                 />
 
                 <InputField
@@ -284,6 +308,8 @@ export default function Register() {
                   name="programme"
                   icon={GraduationCap}
                   placeholder="e.g. Bachelor of Science in Computer Science"
+                  formData={formData}
+                  onChange={handleChange}
                 />
 
                 <div>
@@ -326,6 +352,8 @@ export default function Register() {
                   icon={Users}
                   options={cellGroups}
                   placeholder="Select your cell group"
+                  formData={formData}
+                  onChange={handleChange}
                 />
 
                 <InputField
@@ -334,6 +362,8 @@ export default function Register() {
                   icon={Church}
                   placeholder="Enter your ministry"
                   required={false}
+                  formData={formData}
+                  onChange={handleChange}
                 />
               </div>
             </section>

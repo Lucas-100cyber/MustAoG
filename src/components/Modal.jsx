@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
@@ -8,10 +8,13 @@ onClose,
 title,
 children,
 }) {
+const dialogRef = useRef(null);
+
 useEffect(() => {
 if (!isOpen) return;
 
 const previousOverflow = document.body.style.overflow;
+const previouslyFocusedElement = document.activeElement;
 
 const handleEscape = (event) => {
   if (event.key === "Escape") {
@@ -21,10 +24,16 @@ const handleEscape = (event) => {
 
 document.body.style.overflow = "hidden";
 window.addEventListener("keydown", handleEscape);
+const initialFocusTarget =
+  dialogRef.current?.querySelector("[data-autofocus]") ?? dialogRef.current;
+initialFocusTarget?.focus();
 
 return () => {
   document.body.style.overflow = previousOverflow;
   window.removeEventListener("keydown", handleEscape);
+  if (previouslyFocusedElement instanceof HTMLElement) {
+    previouslyFocusedElement.focus();
+  }
 };
 
 }, [isOpen, onClose]);
@@ -40,6 +49,8 @@ onClick={onClose}
 role="dialog"
 aria-modal="true"
 aria-labelledby="modal-title"
+tabIndex={-1}
+ref={dialogRef}
 className="
 relative w-full max-w-md
 max-h-[85dvh] overflow-y-auto

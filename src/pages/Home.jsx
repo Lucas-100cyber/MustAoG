@@ -207,12 +207,12 @@ export default function Home() {
               Upcoming Services
             </h2>
 
-            <a
-              href="#events"
+            <Link
+              to="/services"
               className="text-xs font-semibold text-gray-500 transition-colors hover:text-gray-900"
             >
               View all
-            </a>
+            </Link>
 
           </div>
 

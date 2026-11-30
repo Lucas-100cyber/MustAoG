@@ -1,10 +1,8 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import {
   Camera,
   UserRound,
-  Mail,
-  Phone,
   GraduationCap,
   Church,
   ShieldCheck,
@@ -29,6 +27,8 @@ export default function Profile() {
 
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const closePhoneModal = useCallback(() => setIsPhoneModalOpen(false), []);
+  const closePasswordModal = useCallback(() => setIsPasswordModalOpen(false), []);
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -306,21 +306,23 @@ export default function Profile() {
       {/* Phone Number Modal */}
       <Modal
         isOpen={isPhoneModalOpen}
-        onClose={() => setIsPhoneModalOpen(false)}
+        onClose={closePhoneModal}
         title="Update Phone Number"
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">
+            <label htmlFor="profile-phone" className="mb-2 block text-sm font-medium text-gray-700">
               Phone Number
             </label>
 
             <input
+              id="profile-phone"
               type="tel"
+              data-autofocus
               value={newPhone}
               onChange={(e) => setNewPhone(e.target.value)}
               placeholder="+265..."
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-gray-400"
+              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-gray-400 focus:bg-white focus-visible:ring-2 focus-visible:ring-gray-200"
             />
           </div>
 
@@ -338,7 +340,7 @@ export default function Profile() {
       {/* Change Password Modal */}
       <Modal
         isOpen={isPasswordModalOpen}
-        onClose={() => setIsPasswordModalOpen(false)}
+        onClose={closePasswordModal}
         title="Change Password"
       >
         <div className="space-y-4">
@@ -348,13 +350,15 @@ export default function Profile() {
             { label: "Confirm New Password", key: "confirm" },
           ].map((field) => (
             <div key={field.key}>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
+              <label htmlFor={`profile-password-${field.key}`} className="mb-2 block text-sm font-medium text-gray-700">
                 {field.label}
               </label>
 
               <div className="relative">
                 <input
+                  id={`profile-password-${field.key}`}
                   type={showPassword ? "text" : "password"}
+                  data-autofocus={field.key === "current" ? "" : undefined}
                   value={passwords[field.key]}
                   onChange={(e) =>
                     setPasswords((prev) => ({
@@ -362,7 +366,7 @@ export default function Profile() {
                       [field.key]: e.target.value,
                     }))
                   }
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 pr-12 text-sm outline-none focus:border-gray-400"
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 pr-12 text-sm outline-none transition focus:border-gray-400 focus:bg-white focus-visible:ring-2 focus-visible:ring-gray-200"
                 />
 
                 <button
