@@ -5,12 +5,15 @@ import {
   CircleUserRound,
 } from "lucide-react";
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import useScrollDirection from "../hooks/useScrollDirection";
 
 export default function Navibar() {
+  const { pathname } = useLocation();
   const { direction, isAtTop, isScrolling } = useScrollDirection();
-  const isVisible = isAtTop || direction === "up" || !isScrolling;
+  const isHomePage = pathname === "/";
+  const isVisible =
+    isAtTop || direction === "up" || (!isHomePage && !isScrolling);
 
   const navItems = [
     { label: "Home", icon: House, href: "/" },

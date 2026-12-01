@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link, useLocation } from "react-router-dom";
 import logo from "../assets/images.jpeg";
 import ThemeToggle from "./ThemeToggle.jsx";
 import useScrollDirection from "../hooks/useScrollDirection.js";
@@ -22,16 +23,22 @@ ChartNoAxesGantt,
 
 export default function Header() {
 const [isOpen, setIsOpen] = useState(false);
-const { scrollY, isScrolling, isAtTop } = useScrollDirection();
+const { scrollY, isAtTop } = useScrollDirection();
+const { pathname } = useLocation();
+const currentRole = pathname.split("/")[1];
+const homeHref = [
+  "member",
+  "cell-admin",
+  "church-admin",
+  "department-director",
+  "superadmin",
+  "program-coordinator",
+  "secretary",
+].includes(currentRole)
+  ? `/${currentRole}/home`
+  : "/";
 const compactProgress = Math.min(scrollY / 100, 1);
-const isCompact = !isAtTop && isScrolling;
-
-const navLinks = [
-{ label: "Home", href: "/" },
-{ label: "About", href: "#about" },
-{ label: "Events", href: "#events" },
-{ label: "Contact", href: "#contact" },
-];
+const isCompact = !isAtTop;
 
 useEffect(() => {
 if (!isOpen) return;
@@ -40,13 +47,14 @@ const handleEscape = (event) => {
   if (event.key === "Escape") setIsOpen(false);
 };
 
+const isMobile = window.matchMedia("(max-width: 767px)").matches;
 const previousOverflow = document.body.style.overflow;
-document.body.style.overflow = "hidden";
+if (isMobile) document.body.style.overflow = "hidden";
 
 window.addEventListener("keydown", handleEscape);
 
 return () => {
-  document.body.style.overflow = previousOverflow;
+  if (isMobile) document.body.style.overflow = previousOverflow;
   window.removeEventListener("keydown", handleEscape);
 };
 
@@ -61,7 +69,7 @@ const menuItems = [
 { label: "About the Publisher", icon: Square, href: "#publisher" },
 { label: "Sign Out", icon: LogOut, action: "logout" },
 { label: "Change Password", icon: LockKeyhole, href: "/profile" },
-{ label: "Hymn Book", icon: ChartNoAxesGantt, href: "www.hymne-app.vercel.app" },
+{ label: "Hymn Book", icon: ChartNoAxesGantt, href: "https://www.hymne-app.vercel.app" },
 ];
 
 const handleMenuAction = async (action) => {
@@ -87,8 +95,8 @@ return (
 <header className="sticky top-0 z-50 w-full bg-[#F2F2F2]/95 backdrop-blur-md">
   <div className="mx-auto max-w-3xl px-4 md:px-8">
     <div className="flex min-h-14 items-center gap-3">
-      <a
-        href="/"
+      <Link
+        to={homeHref}
         aria-label="MUST AoG home"
         aria-hidden={!isCompact}
         tabIndex={isCompact ? 0 : -1}
@@ -106,19 +114,7 @@ return (
         >
           MUST <span className="text-gray-500">AoG</span>
         </span>
-      </a>
-
-      <nav className="hidden items-center gap-7 md:flex">
-        {navLinks.map((link) => (
-          <a
-            key={link.label}
-            href={link.href}
-            className="text-sm font-medium text-gray-600 transition-colors hover:text-black"
-          >
-            {link.label}
-          </a>
-        ))}
-      </nav>
+      </Link>
 
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <ThemeToggle />
@@ -140,18 +136,19 @@ return (
 
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label="Open menu"
+          onClick={() => setIsOpen((open) => !open)}
+          aria-label={isOpen ? "Close menu" : "Open menu"}
           aria-expanded={isOpen}
-          className="rounded-full p-2.5 text-gray-700 transition-colors hover:bg-white md:hidden"
+          aria-controls="header-navigation-menu"
+          className="rounded-full p-2.5 text-gray-700 transition-colors hover:bg-white"
         >
-          <Menu size={22} />
+          {isOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </div>
     </div>
 
-    <a
-      href="/"
+    <Link
+      to={homeHref}
       aria-label="MUST AoG home"
       aria-hidden={isCompact}
       tabIndex={isCompact ? -1 : 0}
@@ -181,17 +178,17 @@ return (
           Anointing without measure
         </p>
       </div>
-    </a>
+    </Link>
   </div>
   </header>
 
   {isOpen &&
     createPortal(
-      <div className="fixed inset-0 z-[9999] md:hidden">
+      <div className="fixed inset-0 z-[9999]">
 
         {/* Background Overlay */}
         <div
-          className="absolute inset-0 bg-black/50"
+          className="absolute inset-0 bg-black/50 md:bg-transparent"
           onClick={() => setIsOpen(false)}
         />
 
@@ -200,7 +197,8 @@ return (
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className="absolute rounded-l-3xl right-0 top-0 flex h-full w-[78%] max-w-sm flex-col bg-[#F8F6F7] px-5 pb-8 pt-20 shadow-xl animate-in slide-in-from-right duration-300"
+          id="header-navigation-menu"
+          className="absolute right-0 top-0 flex h-full w-[78%] max-w-sm flex-col rounded-l-3xl bg-[#F8F6F7] px-5 pb-8 pt-20 shadow-xl animate-in slide-in-from-right duration-300 md:fixed md:right-4 md:top-16 md:h-auto md:max-h-[calc(100vh-5rem)] md:w-80 md:rounded-2xl md:px-4 md:pt-5"
         >
           {/* Close Button */}
           <button
@@ -227,12 +225,25 @@ return (
             {menuItems.map((item) => {
               const Icon = item.icon;
 
-              return (
+              const className =
+                "flex w-full items-center gap-4 rounded-xl px-1 py-4 text-left text-[15px] font-medium text-gray-900 transition-colors hover:bg-gray-200/70";
+
+              return item.href ? (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setIsOpen(false)}
+                  className={className}
+                >
+                  <Icon size={23} strokeWidth={2} />
+                  {item.label}
+                </a>
+              ) : (
                 <button
                   key={item.label}
                   type="button"
                   onClick={() => handleMenuAction(item.action)}
-                  className="flex w-full items-center gap-4 rounded-xl px-1 py-4 text-left text-[15px] font-medium text-gray-900 transition-colors hover:bg-gray-200/70"
+                  className={className}
                 >
                   <Icon size={23} strokeWidth={2} />
                   {item.label}

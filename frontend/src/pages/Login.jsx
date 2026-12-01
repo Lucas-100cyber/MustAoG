@@ -14,6 +14,7 @@ import {
 import Card from "../components/Card.jsx";
 import Button from "../components/Button.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
+import { rolePaths, userRoles } from "../data/roleDashboards.js";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ export default function Login() {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
+    role: "member",
   });
 
   const [error, setError] = useState("");
@@ -54,7 +56,7 @@ export default function Login() {
 
     // Temporary navigation for frontend testing.
     // Replace with navigation after successful authentication.
-    navigate("/");
+    navigate(rolePaths[formData.role]);
   };
 
   return (
@@ -85,7 +87,7 @@ export default function Login() {
 
         <div className="mb-7">
           <span className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-            Member Portal
+            MUST AoG Portal
           </span>
 
           <h2 className="mt-3 text-3xl font-bold tracking-tight">
@@ -93,7 +95,7 @@ export default function Login() {
           </h2>
 
           <p className="mt-2 text-sm leading-6 text-gray-500">
-            Sign in to continue your journey with our church community.
+            Sign in to continue to your church workspace.
           </p>
         </div>
 
@@ -127,6 +129,32 @@ export default function Login() {
                   className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-gray-400 focus:bg-white"
                 />
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="role"
+                className="mb-2 block text-sm font-semibold text-gray-700"
+              >
+                Sign in as
+              </label>
+              <select
+                id="role"
+                name="role"
+                value={formData.role}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm outline-none transition-colors focus:border-gray-400 focus:bg-white"
+              >
+                {userRoles.map((role) => (
+                  <option key={role.value} value={role.value}>
+                    {role.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-2 text-xs leading-5 text-gray-500">
+                Role selection is for preview. Your organization must assign
+                roles through a connected authentication service.
+              </p>
             </div>
 
             {/* Password */}
