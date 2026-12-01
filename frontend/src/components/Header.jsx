@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import logo from "../assets/images.jpeg";
 import ThemeToggle from "./ThemeToggle.jsx";
 import useScrollDirection from "../hooks/useScrollDirection.js";
+import useAuth from "../context/useAuth.js";
 import {
 Menu,
 X,
@@ -25,6 +26,8 @@ export default function Header() {
 const [isOpen, setIsOpen] = useState(false);
 const { scrollY, isAtTop } = useScrollDirection();
 const { pathname } = useLocation();
+const navigate = useNavigate();
+const { signOut } = useAuth();
 const currentRole = pathname.split("/")[1];
 const homeHref = [
   "member",
@@ -73,6 +76,17 @@ const menuItems = [
 ];
 
 const handleMenuAction = async (action) => {
+if (action === "logout") {
+  try {
+    await signOut();
+    setIsOpen(false);
+    navigate("/login", { replace: true });
+  } catch (error) {
+    console.error("Could not sign out.", error);
+  }
+  return;
+}
+
 if (action === "share" && navigator.share) {
 try {
 await navigator.share({

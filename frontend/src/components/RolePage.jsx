@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import Card from "./Card.jsx";
 import Header from "./Header.jsx";
 import useRoleRecords from "../context/useRoleRecords.js";
@@ -23,15 +24,22 @@ export default function RolePage({ role, page }) {
   const content = rolePageContent[role];
   const pageContent = content.pages[page];
   const isOverview = page === "home" || page === "dashboard";
-  const { records, addRecord } = useRoleRecords();
+  const { records, addRecord, isLoading, error } = useRoleRecords();
   const announcements = records.announcements.slice(0, 3);
   const birthdays = records.birthdays.slice(0, 3);
+  const [formError, setFormError] = useState("");
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    addRecord(page, role, Object.fromEntries(formData.entries()));
-    event.currentTarget.reset();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setFormError("");
+    try {
+      await addRecord(page, role, Object.fromEntries(formData.entries()));
+      form.reset();
+    } catch (submitError) {
+      setFormError(submitError.message);
+    }
   };
 
   return (
@@ -47,6 +55,11 @@ export default function RolePage({ role, page }) {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
           {pageContent.description}
         </p>
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            Could not connect to the app database: {error}
+          </p>
+        )}
 
         <nav
           aria-label={`${content.label} pages`}
@@ -164,8 +177,12 @@ export default function RolePage({ role, page }) {
                   )}
                 </div>
               ))}
+              {formError && (
+                <p role="alert" className="text-sm text-red-700">{formError}</p>
+              )}
               <button
                 type="submit"
+                disabled={isLoading}
                 className="rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-gray-800"
               >
                 {pageContent.action.title}
@@ -174,10 +191,16 @@ export default function RolePage({ role, page }) {
           </Card>
         )}
 
-        {!isOverview && records[page].length > 0 && (
+        {!isOverview && (
           <section className="mt-8 space-y-3" aria-label="Recent activity">
             <h2 className="text-lg font-semibold">Recent activity</h2>
-            {records[page].map((record) => (
+            {isLoading ? (
+              <p className="text-sm text-gray-500">Loading records...</p>
+            ) : records[page].length === 0 ? (
+              <p className="rounded-2xl bg-white p-5 text-sm text-gray-500">
+                No records yet.
+              </p>
+            ) : records[page].map((record) => (
               <Card key={record.id}>
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
                   Added by {rolePageContent[record.submittedBy]?.label || "user"}
@@ -201,8 +224,7 @@ export default function RolePage({ role, page }) {
           </section>
         )}
         <p className="mt-8 text-center text-xs text-gray-400">
-          Role permissions are a frontend preview. Secure access must be
-          enforced by the authentication backend.
+          Your workspace and available actions are based on your signed-in account.
         </p>
       </main>
     </div>

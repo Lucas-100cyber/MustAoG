@@ -17,6 +17,7 @@ import {
 import Card from "../components/Card.jsx";
 import Button from "../components/Button.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
+import { registerAccount } from "../lib/authApi.js";
 
 const departments = [
   "Ushering",
@@ -127,6 +128,8 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -151,9 +154,10 @@ export default function Register() {
     }));
   };
 
-  const handleRegister = (event) => {
+  const handleRegister = async (event) => {
     event.preventDefault();
     setError("");
+    setSuccess("");
 
     const requiredFields = [
       "fullName",
@@ -187,11 +191,20 @@ export default function Register() {
       return;
     }
 
-    console.log("Registration form validated.");
-
-    setError(
-      "Your details are ready. Account creation will be enabled once the backend is connected."
-    );
+    setIsSubmitting(true);
+    try {
+      await registerAccount(formData);
+      setSuccess("Your account has been created. You can now sign in.");
+      setFormData((previous) => ({
+        ...previous,
+        password: "",
+        confirmPassword: "",
+      }));
+    } catch (registrationError) {
+      setError(registrationError.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -456,13 +469,20 @@ export default function Register() {
             {error && (
               <p
                 role="alert"
-                className={`rounded-xl px-4 py-3 text-sm ${
-                  error.startsWith("Your details")
-                    ? "bg-green-50 text-green-700"
-                    : "bg-red-50 text-red-600"
-                }`}
+                className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600"
               >
                 {error}
+              </p>
+            )}
+            {success && (
+              <p
+                role="status"
+                className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700"
+              >
+                {success}{" "}
+                <Link to="/login" className="font-semibold underline">
+                  Sign in
+                </Link>
               </p>
             )}
 
@@ -471,9 +491,10 @@ export default function Register() {
               type="submit"
               variant="primary"
               size="lg"
+              disabled={isSubmitting}
               className="w-full"
             >
-              Create Account
+              {isSubmitting ? "Creating account..." : "Create Account"}
               <ArrowRight size={18} />
             </Button>
 

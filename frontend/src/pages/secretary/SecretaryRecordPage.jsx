@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import useRoleRecords from "../../context/useRoleRecords.js";
 import Card from "../../components/Card.jsx";
 import Header from "../../components/Header.jsx";
@@ -48,14 +49,21 @@ function formatDate(value) {
 
 export default function SecretaryRecordPage({ type }) {
   const definition = recordTypes[type];
-  const { records, addRecord } = useRoleRecords();
+  const { records, addRecord, isLoading, error } = useRoleRecords();
+  const [formError, setFormError] = useState("");
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const formData = new FormData(form);
     const record = Object.fromEntries(formData.entries());
-    addRecord(type, "secretary", record);
-    event.currentTarget.reset();
+    setFormError("");
+    try {
+      await addRecord(type, "secretary", record);
+      form.reset();
+    } catch (submitError) {
+      setFormError(submitError.message);
+    }
   };
 
   return (
@@ -71,6 +79,11 @@ export default function SecretaryRecordPage({ type }) {
         <p className="mt-2 text-sm leading-6 text-gray-500">
           {definition.description}
         </p>
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            Could not connect to the app database: {error}
+          </p>
+        )}
 
         <nav aria-label="Secretary pages" className="mt-5 flex flex-wrap gap-2">
           {secretaryPages.map((page) => (
@@ -113,8 +126,12 @@ export default function SecretaryRecordPage({ type }) {
                 )}
               </div>
             ))}
+            {formError && (
+              <p role="alert" className="text-sm text-red-700">{formError}</p>
+            )}
             <button
               type="submit"
+              disabled={isLoading}
               className="rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-gray-800"
             >
               {type === "announcements"
@@ -128,7 +145,11 @@ export default function SecretaryRecordPage({ type }) {
 
         <section className="mt-8 space-y-3" aria-label={`Posted ${definition.title.toLowerCase()}`}>
           <h2 className="text-lg font-semibold">Posted {definition.title.toLowerCase()}</h2>
-          {records[type].length === 0 ? (
+          {isLoading ? (
+            <p className="rounded-2xl bg-white p-5 text-sm text-gray-500">
+              Loading records...
+            </p>
+          ) : records[type].length === 0 ? (
             <p className="rounded-2xl bg-white p-5 text-sm text-gray-500">
               Nothing posted yet.
             </p>

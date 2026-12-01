@@ -6,6 +6,9 @@ import Register from "./pages/Register.jsx"
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { ThemeProvider } from './components/ThemeProvider.jsx'
 import RoleRecordsProvider from './context/RoleRecordsProvider.jsx'
+import AuthProvider from './context/AuthProvider.jsx'
+import RequireRole from './components/RequireRole.jsx'
+import SignedInRedirect from './components/SignedInRedirect.jsx'
 
 import MemberHome from './pages/member/Home.jsx'
 import MemberServices from './pages/member/Services.jsx'
@@ -60,30 +63,32 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
       <BrowserRouter>
-        <RoleRecordsProvider>
+        <AuthProvider>
+          <RoleRecordsProvider>
             <Routes>
-              <Route path="/" element={<Navigate to="/member/home" replace />} />
+              <Route path="/" element={<SignedInRedirect />} />
               {roleRoutes.map(([role, HomePage, ServicesPage, CellPage, ProfilePage, DashboardPage]) => (
                 <Route key={role}>
-                  <Route path={`/${role}`} element={<Navigate to={`/${role}/home`} replace />} />
-                  <Route path={`/${role}/home`} element={<HomePage />} />
-                  <Route path={`/${role}/services`} element={<ServicesPage />} />
-                  <Route path={`/${role}/cell`} element={<CellPage />} />
-                  <Route path={`/${role}/profile`} element={<ProfilePage />} />
-                  <Route path={`/${role}/dashboard`} element={<DashboardPage />} />
+                  <Route path={`/${role}`} element={<RequireRole role={role}><Navigate to={`/${role}/home`} replace /></RequireRole>} />
+                  <Route path={`/${role}/home`} element={<RequireRole role={role}><HomePage /></RequireRole>} />
+                  <Route path={`/${role}/services`} element={<RequireRole role={role}><ServicesPage /></RequireRole>} />
+                  <Route path={`/${role}/cell`} element={<RequireRole role={role}><CellPage /></RequireRole>} />
+                  <Route path={`/${role}/profile`} element={<RequireRole role={role}><ProfilePage /></RequireRole>} />
+                  <Route path={`/${role}/dashboard`} element={<RequireRole role={role}><DashboardPage /></RequireRole>} />
                 </Route>
               ))}
-              <Route path="/secretary/announcements" element={<Announcements />} />
-              <Route path="/secretary/birthdays" element={<Birthdays />} />
-              <Route path="/secretary/upcoming-services" element={<UpcomingServices />} />
-              <Route path="/services" element={<Navigate to="/member/services" replace />} />
-              <Route path="/my-cell" element={<Navigate to="/member/cell" replace />} />
-              <Route path="/profile" element={<Navigate to="/member/profile" replace />} />
+              <Route path="/secretary/announcements" element={<RequireRole role="secretary"><Announcements /></RequireRole>} />
+              <Route path="/secretary/birthdays" element={<RequireRole role="secretary"><Birthdays /></RequireRole>} />
+              <Route path="/secretary/upcoming-services" element={<RequireRole role="secretary"><UpcomingServices /></RequireRole>} />
+              <Route path="/services" element={<SignedInRedirect page="services" />} />
+              <Route path="/my-cell" element={<SignedInRedirect page="cell" />} />
+              <Route path="/profile" element={<SignedInRedirect page="profile" />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<SignedInRedirect />} />
             </Routes>
-        </RoleRecordsProvider>
+          </RoleRecordsProvider>
+        </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>
   </StrictMode>

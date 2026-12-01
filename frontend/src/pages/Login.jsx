@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import {
   Church,
@@ -14,21 +14,19 @@ import {
 import Card from "../components/Card.jsx";
 import Button from "../components/Button.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
-import { rolePaths, userRoles } from "../data/roleDashboards.js";
+import { rolePaths } from "../data/roleDashboards.js";
+import useAuth from "../context/useAuth.js";
 
 export default function Login() {
   const navigate = useNavigate();
-
+  const { user, isLoading, signIn } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
-
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    role: "member",
   });
-
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -39,7 +37,7 @@ export default function Login() {
     }));
   };
 
-  const handleLogin = (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault();
     setError("");
 
@@ -48,16 +46,28 @@ export default function Login() {
       return;
     }
 
-    // Connect authentication backend here.
-    console.log({
-      ...formData,
-      rememberMe,
-    });
-
-    // Temporary navigation for frontend testing.
-    // Replace with navigation after successful authentication.
-    navigate(rolePaths[formData.role]);
+    setIsSubmitting(true);
+    try {
+      const authenticatedUser = await signIn(formData.email, formData.password);
+      navigate(rolePaths[authenticatedUser.role] || "/login", { replace: true });
+    } catch (loginError) {
+      setError(loginError.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#F2F2F2] text-sm text-gray-500">
+        Checking your account...
+      </main>
+    );
+  }
+
+  if (user) {
+    return <Navigate to={rolePaths[user.role] || "/login"} replace />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F2F2F2] px-4 py-8 text-gray-900">
@@ -131,32 +141,6 @@ export default function Login() {
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="role"
-                className="mb-2 block text-sm font-semibold text-gray-700"
-              >
-                Sign in as
-              </label>
-              <select
-                id="role"
-                name="role"
-                value={formData.role}
-                onChange={handleChange}
-                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm outline-none transition-colors focus:border-gray-400 focus:bg-white"
-              >
-                {userRoles.map((role) => (
-                  <option key={role.value} value={role.value}>
-                    {role.label}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-2 text-xs leading-5 text-gray-500">
-                Role selection is for preview. Your organization must assign
-                roles through a connected authentication service.
-              </p>
-            </div>
-
             {/* Password */}
             <div>
               <div className="mb-2 flex items-center justify-between">
@@ -207,20 +191,6 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Remember Me */}
-            <label className="flex cursor-pointer items-center gap-3">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(event) => setRememberMe(event.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 accent-black"
-              />
-
-              <span className="text-sm text-gray-600">
-                Remember me
-              </span>
-            </label>
-
             {/* Error */}
             {error && (
               <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -233,9 +203,10 @@ export default function Login() {
               type="submit"
               variant="primary"
               size="lg"
+              disabled={isSubmitting}
               className="w-full"
             >
-              Sign In
+              {isSubmitting ? "Signing in..." : "Sign In"}
               <ArrowRight size={18} />
             </Button>
 
