@@ -1,43 +1,55 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
-
+import { motion, useReducedMotion } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  Church,
-  Mail,
-  LockKeyhole,
+  ArrowLeft,
+  ArrowRight,
   Eye,
   EyeOff,
-  ArrowRight,
+  LockKeyhole,
+  Mail,
+  Moon,
   ShieldCheck,
+  Sun,
 } from "lucide-react";
 
-import Card from "../components/Card.jsx";
-import Button from "../components/Button.jsx";
-import ThemeToggle from "../components/ThemeToggle.jsx";
-import { rolePaths } from "../data/roleDashboards.js";
+import logo from "../assets/logo.jpeg";
+import loginImage from "../assets/images/debate.jpg";
+import useTheme from "../hooks/useTheme.js";
+import { loginAccount } from "../lib/authApi.js";
 import useAuth from "../context/useAuth.js";
+
+const roleRoutes = {
+  member: "/member/home",
+  "cell-admin": "/cell-admin",
+  "church-admin": "/church-admin",
+  "department-director": "/department-director",
+  "project-director": "/department-director",
+  superadmin: "/superadmin",
+  "program-coordinator": "/program-coordinator",
+  "project-coordinator": "/program-coordinator",
+  secretary: "/secretary",
+};
 
 export default function Login() {
   const navigate = useNavigate();
-  const { user, isLoading, signIn } = useAuth();
+  const shouldReduceMotion = useReducedMotion();
+  const { theme, toggleTheme } = useTheme();
+  const { setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  });
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [formData, setFormData] = useState({ email: "", password: "" });
 
   const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
+    setError("");
+    setFormData((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
     }));
   };
 
-  const handleLogin = async (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
 
@@ -48,8 +60,9 @@ export default function Login() {
 
     setIsSubmitting(true);
     try {
-      const authenticatedUser = await signIn(formData.email, formData.password);
-      navigate(rolePaths[authenticatedUser.role] || "/login", { replace: true });
+      const user = await loginAccount(formData.email, formData.password);
+      setUser(user);
+      navigate(roleRoutes[user.role] || "/member/home", { replace: true });
     } catch (loginError) {
       setError(loginError.message);
     } finally {
@@ -57,77 +70,75 @@ export default function Login() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F2F2F2] text-sm text-gray-500">
-        Checking your account...
-      </main>
-    );
-  }
-
-  if (user) {
-    return <Navigate to={rolePaths[user.role] || "/login"} replace />;
-  }
-
   return (
-    <div className="flex min-h-screen flex-col bg-[#F2F2F2] px-4 py-8 text-gray-900">
-
-      {/* Branding */}
-      <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
-            <Church size={25} strokeWidth={1.8} />
-          </div>
-
+    <div className="min-h-screen bg-[#f5f7f6] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
+      <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-10">
+        <Link to="/" className="flex items-center gap-3">
+          <img src={logo} alt="" className="h-10 w-10 rounded-full object-cover" />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">
-              MUST <span className="text-gray-500">AoG</span>
-            </h1>
+            <p className="text-sm font-extrabold">MUST <span className="text-emerald-700 dark:text-emerald-400">AoG</span></p>
+            <p className="text-[9px] tracking-[0.15em] text-slate-500">MEMBER PORTAL</p>
+          </div>
+        </Link>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            aria-label="Toggle theme"
+          >
+            {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
+            <ArrowLeft size={20} />
+          </Link>
+        </div>
+      </header>
 
-            <p className="text-[10px] font-medium tracking-wider text-gray-500">
-              Annointing without measure
+      <main className="mx-auto grid min-h-[calc(100vh-76px)] max-w-6xl items-center gap-8 px-4 pb-10 sm:px-6 lg:grid-cols-[1fr_440px] lg:px-10">
+        <motion.section
+          initial={{ opacity: 0, x: shouldReduceMotion ? 0 : -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="hidden min-h-[520px] flex-col justify-end overflow-hidden rounded-[32px] bg-slate-950 p-10 text-white lg:flex"
+          style={{
+            backgroundImage: `linear-gradient(to top, rgba(2,6,23,.92), rgba(6,78,59,.15)), url(${loginImage})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
+          <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
+            <ShieldCheck size={24} />
+          </span>
+          <h1 className="max-w-lg text-4xl font-extrabold tracking-tight">
+            Welcome back to your community.
+          </h1>
+          <p className="mt-4 max-w-md text-sm leading-7 text-slate-200">
+            Sign in to stay connected with events, your cell and your church workspace.
+          </p>
+        </motion.section>
+
+        <motion.section
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mx-auto w-full max-w-md"
+        >
+          <div className="mb-7">
+            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">
+              MUST AoG portal
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Sign in</h2>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              Enter your account details to continue.
             </p>
           </div>
-        </div>
-        <ThemeToggle />
-      </div>
 
-      {/* Login Content */}
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
-
-        <div className="mb-7">
-          <span className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-            MUST AoG Portal
-          </span>
-
-          <h2 className="mt-3 text-3xl font-bold tracking-tight">
-            Welcome back!
-          </h2>
-
-          <p className="mt-2 text-sm leading-6 text-gray-500">
-            Sign in to continue to your church workspace.
-          </p>
-        </div>
-
-        <Card padding="lg">
-
-          <form onSubmit={handleLogin} className="space-y-5">
-
-            {/* Email */}
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-semibold text-gray-700"
-              >
-                Email Address
+              <label htmlFor="email" className="mb-2 block text-sm font-bold">
+                Email address
               </label>
-
               <div className="relative">
-                <Mail
-                  size={19}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-
+                <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   id="email"
                   name="email"
@@ -135,36 +146,21 @@ export default function Login() {
                   autoComplete="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="Enter your email"
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-gray-400 focus:bg-white"
+                  placeholder="you@example.com"
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900"
                 />
               </div>
             </div>
 
-            {/* Password */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="text-sm font-semibold text-gray-700"
-                >
-                  Password
-                </label>
-
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-semibold text-gray-600 hover:text-black"
-                >
+                <label htmlFor="password" className="text-sm font-bold">Password</label>
+                <button type="button" className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                   Forgot password?
-                </Link>
+                </button>
               </div>
-
               <div className="relative">
-                <LockKeyhole
-                  size={19}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-
+                <LockKeyhole size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   id="password"
                   name="password"
@@ -173,72 +169,43 @@ export default function Login() {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-12 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-gray-400 focus:bg-white"
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-11 pr-12 text-sm outline-none transition focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900"
                 />
-
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={() => setShowPassword((current) => !current)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
                 >
-                  {showPassword ? (
-                    <EyeOff size={19} />
-                  ) : (
-                    <Eye size={19} />
-                  )}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
-            {/* Error */}
             {error && (
-              <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+              <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40">
                 {error}
               </p>
             )}
 
-            {/* Login Button */}
-            <Button
+            <button
               type="submit"
-              variant="primary"
-              size="lg"
               disabled={isSubmitting}
-              className="w-full"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSubmitting ? "Signing in..." : "Sign In"}
-              <ArrowRight size={18} />
-            </Button>
-
-            <p className="mt-7 text-center text-sm text-gray-500">
-  Don't have an account?{" "}
-  <Link
-    to="/register"
-    className="font-semibold text-gray-900 hover:underline"
-  >
-    Create Account
-  </Link>
-</p>
-
+              {isSubmitting ? "Signing in..." : "Sign in"}
+              <ArrowRight size={17} />
+            </button>
           </form>
 
-          
-
-        </Card>
-
-        {/* Security Notice */}
-        <div className="mt-6 flex items-center justify-center gap-2 text-xs text-gray-400">
-          <ShieldCheck size={16} />
-          Your account information is protected.
-        </div>
-
+          <p className="mt-7 text-center text-sm text-slate-500 dark:text-slate-400">
+            New to the community?{" "}
+            <Link to="/register" className="font-bold text-emerald-700 dark:text-emerald-400">
+              Create account
+            </Link>
+          </p>
+        </motion.section>
       </main>
-
-      {/* Footer */}
-      <footer className="py-4 text-center text-xs text-gray-400">
-        © {new Date().getFullYear()} MUST AoG Member Portal
-      </footer>
-
     </div>
   );
 }

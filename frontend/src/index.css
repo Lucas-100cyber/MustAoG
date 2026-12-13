@@ -1,33 +1,41 @@
 
-@import url('https://googleapis.com');
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap");
 
 @import "tailwindcss";
 
+@layer utilities {
+  .scrollbar-hide {
+    -mss-overflow-style: none;
+    scrollbar-width: 10px;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @theme {
-  --font-poppins: "Poppins", sans-serif;
+  --font-nunito: "Nunito", sans-serif;
 }
 
 html {
   background-color: #f2f2f2;
+  font-family: "Nunito", sans-serif;
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  background-color: #0b1220;
+  background-color: #141214;
 }
 
 html[data-theme="dark"] body {
-  background-color: #0b1220;
-  color: #e5e7eb;
+  background-color: #141214;
+  color: #EAE6EA;
 }
 
 html[data-theme="dark"] .min-h-screen {
-  background-color: #0b1220 !important;
-  color: #e5e7eb;
-}
-
-html[data-theme="dark"] header {
-  background-color: rgb(11 18 32 / 92%) !important;
+  background-color: #141214 !important;
+  color: #EAE6EA;
 }
 
 html[data-theme="dark"] [role="dialog"][aria-label="Navigation menu"] {
@@ -36,7 +44,7 @@ html[data-theme="dark"] [role="dialog"][aria-label="Navigation menu"] {
 
 html[data-theme="dark"] .bg-white,
 html[data-theme="dark"] .bg-gray-50 {
-  background-color: #111827 !important;
+  background-color: #211F22 !important;
 }
 
 html[data-theme="dark"] .bg-gray-100 {
@@ -45,21 +53,21 @@ html[data-theme="dark"] .bg-gray-100 {
 
 html[data-theme="dark"] .text-gray-900,
 html[data-theme="dark"] .text-black {
-  color: #f9fafb !important;
+  color: #F5F3F5 !important;
 }
 
 html[data-theme="dark"] .text-gray-800,
 html[data-theme="dark"] .text-gray-700 {
-  color: #e5e7eb !important;
+  color: #F5F3F5 !important;
 }
 
 html[data-theme="dark"] .text-gray-600,
 html[data-theme="dark"] .text-gray-500 {
-  color: #aab5c5 !important;
+  color: #F0EDF0 !important;
 }
 
 html[data-theme="dark"] .text-gray-400 {
-  color: #8995a8 !important;
+  color: #D7D1D7 !important;
 }
 
 html[data-theme="dark"] .text-red-600 {

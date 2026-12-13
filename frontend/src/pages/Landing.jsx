@@ -1,0 +1,442 @@
+import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  CalendarDays,
+  Camera,
+  ChevronRight,
+  Clock3,
+  Heart,
+  MapPin,
+  Menu,
+  Moon,
+  Play,
+  Share2,
+  Sun,
+  Users,
+  X,
+} from "lucide-react";
+
+import logo from "../assets/logo.jpeg";
+import fellowshipImage from "../assets/images/IMG-20260320-WA0005.jpg";
+import worshipImage from "../assets/images/debate.jpg";
+import communityImage from "../assets/images/IMG-20260314-WA0007.jpg";
+import { getCommunityOverview, getRecords } from "../lib/authApi.js";
+import useTheme from "../hooks/useTheme.js";
+
+export default function Landing() {
+  const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
+  const { theme, toggleTheme } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [services, setServices] = useState([]);
+  const [community, setCommunity] = useState({
+    memberCount: 0,
+    serviceCount: 0,
+    departments: [],
+    cells: [],
+  });
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getRecords("services"), getCommunityOverview()])
+      .then(([serviceRecords, overview]) => {
+        if (!active) return;
+        setServices(Array.isArray(serviceRecords) ? serviceRecords : []);
+        setCommunity(overview);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const scrollToSection = (id) => {
+    setMenuOpen(false);
+    document.getElementById(id)?.scrollIntoView({
+      behavior: shouldReduceMotion ? "auto" : "smooth",
+    });
+  };
+
+  const navLinks = [
+    ["Activities", "activities"],
+    ["About", "about"],
+    ["Community", "community"],
+  ];
+
+  const pageTransition = shouldReduceMotion
+    ? { duration: 0 }
+    : { duration: 0.25, ease: "easeOut" };
+
+  return (
+    <div className="min-h-screen bg-[#f5f7f6] text-slate-900 dark:bg-slate-950 dark:text-white">
+      <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/90 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-10">
+          <Link to="/" className="flex items-center gap-3" aria-label="MUST AoG home">
+            <img src={logo} alt="" className="h-10 w-10 rounded-full object-cover" />
+            <div>
+              <p className="text-sm font-extrabold tracking-tight">
+                MUST <span className="text-emerald-700 dark:text-emerald-400">AoG</span>
+              </p>
+              <p className="text-[9px] font-medium tracking-[0.18em] text-slate-500">
+                ANNOINTING WITHOUT MEASURE
+              </p>
+            </div>
+          </Link>
+
+          <nav className="hidden items-center gap-7 md:flex" aria-label="Public navigation">
+            {navLinks.map(([label, id]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => scrollToSection(id)}
+                className="text-sm font-semibold text-slate-600 transition hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-400"
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
+            <Link
+              to="/login"
+              className="hidden rounded-full bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800 sm:block"
+            >
+              Member login
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              className="rounded-full p-2.5 md:hidden"
+              aria-label="Open menu"
+            >
+              <Menu size={22} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-10">
+          <motion.div
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={pageTransition}
+            className="relative min-h-[520px] overflow-hidden rounded-[32px] bg-slate-950 text-white shadow-xl"
+          >
+            <img
+              src={worshipImage}
+              alt="MUST Assemblies of God community worship"
+              className="absolute inset-0 h-full w-full object-cover opacity-55"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/85 to-emerald-950/20" />
+            <div className="relative z-10 flex min-h-[520px] max-w-2xl flex-col justify-end p-7 sm:p-10 lg:p-14">
+              <span className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold backdrop-blur">
+                <Heart size={14} fill="currentColor" />
+                Welcome to the community
+              </span>
+              <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
+                Faith, fellowship and purpose on campus.
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-200 sm:text-lg">
+                Discover life, worship and service with MUST Assemblies of God.
+                Everyone is welcome to belong, grow and make a difference.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("activities")}
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-extrabold text-emerald-900 transition hover:bg-emerald-50"
+                >
+                  Explore activities
+                  <ArrowRight size={17} />
+                </button>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold backdrop-blur transition hover:bg-white/15"
+                >
+                  Member login
+                  <ChevronRight size={17} />
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10" id="about">
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.85fr]">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">
+                About our community
+              </p>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                A family growing together in faith.
+              </h2>
+              <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">
+                We are a Christ-centered student community committed to worship,
+                discipleship and meaningful service. Through gatherings, cells and
+                ministry teams, there is a place for every person to connect.
+              </p>
+              <button
+                type="button"
+                onClick={() => scrollToSection("community")}
+                className="mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+              >
+                View our community
+                <ArrowRight size={17} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                [String(community.memberCount), "Members"],
+                [String(community.cells.length), "Cells"],
+                [String(community.departments.length), "Departments"],
+                [String(community.serviceCount), "Activities"],
+              ].map(([value, label], index) => (
+                <div
+                  key={label}
+                  className={`rounded-[24px] p-5 ${
+                    index === 0
+                      ? "bg-emerald-700 text-white"
+                      : "bg-white shadow-sm dark:bg-slate-900"
+                  }`}
+                >
+                  <p className="text-3xl font-extrabold">{value}</p>
+                  <p className={`mt-1 text-sm ${index === 0 ? "text-emerald-100" : "text-slate-500 dark:text-slate-400"}`}>
+                    {label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-white py-16 dark:bg-slate-900/40" id="activities">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+            <div className="mb-7 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">
+                  What's new
+                </p>
+                <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Recent & upcoming</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="hidden items-center gap-1 text-sm font-bold text-emerald-700 dark:text-emerald-400 sm:flex"
+              >
+                View all <ChevronRight size={16} />
+              </button>
+            </div>
+
+            <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+              {services.map((service, index) => (
+                <article
+                  key={service.id}
+                  className="w-[280px] shrink-0 overflow-hidden rounded-[26px] border border-slate-200/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:w-auto"
+                >
+                  <div className="h-40 overflow-hidden bg-emerald-100 dark:bg-slate-800">
+                    {service.poster ? (
+                      <img src={service.poster} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <img
+                        src={index === 1 ? fellowshipImage : communityImage}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="p-5">
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                      {service.category}
+                    </span>
+                    <h3 className="mt-3 font-bold">{service.title}</h3>
+                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                      {service.description}
+                    </p>
+                    <div className="mt-4 space-y-2 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="flex items-center gap-2"><CalendarDays size={14} />{service.date}</p>
+                      <p className="flex items-center gap-2"><Clock3 size={14} />{service.time}</p>
+                      <p className="flex items-center gap-2"><MapPin size={14} />{service.venue}</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10" id="community">
+          <div className="mb-7">
+            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">
+              Find your place
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Departments & cells</h2>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="rounded-[28px] bg-white p-5 dark:bg-slate-900">
+              <h3 className="mb-4 font-bold">Departments</h3>
+              <div className="space-y-3">
+                {community.departments.map(({ name, memberCount }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => navigate("/login")}
+                    className="flex w-full items-center gap-3 rounded-[20px] border border-slate-100 p-3 text-left transition hover:border-emerald-100 hover:bg-emerald-50/60 dark:border-slate-800 dark:hover:border-emerald-900 dark:hover:bg-emerald-950/30"
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                      <Users size={20} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold">{name}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{memberCount} members</span>
+                    </span>
+                    <ChevronRight size={18} className="text-slate-400" />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-[28px] bg-white p-5 dark:bg-slate-900">
+              <h3 className="mb-4 font-bold">Community cells</h3>
+              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+                {community.cells.map((cell) => (
+                  <button
+                    key={cell.name}
+                    type="button"
+                    onClick={() => navigate("/login")}
+                    className="flex items-center justify-between rounded-[20px] bg-slate-50 p-4 text-left transition hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/40"
+                  >
+                    <span>
+                      <span className="block font-bold">{cell.name}</span>
+                      <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">Community cell</span>
+                    </span>
+                    <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">{cell.memberCount}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+          <div className="relative overflow-hidden rounded-[30px] bg-emerald-800 p-7 text-white sm:p-10">
+            <div className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full border-[32px] border-white/10" />
+            <div className="relative z-10 flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-sm font-medium text-emerald-100">Stay connected</p>
+                <h2 className="mt-1 text-3xl font-extrabold">Follow our community</h2>
+                <p className="mt-2 max-w-xl text-sm text-emerald-100">
+                  Updates, testimonies and upcoming moments shared across our channels.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {[
+                  ["Facebook", Share2],
+                  ["Instagram", Camera],
+                  ["YouTube", Play],
+                ].map(([label, Icon]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-label={`Follow us on ${label}`}
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 transition hover:bg-white/25"
+                  >
+                    <Icon size={20} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3 lg:px-10">
+          <div>
+            <div className="flex items-center gap-3">
+              <img src={logo} alt="" className="h-11 w-11 rounded-full object-cover" />
+              <p className="font-extrabold">MUST Assemblies of God</p>
+            </div>
+            <p className="mt-3 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
+              A place to worship, find family and grow in purpose on campus.
+            </p>
+          </div>
+          <div>
+            <p className="font-bold">Explore</p>
+            <div className="mt-3 space-y-2">
+              {navLinks.map(([label, id]) => (
+                <button key={id} type="button" onClick={() => scrollToSection(id)} className="block text-sm text-slate-500 hover:text-emerald-700 dark:text-slate-400">
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="font-bold">Visit & connect</p>
+            <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+              <MapPin size={16} className="mt-1 shrink-0" />
+              Malawi University of Science and Technology
+            </p>
+            <Link to="/login" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-400">
+              Member login <ArrowRight size={15} />
+            </Link>
+          </div>
+        </div>
+        <div className="border-t border-slate-100 py-5 text-center text-xs text-slate-400 dark:border-slate-800">
+          © {new Date().getFullYear()} MUST Assemblies of God
+        </div>
+      </footer>
+
+      {menuOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm"
+          />
+          <motion.aside
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            className="fixed bottom-0 right-0 top-0 z-50 w-[min(82vw,340px)] bg-white p-6 shadow-2xl dark:bg-slate-900"
+          >
+            <div className="flex items-center justify-between">
+              <p className="font-extrabold">Explore MUST AoG</p>
+              <button type="button" onClick={() => setMenuOpen(false)} className="rounded-full p-2" aria-label="Close menu">
+                <X size={21} />
+              </button>
+            </div>
+            <div className="mt-7 space-y-2">
+              {navLinks.map(([label, id]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => scrollToSection(id)}
+                  className="w-full rounded-2xl px-4 py-3 text-left text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  {label}
+                </button>
+              ))}
+              <Link to="/login" className="mt-3 block rounded-full bg-emerald-700 px-4 py-3 text-center text-sm font-bold text-white">
+                Member login
+              </Link>
+            </div>
+          </motion.aside>
+        </>
+      )}
+    </div>
+  );
+}

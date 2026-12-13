@@ -1,53 +1,72 @@
-const apiBase = import.meta.env.VITE_API_URL || "/api/v1";
+const API_BASE = "/api/v1";
 
-async function authRequest(path, options = {}) {
-  const response = await fetch(`${apiBase}${path}`, {
-    ...options,
+async function request(path, options = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
     credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    headers: { "Content-Type": "application/json", ...options.headers },
+    ...options,
   });
 
-  if (response.status === 204) return null;
-
-  const result = await response.json();
+  const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(result.error || "Authentication request failed.");
-    error.status = response.status;
-    throw error;
+    throw new Error(payload.error || "The request could not be completed.");
   }
-
-  return result.data;
+  return payload.data ?? payload;
 }
 
 export function loginAccount(email, password) {
-  return authRequest("/auth/login", {
+  return request("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
 }
 
+export function registerAccount(details) {
+  return request("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
 export function getCurrentUser() {
-  return authRequest("/auth/me");
+  return request("/auth/me");
 }
 
 export function logoutAccount() {
-  return authRequest("/auth/logout", { method: "POST" });
+  return request("/auth/logout", { method: "POST" });
 }
 
-export async function registerAccount(formData) {
-  const response = await fetch(`${apiBase}/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(formData),
+export function updateCurrentUser(details) {
+  return request("/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify(details),
   });
-  const result = await response.json();
+}
 
-  if (!response.ok) {
-    throw new Error(result.error || "Could not create your account.");
-  }
+export function getRecords(section) {
+  return request(`/records/${section}`);
+}
 
-  return result;
+export function createRecord(section, payload) {
+  return request(`/records/${section}`, {
+    method: "POST",
+    body: JSON.stringify({ payload }),
+  });
+}
+
+export function updateRecord(section, id, payload) {
+  return request(`/records/${section}/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ payload }),
+  });
+}
+
+export function deleteRecord(section, id) {
+  return request(`/records/${section}/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function getCommunityOverview() {
+  return request("/community/overview");
 }

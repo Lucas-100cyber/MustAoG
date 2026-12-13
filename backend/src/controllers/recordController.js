@@ -1,5 +1,10 @@
 import { roles } from "../constants/roles.js";
-import { createRecord, listRecords } from "../models/recordRepository.js";
+import {
+  createRecord,
+  deleteRecord,
+  listRecords,
+  updateRecord,
+} from "../models/recordRepository.js";
 
 const sections = new Set([
   "announcements",
@@ -43,7 +48,7 @@ const sectionWriters = {
 
 export async function getRecords(request, response) {
   const { section } = request.params;
-  const role = request.user.role;
+  const role = request.user?.role;
 
   if (!sections.has(section)) {
     return response.status(404).json({ error: "Unknown record section." });
@@ -78,4 +83,38 @@ export async function postRecord(request, response) {
 
   const record = await createRecord(section, role, payload);
   return response.status(201).json({ data: record });
+}
+
+export async function patchRecord(request, response) {
+  const { section, id } = request.params;
+  const { payload } = request.body ?? {};
+  const role = request.user.role;
+
+  if (!sections.has(section) || !sectionWriters[section]?.has(role)) {
+    return response.status(403).json({
+      error: "This role cannot edit records in this section.",
+    });
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return response.status(400).json({ error: "Payload must be an object." });
+  }
+
+  const record = await updateRecord(section, role, id, payload);
+  if (!record) return response.status(404).json({ error: "Record not found." });
+  return response.status(200).json({ data: record });
+}
+
+export async function deleteRecordController(request, response) {
+  const { section, id } = request.params;
+  const role = request.user.role;
+
+  if (!sections.has(section) || !sectionWriters[section]?.has(role)) {
+    return response.status(403).json({
+      error: "This role cannot delete records in this section.",
+    });
+  }
+
+  const deleted = await deleteRecord(section, role, id);
+  if (!deleted) return response.status(404).json({ error: "Record not found." });
+  return response.status(200).json({ data: { id: String(id) } });
 }

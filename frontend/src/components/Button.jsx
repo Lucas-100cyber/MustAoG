@@ -8,7 +8,7 @@ export default function Button({
   ...props
 }) {
   const variantStyles = {
-    primary: "bg-gray-900 text-white hover:bg-gray-800",
+    primary: "bg-gray-800 text-white hover:bg-gray-700",
     secondary: "bg-white text-gray-900 hover:bg-gray-100 border border-gray-200",
     success: "bg-green-600 text-white hover:bg-green-700",
     danger: "bg-red-50 text-red-600 hover:bg-red-100",
@@ -33,7 +33,7 @@ export default function Button({
         inline-flex items-center justify-center gap-2
         rounded-xl font-medium
         transition-colors duration-200
-        focus:outline-none focus:ring-2 focus:ring-gray-300
+        focus:outline-none focus:none focus:ring-gray-300
         disabled:cursor-not-allowed disabled:opacity-50
         ${variantStyles[variant] || variantStyles.primary}
         ${sizeStyles[size] || sizeStyles.md}

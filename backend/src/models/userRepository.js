@@ -100,3 +100,33 @@ export async function createUser(user) {
     role: "member",
   };
 }
+
+export async function updateActiveUser(id, updates) {
+  const allowedFields = {
+    fullName: ["full_name", "fullName"],
+    email: ["email", "email"],
+    phone: ["phone", "phone"],
+    department: ["department", "department"],
+    programme: ["programme", "programme"],
+    yearOfStudy: ["year_of_study", "yearOfStudy"],
+    cellGroup: ["cell_group", "cellGroup"],
+    ministry: ["ministry", "ministry"],
+  };
+
+  const assignments = [];
+  const values = [];
+  for (const [key, [column, outputKey]] of Object.entries(allowedFields)) {
+    if (typeof updates[key] === "string") {
+      assignments.push(`${column} = ?`);
+      values.push(updates[key].trim() || null);
+    }
+  }
+  if (assignments.length === 0) return findActiveUserById(id);
+
+  values.push(id);
+  await pool.execute(
+    `UPDATE users SET ${assignments.join(", ")} WHERE id = ? AND status = 'active'`,
+    values,
+  );
+  return findActiveUserById(id);
+}

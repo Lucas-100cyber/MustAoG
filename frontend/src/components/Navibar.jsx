@@ -1,62 +1,88 @@
 import {
-  House,
-  Grid2X2,
-  Users,
-  CircleUserRound,
+  CalendarDays,
+  Home,
+  Megaphone,
+  UserRound,
 } from "lucide-react";
-
+import { motion } from "framer-motion";
 import { NavLink, useLocation } from "react-router-dom";
-import useScrollDirection from "../hooks/useScrollDirection";
 
-export default function Navibar() {
+const memberNavItems = [
+  { label: "Home", icon: Home, href: "/member/home" },
+  { label: "Services", icon: CalendarDays, href: "/member/home" },
+  { label: "Announcements", icon: Megaphone, href: "/member/home" },
+  { label: "Profile", icon: UserRound, href: "/member/profile" },
+];
+
+export default function Navibar({ activeTab, onNavigate, items }) {
   const { pathname } = useLocation();
-  const { direction, isAtTop, isScrolling } = useScrollDirection();
-  const isHomePage = pathname === "/";
-  const isVisible =
-    isAtTop || direction === "up" || (!isHomePage && !isScrolling);
-
-  const navItems = [
-    { label: "Home", icon: House, href: "/" },
-    { label: "Services", icon: Grid2X2, href: "/services" },
-    { label: "My Cell", icon: Users, href: "/my-cell" },
-    { label: "Profile", icon: CircleUserRound, href: "/profile" },
-  ];
+  const navItems = items || memberNavItems;
 
   return (
-    <nav
-      className={`fixed bottom-4 left-0 right-0 z-50 mx-auto w-full max-w-lg px-4 transition-[transform,opacity] duration-200 ease-in-out ${
-        isVisible
-          ? "translate-y-0 opacity-100"
-          : "pointer-events-none translate-y-[150%] opacity-0"
-      }`}
-      aria-hidden={!isVisible}
-    >
-      <div className="flex items-center justify-between rounded-2xl border border-gray-100 bg-white p-2 shadow-lg shadow-black/5">
-        {navItems.map(({ label, icon: Icon, href }) => (
-          <NavLink
-            key={label}
-            to={href}
-            className={({ isActive }) =>
-              `flex flex-1 items-center justify-center gap-2 rounded-xl py-3 transition-colors ${
-                isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-400 hover:bg-gray-50 hover:text-gray-700"
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon
-                  size={19}
-                  strokeWidth={isActive ? 2.3 : 1.8}
+    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/70 bg-white/90 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
+      <div className="mx-auto flex max-w-lg items-center justify-around">
+        {navItems.map(({ label, icon: Icon, href }) => {
+          const active =
+            activeTab === label ||
+            (!activeTab &&
+              (items
+                ? pathname === href
+                : (label === "Home" && pathname === "/member/home") ||
+                  (label === "Profile" &&
+                    (pathname === "/member/profile" ||
+                      pathname === "/member/dashboard/profile"))));
+
+          const content = (
+            <>
+              {active && (
+                <motion.div
+                  layoutId="active-navigation"
+                  className="absolute inset-x-1 top-0 h-full rounded-2xl bg-emerald-50 dark:bg-emerald-950/70"
+                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
                 />
-                <span className="text-xs font-medium">
-                  {label}
-                </span>
-              </>
-            )}
-          </NavLink>
-        ))}
+              )}
+              <Icon
+                size={21}
+                className={`relative z-10 ${
+                  active
+                    ? "text-emerald-700 dark:text-emerald-300"
+                    : "text-slate-400"
+                }`}
+              />
+              <span
+                className={`relative z-10 text-[10px] font-bold ${
+                  active
+                    ? "text-emerald-800 dark:text-emerald-300"
+                    : "text-slate-500"
+                }`}
+              >
+                {label}
+              </span>
+            </>
+          );
+
+          const className =
+            "relative flex min-w-[68px] flex-col items-center gap-1 rounded-2xl px-3 py-2";
+
+          if (activeTab) {
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => onNavigate?.(label)}
+                className={className}
+              >
+                {content}
+              </button>
+            );
+          }
+
+          return (
+            <NavLink key={label} to={href} className={className}>
+              {content}
+            </NavLink>
+          );
+        })}
       </div>
     </nav>
   );

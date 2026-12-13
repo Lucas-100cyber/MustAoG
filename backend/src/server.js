@@ -1,13 +1,20 @@
 import app from "./app.js";
-import { env } from "./config/env.js";
 import pool from "./db/pool.js";
 import { migrateDatabase } from "./db/migrate.js";
+import dotenv from "dotenv";
+dotenv.config({ path: new URL("../.env", import.meta.url) });
+
+const port = Number.parseInt(process.env.PORT || "4000", 10);
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error("PORT must be a valid TCP port between 1 and 65535.");
+}
 
 try {
   await pool.query("SELECT 1");
   await migrateDatabase();
-  app.listen(env.port, () => {
-    console.log(`MUST AoG API listening on port ${env.port}.`);
+  app.listen(port, () => {
+    console.log(`MUST AoG API listening on port ${port}.`);
   });
 } catch (error) {
   console.error("API startup failed. Check the MySQL configuration and database.", error);

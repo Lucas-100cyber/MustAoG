@@ -1,11 +1,20 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { env } from "../config/env.js";
+import dotenv from "dotenv";
+dotenv.config({ path: new URL("../../.env", import.meta.url) });
 import {
   createUser,
   findActiveUserByEmail,
   findActiveUserById,
+  updateActiveUser,
 } from "../models/userRepository.js";
+
+const sessionCookieName = "must_aog_session";
+const isProduction = process.env.NODE_ENV === "production";
+
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET must be configured.");
+}
 
 const publicUserFields = [
   "id",
@@ -30,13 +39,13 @@ function publicUser(user) {
 function setSessionCookie(response, user) {
   const token = jwt.sign(
     { role: user.role },
-    env.jwtSecret,
+    process.env.JWT_SECRET,
     { algorithm: "HS256", subject: user.id, expiresIn: "8h" },
   );
 
-  response.cookie(env.sessionCookieName, token, {
+  response.cookie(sessionCookieName, token, {
     httpOnly: true,
-    secure: env.isProduction,
+    secure: isProduction,
     sameSite: "lax",
     maxAge: 8 * 60 * 60 * 1000,
     path: "/",
@@ -72,17 +81,26 @@ export async function loginUser(request, response) {
 export async function getCurrentUser(request, response) {
   const user = await findActiveUserById(request.user.id);
   if (!user) {
-    response.clearCookie(env.sessionCookieName, { path: "/" });
+    response.clearCookie(sessionCookieName, { path: "/" });
     return response.status(401).json({ error: "Session is no longer valid." });
   }
 
   return response.status(200).json({ data: publicUser(user) });
 }
 
+export async function updateCurrentUser(request, response) {
+  const updates = request.body ?? {};
+  const user = await updateActiveUser(request.user.id, updates);
+  if (!user) {
+    return response.status(404).json({ error: "Account not found." });
+  }
+  return response.status(200).json({ data: publicUser(user) });
+}
+
 export function logoutUser(_request, response) {
-  response.clearCookie(env.sessionCookieName, {
+  response.clearCookie(sessionCookieName, {
     httpOnly: true,
-    secure: env.isProduction,
+    secure: isProduction,
     sameSite: "lax",
     path: "/",
   });

@@ -43,3 +43,29 @@ export async function createRecord(section, role, payload) {
     ...payload,
   };
 }
+
+export async function updateRecord(section, role, id, payload) {
+  const [result] = await pool.execute(
+    `UPDATE role_records
+     SET payload = ?, created_at = created_at
+     WHERE id = ? AND section = ? AND created_by_role = ?`,
+    [JSON.stringify(payload), id, section, role],
+  );
+
+  if (result.affectedRows === 0) return null;
+  return {
+    id: String(id),
+    section,
+    submittedBy: role,
+    ...payload,
+  };
+}
+
+export async function deleteRecord(section, role, id) {
+  const [result] = await pool.execute(
+    `DELETE FROM role_records
+     WHERE id = ? AND section = ? AND created_by_role = ?`,
+    [id, section, role],
+  );
+  return result.affectedRows > 0;
+}

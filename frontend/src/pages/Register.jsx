@@ -1,136 +1,38 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  UserRound,
-  Mail,
-  Phone,
-  LockKeyhole,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
   Eye,
   EyeOff,
   GraduationCap,
-  Building2,
+  LockKeyhole,
+  Mail,
+  Moon,
+  Phone,
+  Sun,
+  UserRound,
   Users,
-  ArrowRight,
-  Church,
 } from "lucide-react";
 
-import Card from "../components/Card.jsx";
-import Button from "../components/Button.jsx";
-import ThemeToggle from "../components/ThemeToggle.jsx";
+import logo from "../assets/logo.jpeg";
+import useTheme from "../hooks/useTheme.js";
 import { registerAccount } from "../lib/authApi.js";
 
-const departments = [
-  "Ushering",
-  "Praise Team",
-  "Media Team",
-  "Evangelism",
-  "Social Welfare",
-];
-
-const cellGroups = [
-  "Philadelphia",
-  "Betsaida",
-  "Jerusalem",
-  "Antioch",
-];
-
-const inputClass =
-  "w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-11 pr-4 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-gray-400 focus:bg-white";
-
-const labelClass =
-  "mb-2 block text-sm font-semibold text-gray-700";
-
-const iconClass =
-  "absolute left-4 top-1/2 -translate-y-1/2 text-gray-400";
-
-function SelectField({
-  label,
-  name,
-  icon: Icon,
-  options,
-  placeholder,
-  formData,
-  onChange,
-}) {
-  return (
-    <div>
-      <label htmlFor={name} className={labelClass}>
-        {label}
-      </label>
-
-      <div className="relative">
-        <Icon size={19} className={iconClass} />
-
-        <select
-          id={name}
-          name={name}
-          value={formData[name]}
-          onChange={onChange}
-          required
-          className={`${inputClass} appearance-none cursor-pointer pr-10`}
-        >
-          <option value="">{placeholder}</option>
-
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-
-        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
-          ▾
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function InputField({
-  label,
-  name,
-  icon: Icon,
-  type = "text",
-  placeholder,
-  required = true,
-  autoComplete,
-  formData,
-  onChange,
-}) {
-  return (
-    <div>
-      <label htmlFor={name} className={labelClass}>
-        {label} {!required && (
-          <span className="font-normal text-gray-400">(Optional)</span>
-        )}
-      </label>
-
-      <div className="relative">
-        <Icon size={19} className={iconClass} />
-
-        <input
-          id={name}
-          name={name}
-          type={type}
-          value={formData[name]}
-          onChange={onChange}
-          placeholder={placeholder}
-          required={required}
-          autoComplete={autoComplete}
-          className={inputClass}
-        />
-      </div>
-    </div>
-  );
-}
+const departments = ["Ushering", "Praise Team", "Media Team", "Evangelism", "Social Welfare"];
+const cells = ["Philadelphia", "Betsaida", "Jerusalem", "Antioch"];
 
 export default function Register() {
+  const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
+  const { theme, toggleTheme } = useTheme();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -146,46 +48,23 @@ export default function Register() {
   });
 
   const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
+    setError("");
+    setSuccess("");
+    setFormData((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
     }));
   };
 
-  const handleRegister = async (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
     setSuccess("");
-
-    const requiredFields = [
-      "fullName",
-      "email",
-      "phone",
-      "studentId",
-      "department",
-      "programme",
-      "yearOfStudy",
-      "cellGroup",
-      "password",
-      "confirmPassword",
-    ];
-
-    const hasEmptyField = requiredFields.some(
-      (field) => !formData[field].trim()
-    );
-
-    if (hasEmptyField) {
-      setError("Please complete all required fields.");
-      return;
-    }
 
     if (formData.password.length < 8) {
       setError("Password must contain at least 8 characters.");
       return;
     }
-
     if (formData.password !== formData.confirmPassword) {
       setError("Your passwords do not match.");
       return;
@@ -194,9 +73,9 @@ export default function Register() {
     setIsSubmitting(true);
     try {
       await registerAccount(formData);
-      setSuccess("Your account has been created. You can now sign in.");
-      setFormData((previous) => ({
-        ...previous,
+      setSuccess("Account created successfully.");
+      setFormData((current) => ({
+        ...current,
         password: "",
         confirmPassword: "",
       }));
@@ -207,317 +86,191 @@ export default function Register() {
     }
   };
 
+  const fields = [
+    { label: "Full name", name: "fullName", icon: UserRound, type: "text", placeholder: "Enter your full name", autoComplete: "name" },
+    { label: "Email address", name: "email", icon: Mail, type: "email", placeholder: "you@example.com", autoComplete: "email" },
+    { label: "Phone number", name: "phone", icon: Phone, type: "tel", placeholder: "Enter your phone number", autoComplete: "tel" },
+  ];
+
+  const inputClass =
+    "w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-emerald-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white";
+
   return (
-    <div className="min-h-screen bg-[#F2F2F2] px-4 py-8 text-gray-900">
-
-      {/* Branding */}
-      <div className="mx-auto flex w-full max-w-lg items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
-            <Church size={25} strokeWidth={1.8} />
-          </div>
-
+    <div className="min-h-screen bg-[#f5f7f6] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+        <Link to="/" className="flex items-center gap-3">
+          <img src={logo} alt="" className="h-10 w-10 rounded-full object-cover" />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">
-              MUST <span className="text-gray-500">AoG</span>
-            </h1>
-
-            <p className="text-[10px] font-medium tracking-wider text-gray-500">
-              Anointing without measure
-            </p>
+            <p className="text-sm font-extrabold">MUST <span className="text-emerald-700 dark:text-emerald-400">AoG</span></p>
+            <p className="text-[9px] tracking-[0.15em] text-slate-500">CREATE ACCOUNT</p>
           </div>
+        </Link>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            aria-label="Toggle theme"
+          >
+            {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
+            <ArrowLeft size={20} />
+          </Link>
         </div>
-        <ThemeToggle />
-      </div>
+      </header>
 
-      <main className="mx-auto w-full max-w-lg py-10">
-
-        {/* Heading */}
-        <div className="mb-7">
-          <span className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-            Member Portal
-          </span>
-
-          <h2 className="mt-3 text-3xl font-bold tracking-tight">
-            Create your account
-          </h2>
-
-          <p className="mt-2 text-sm leading-6 text-gray-500">
-            Join our church community by providing your personal,
-            academic and membership details.
+      <main className="mx-auto max-w-5xl px-4 pb-12 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6"
+        >
+          <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">
+            Join the community
           </p>
-        </div>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Create your account</h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">
+            Provide your personal, academic and church details to join the member portal.
+          </p>
+        </motion.div>
 
-        <Card padding="lg">
-          <form onSubmit={handleRegister} className="space-y-7">
+        <motion.form
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          onSubmit={handleSubmit}
+          className="space-y-5"
+        >
+          <section className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-6">
+            <h2 className="mb-5 font-bold">Personal information</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {fields.map(({ label, name, icon: Icon, type, placeholder, autoComplete }) => (
+                <div key={name} className={name === "fullName" ? "sm:col-span-2" : ""}>
+                  <label htmlFor={name} className="mb-2 block text-sm font-bold">{label}</label>
+                  <div className="relative">
+                    <Icon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id={name}
+                      name={name}
+                      type={type}
+                      autoComplete={autoComplete}
+                      value={formData[name]}
+                      onChange={handleChange}
+                      placeholder={placeholder}
+                      required
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
 
-            {/* Personal Information */}
-            <section>
-              <h3 className="mb-4 text-sm font-bold text-gray-900">
-                Personal Information
-              </h3>
-
-              <div className="space-y-4">
-                <InputField
-                  label="Full Name"
-                  name="fullName"
-                  icon={UserRound}
-                  placeholder="Enter your full name"
-                  autoComplete="name"
-                  formData={formData}
-                  onChange={handleChange}
-                />
-
-                <InputField
-                  label="Email Address"
-                  name="email"
-                  icon={Mail}
-                  type="email"
-                  placeholder="example@email.com"
-                  autoComplete="email"
-                  formData={formData}
-                  onChange={handleChange}
-                />
-
-                <InputField
-                  label="Phone Number"
-                  name="phone"
-                  icon={Phone}
-                  type="tel"
-                  placeholder="Enter your phone number"
-                  autoComplete="tel"
-                  formData={formData}
-                  onChange={handleChange}
-                />
-              </div>
-            </section>
-
-            <div className="border-t border-gray-100" />
-
-            {/* Academic Information */}
-            <section>
-              <h3 className="mb-4 text-sm font-bold text-gray-900">
-                Academic Information
-              </h3>
-
-              <div className="space-y-4">
-                <InputField
-                  label="Student ID"
-                  name="studentId"
-                  icon={GraduationCap}
-                  placeholder="Enter your student ID"
-                  formData={formData}
-                  onChange={handleChange}
-                />
-
-                <SelectField
-                  label="Department"
-                  name="department"
-                  icon={Building2}
-                  options={departments}
-                  placeholder="Select your department"
-                  formData={formData}
-                  onChange={handleChange}
-                />
-
-                <InputField
-                  label="Programme"
-                  name="programme"
-                  icon={GraduationCap}
-                  placeholder="e.g. Bachelor of Science in Computer Science"
-                  formData={formData}
-                  onChange={handleChange}
-                />
-
-                <div>
-                  <label htmlFor="yearOfStudy" className={labelClass}>
-                    Year of Study
-                  </label>
-
-                  <select
-                    id="yearOfStudy"
-                    name="yearOfStudy"
-                    value={formData.yearOfStudy}
-                    onChange={handleChange}
-                    required
-                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm outline-none focus:border-gray-400 focus:bg-white"
-                  >
-                    <option value="">Select your year of study</option>
-                    <option value="First Year">First Year</option>
-                    <option value="Second Year">Second Year</option>
-                    <option value="Third Year">Third Year</option>
-                    <option value="Fourth Year">Fourth Year</option>
-                    <option value="Fifth Year">Fifth Year</option>
-                    <option value="Other">Other</option>
+          <section className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-6">
+            <h2 className="mb-5 font-bold">Academic information</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                ["Student ID", "studentId", GraduationCap, "Enter your student ID"],
+                ["Programme", "programme", GraduationCap, "e.g. Computer Science"],
+              ].map(([label, name, Icon, placeholder]) => (
+                <div key={name}>
+                  <label htmlFor={name} className="mb-2 block text-sm font-bold">{label}</label>
+                  <div className="relative">
+                    <Icon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input id={name} name={name} value={formData[name]} onChange={handleChange} placeholder={placeholder} required className={inputClass} />
+                  </div>
+                </div>
+              ))}
+              <div>
+                <label htmlFor="department" className="mb-2 block text-sm font-bold">Department</label>
+                <div className="relative">
+                  <Building2 size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <select id="department" name="department" value={formData.department} onChange={handleChange} required className={`${inputClass} appearance-none pr-4`}>
+                    <option value="">Select department</option>
+                    {departments.map((department) => <option key={department}>{department}</option>)}
                   </select>
                 </div>
               </div>
-            </section>
-
-            <div className="border-t border-gray-100" />
-
-            {/* Church Information */}
-            <section>
-              <h3 className="mb-4 text-sm font-bold text-gray-900">
-                Church Information
-              </h3>
-
-              <div className="space-y-4">
-                <SelectField
-                  label="Cell Group"
-                  name="cellGroup"
-                  icon={Users}
-                  options={cellGroups}
-                  placeholder="Select your cell group"
-                  formData={formData}
-                  onChange={handleChange}
-                />
-
-                <InputField
-                  label="Ministry"
-                  name="ministry"
-                  icon={Church}
-                  placeholder="Enter your ministry"
-                  required={false}
-                  formData={formData}
-                  onChange={handleChange}
-                />
+              <div>
+                <label htmlFor="yearOfStudy" className="mb-2 block text-sm font-bold">Year of study</label>
+                <select id="yearOfStudy" name="yearOfStudy" value={formData.yearOfStudy} onChange={handleChange} required className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800">
+                  <option value="">Select year</option>
+                  {["First Year", "Second Year", "Third Year", "Fourth Year", "Fifth Year", "Other"].map((year) => <option key={year}>{year}</option>)}
+                </select>
               </div>
-            </section>
+            </div>
+          </section>
 
-            <div className="border-t border-gray-100" />
-
-            {/* Account Security */}
-            <section>
-              <h3 className="mb-4 text-sm font-bold text-gray-900">
-                Account Security
-              </h3>
-
-              <div className="space-y-4">
-
-                {/* Password */}
-                <div>
-                  <label htmlFor="password" className={labelClass}>
-                    Password
-                  </label>
-
-                  <div className="relative">
-                    <LockKeyhole size={19} className={iconClass} />
-
-                    <input
-                      id="password"
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      value={formData.password}
-                      onChange={handleChange}
-                      placeholder="Create a password"
-                      autoComplete="new-password"
-                      required
-                      className={`${inputClass} pr-12`}
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
-                    >
-                      {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                    </button>
-                  </div>
-
-                  <p className="mt-2 text-xs text-gray-400">
-                    Use at least 8 characters.
-                  </p>
+          <section className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-6">
+            <h2 className="mb-5 font-bold">Church information</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="cellGroup" className="mb-2 block text-sm font-bold">Cell group</label>
+                <div className="relative">
+                  <Users size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <select id="cellGroup" name="cellGroup" value={formData.cellGroup} onChange={handleChange} required className={`${inputClass} appearance-none pr-4`}>
+                    <option value="">Select cell group</option>
+                    {cells.map((cell) => <option key={cell}>{cell}</option>)}
+                  </select>
                 </div>
+              </div>
+              <div>
+                <label htmlFor="ministry" className="mb-2 block text-sm font-bold">Ministry <span className="font-normal text-slate-400">(optional)</span></label>
+                <input id="ministry" name="ministry" value={formData.ministry} onChange={handleChange} placeholder="Enter your ministry" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800" />
+              </div>
+            </div>
+          </section>
 
-                {/* Confirm Password */}
-                <div>
-                  <label htmlFor="confirmPassword" className={labelClass}>
-                    Confirm Password
-                  </label>
-
+          <section className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-6">
+            <h2 className="mb-5 font-bold">Account security</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                ["password", "Password", showPassword, setShowPassword],
+                ["confirmPassword", "Confirm password", showConfirmPassword, setShowConfirmPassword],
+              ].map(([name, label, visible, setVisible]) => (
+                <div key={name}>
+                  <label htmlFor={name} className="mb-2 block text-sm font-bold">{label}</label>
                   <div className="relative">
-                    <LockKeyhole size={19} className={iconClass} />
-
+                    <LockKeyhole size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                      placeholder="Confirm your password"
+                      id={name}
+                      name={name}
+                      type={visible ? "text" : "password"}
                       autoComplete="new-password"
+                      value={formData[name]}
+                      onChange={handleChange}
+                      placeholder={name === "password" ? "Create a password" : "Confirm your password"}
                       required
-                      className={`${inputClass} pr-12`}
+                      className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-12 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800"
                     />
-
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
-                    >
-                      {showConfirmPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                    <button type="button" onClick={() => setVisible((current) => !current)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" aria-label={visible ? "Hide password" : "Show password"}>
+                      {visible ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
                 </div>
-              </div>
-            </section>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-400">Use at least 8 characters.</p>
+          </section>
 
-            {/* Feedback */}
-            {error && (
-              <p
-                role="alert"
-                className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600"
-              >
-                {error}
-              </p>
-            )}
-            {success && (
-              <p
-                role="status"
-                className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700"
-              >
-                {success}{" "}
-                <Link to="/login" className="font-semibold underline">
-                  Sign in
-                </Link>
-              </p>
-            )}
+          {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40">{error}</p>}
+          {success && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <span>{success}</span>
+              <button type="button" onClick={() => navigate("/login")} className="font-bold">Sign in <ArrowRight size={14} className="inline" /></button>
+            </div>
+          )}
 
-            {/* Submit */}
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={isSubmitting}
-              className="w-full"
-            >
-              {isSubmitting ? "Creating account..." : "Create Account"}
-              <ArrowRight size={18} />
-            </Button>
+          <button type="submit" disabled={isSubmitting} className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+            {isSubmitting ? "Creating account..." : "Create account"}
+            <ArrowRight size={17} />
+          </button>
 
-          </form>
-        </Card>
-
-        {/* Login Link */}
-        <p className="mt-7 text-center text-sm text-gray-500">
-          Already have an account?{" "}
-          <Link
-            to="/login"
-            className="font-semibold text-gray-900 hover:underline"
-          >
-            Sign In
-          </Link>
-        </p>
-
+          <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+            Already have an account? <Link to="/login" className="font-bold text-emerald-700 dark:text-emerald-400">Sign in</Link>
+          </p>
+        </motion.form>
       </main>
-
-      <footer className="py-4 text-center text-xs text-gray-400">
-        © {new Date().getFullYear()} MUST AoG Member Portal
-      </footer>
-
     </div>
   );
 }

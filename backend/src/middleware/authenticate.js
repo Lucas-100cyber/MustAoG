@@ -1,15 +1,22 @@
 import jwt from "jsonwebtoken";
-import { env } from "../config/env.js";
+import dotenv from "dotenv";
+dotenv.config({ path: new URL("../../.env", import.meta.url) });
+
+const sessionCookieName = "must_aog_session";
+
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET must be configured.");
+}
 
 export function authenticate(request, response, next) {
-  const token = request.cookies?.[env.sessionCookieName];
+  const token = request.cookies?.[sessionCookieName];
 
   if (!token) {
     return response.status(401).json({ error: "Authentication required." });
   }
 
   try {
-    const claims = jwt.verify(token, env.jwtSecret, {
+    const claims = jwt.verify(token, process.env.JWT_SECRET, {
       algorithms: ["HS256"],
     });
 
