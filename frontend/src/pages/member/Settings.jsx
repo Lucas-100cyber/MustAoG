@@ -2,7 +2,6 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
-  Bell,
   ChevronLeft,
   Eye,
   EyeOff,
@@ -17,9 +16,14 @@ import Button from "../../components/Button.jsx";
 import Modal from "../../components/Modal.jsx";
 import Navibar from "../../components/Navibar.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
+import NotificationBell from "../../components/NotificationBell.jsx";
 import useTheme from "../../hooks/useTheme.js";
 
-export default function Settings() {
+export default function Settings({
+  profilePath = "/member/profile",
+  notificationsPath = "/member/notifications",
+  navItems,
+}) {
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
   const { theme, toggleTheme } = useTheme();
@@ -62,7 +66,7 @@ export default function Settings() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => navigate("/member/profile")}
+                onClick={() => navigate(profilePath)}
                 className="rounded-full p-2 text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800"
                 aria-label="Back to profile"
               >
@@ -88,15 +92,7 @@ export default function Settings() {
               >
                 {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
               </button>
-              <button
-                type="button"
-                onClick={() => navigate("/member/home")}
-                className="relative rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Notifications"
-              >
-                <Bell size={20} />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950" />
-              </button>
+              <NotificationBell href={notificationsPath} />
             </div>
           </div>
         </header>
@@ -216,7 +212,7 @@ export default function Settings() {
         </main>
       </div>
 
-      <Navibar />
+      <Navibar items={navItems} />
 
       <Modal
         isOpen={isPasswordModalOpen}

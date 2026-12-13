@@ -1,7 +1,7 @@
 import pool from "../db/pool.js";
 
 export async function listRecords(section, role) {
-  const isPublicSection = ["announcements", "birthdays", "services"].includes(
+  const isPublicSection = ["announcements", "services"].includes(
     section,
   );
   const [rows] = isPublicSection

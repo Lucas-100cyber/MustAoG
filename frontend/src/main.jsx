@@ -22,6 +22,7 @@ import SecretaryRecords from "./pages/secretary/Records.jsx"
 import SecretaryProfile from "./pages/secretary/Profile.jsx"
 import SecretaryDepartment from "./pages/secretary/Department.jsx"
 import SecretaryCell from "./pages/secretary/Cell.jsx"
+import SecretarySettings from "./pages/secretary/Settings.jsx"
 import { AuthProvider } from "./context/AuthProvider.jsx"
 import ProtectedRoute from "./components/ProtectedRoute.jsx"
 
@@ -35,7 +36,9 @@ createRoot(document.getElementById('root')).render(
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route element={<ProtectedRoute roles={["member"]} />}>
+            <Route path="/member" element={<Navigate to="/member/home" replace />} />
             <Route path="/member/home" element={<MemberHome />} />
+            <Route path="/member/notifications" element={<MemberHome initialTab="Announcements" />} />
             <Route path="/member/dashboard" element={<MemberDashboard />} />
             <Route path="/member/profile" element={<MemberProfile />} />
             <Route path="/member/dashboard/profile" element={<Navigate to="/member/profile" replace />} />
@@ -71,6 +74,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/secretary/profile" element={<SecretaryProfile />} />
             <Route path="/secretary/department" element={<SecretaryDepartment />} />
             <Route path="/secretary/cell" element={<SecretaryCell />} />
+            <Route path="/secretary/settings" element={<SecretarySettings />} />
           </Route>
         </Routes>
       </BrowserRouter>

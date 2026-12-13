@@ -67,6 +67,35 @@ export function deleteRecord(section, id) {
   });
 }
 
+export function getUsers(search = "") {
+  const query = search.trim()
+    ? `?search=${encodeURIComponent(search.trim())}`
+    : "";
+  return request(`/auth/users${query}`);
+}
+
+export function registerForActivity(details) {
+  return request("/activity-registrations", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function cancelActivityRegistration(serviceId) {
+  return request(`/activity-registrations/${encodeURIComponent(serviceId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function getMyActivityRegistrations(serviceId = "") {
+  const query = serviceId ? `?serviceId=${encodeURIComponent(serviceId)}` : "";
+  return request(`/activity-registrations/mine${query}`);
+}
+
+export function getConvenerActivityRegistrations() {
+  return request("/activity-registrations/convener");
+}
+
 export function getCommunityOverview() {
   return request("/community/overview");
 }

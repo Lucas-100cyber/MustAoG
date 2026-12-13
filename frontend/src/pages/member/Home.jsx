@@ -34,8 +34,16 @@ import {
 import timeBasedGreeting from "../../utils/greeting.js";
 import Navibar from "../../components/Navibar.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
+import useUnreadNotifications from "../../hooks/useUnreadNotifications.js";
+import BirthdayModal from "../../components/BirthdayModal.jsx";
 import useAuth from "../../context/useAuth.js";
-import { getRecords } from "../../lib/authApi.js";
+import {
+  cancelActivityRegistration,
+  getMyActivityRegistrations,
+  getConvenerActivityRegistrations,
+  getRecords,
+  registerForActivity,
+} from "../../lib/authApi.js";
 
 // --------------------------------------------------
 // HELPERS
@@ -181,7 +189,7 @@ function ServiceCard({ service, registered, liked, onRegister, onLike, onOpen })
 // MAIN COMPONENT
 // --------------------------------------------------
 
-export default function Home() {
+export default function Home({ initialTab = "Home" }) {
   const shouldReduceMotion = useReducedMotion();
   const routeTo = useNavigate();
   const { user: authenticatedUser } = useAuth();
@@ -193,8 +201,11 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [darkMode, setDarkMode] = useState(false);
   const [services, setServices] = useState([]);
+  const [announcements, setAnnouncements] = useState([]);
+  const [convenerRegistrations, setConvenerRegistrations] = useState([]);
+  const { unreadCount, markRead } = useUnreadNotifications();
 
-  const [registered, setRegistered] = useState([]);
+  const [registered, setRegistered] = useState(new Set());
   const [liked, setLiked] = useState([]);
 
   const user = {
@@ -207,13 +218,52 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    getRecords("services")
-      .then((records) => {
-        if (active) setServices(Array.isArray(records) ? records : []);
+    Promise.all([
+      getRecords("services"),
+      getRecords("announcements"),
+    ])
+      .then(([servicesRecords, announcementRecords]) => {
+        if (!active) return;
+        setServices(Array.isArray(servicesRecords) ? servicesRecords : []);
+        setAnnouncements(Array.isArray(announcementRecords) ? announcementRecords : []);
       })
       .catch(() => {
-        if (active) setServices([]);
+        if (active) {
+          setServices([]);
+          setAnnouncements([]);
+        }
       });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getMyActivityRegistrations()
+      .then((registrations) => {
+        if (!active) return;
+        setRegistered(
+          new Set(
+            (Array.isArray(registrations) ? registrations : []).map(
+              (registration) => registration.serviceId,
+            ),
+          ),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getConvenerActivityRegistrations()
+      .then((registrations) => {
+        if (active) setConvenerRegistrations(Array.isArray(registrations) ? registrations : []);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -223,12 +273,33 @@ export default function Home() {
     service.title?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const toggleRegistration = (id) => {
-    setRegistered((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id]
-    );
+  const toggleRegistration = async (id) => {
+    const isRegistered = registered.has(id);
+    try {
+      if (isRegistered) {
+        await cancelActivityRegistration(id);
+      } else {
+        const service = services.find((item) => String(item.id) === String(id));
+        if (!service?.convenerId) {
+          window.alert("This activity does not have a convener assigned.");
+          return;
+        }
+        await registerForActivity({
+          serviceId: String(id),
+          activityName: service.title,
+          convenerId: service.convenerId,
+          convenerName: service.convenerName,
+        });
+      }
+      setRegistered((current) => {
+        const next = new Set(current);
+        if (isRegistered) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    } catch (error) {
+      window.alert(error.message);
+    }
   };
 
   const toggleLike = (id) => {
@@ -253,6 +324,10 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  useEffect(() => {
+    if (activeTab === "Announcements") markRead();
+  }, [activeTab, markRead]);
+
   const shortcuts = [
     {
       label: "Services",
@@ -265,12 +340,6 @@ export default function Home() {
       icon: Megaphone,
       color: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
       action: () => navigate("Announcements"),
-    },
-    {
-      label: "Birthdays",
-      icon: Cake,
-      color: "bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-300",
-      action: () => navigate("Birthdays"),
     },
     {
       label: "Devotions",
@@ -338,12 +407,19 @@ export default function Home() {
               </button>
 
               <button
-                onClick={() => navigate("Announcements")}
+                onClick={() => {
+                  markRead();
+                  navigate("Announcements");
+                }}
                 className="relative rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Notifications"
+                aria-label={`${unreadCount} unread notifications`}
               >
                 <Bell size={20} />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -487,7 +563,7 @@ export default function Home() {
                         <ServiceCard
                           key={service.id}
                           service={service}
-                          registered={registered.includes(service.id)}
+                          registered={registered.has(service.id)}
                           liked={liked.includes(service.id)}
                           onRegister={() => toggleRegistration(service.id)}
                           onLike={() => toggleLike(service.id)}
@@ -550,7 +626,7 @@ export default function Home() {
                     <ServiceCard
                       key={service.id}
                       service={service}
-                      registered={registered.includes(service.id)}
+                      registered={registered.has(service.id)}
                       liked={liked.includes(service.id)}
                       onRegister={() => toggleRegistration(service.id)}
                       onLike={() => toggleLike(service.id)}
@@ -577,18 +653,59 @@ export default function Home() {
                 transition={pageTransition}
               >
                 <SectionHeading
-                  title="Announcements"
-                  subtitle="News and updates from your church"
+                  title="Notifications"
+                  subtitle="Announcements and updates from your church"
                 />
-                <div className="rounded-[28px] bg-white p-8 text-center dark:bg-slate-900">
-                  <Megaphone size={34} className="mx-auto text-emerald-600" />
-                  <h3 className="mt-3 font-bold text-slate-900 dark:text-white">Stay tuned</h3>
-                  <p className="mt-1 text-sm text-slate-500">Announcements will appear here when published.</p>
-                </div>
+                {convenerRegistrations.length > 0 && (
+                  <div className="mb-4 space-y-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Activity registrations</p>
+                    {convenerRegistrations.map((registration) => (
+                      <article key={registration.id} className="rounded-[24px] bg-emerald-50 p-5 dark:bg-emerald-950/40">
+                        <p className="font-bold text-slate-900 dark:text-white">{registration.memberName}</p>
+                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Registered for <span className="font-bold">{registration.activityName}</span></p>
+                        <p className="mt-2 text-xs text-slate-400">{new Date(registration.createdAt).toLocaleString()}</p>
+                      </article>
+                    ))}
+                  </div>
+                )}
+                {announcements.length > 0 ? (
+                  <div className="space-y-3">
+                    {announcements.map((announcement) => (
+                      <article key={announcement.id} className="rounded-[24px] bg-white p-5 dark:bg-slate-900">
+                        <div className="flex items-start gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                            <Megaphone size={19} />
+                          </span>
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-slate-900 dark:text-white">
+                              {announcement.title || "Church update"}
+                            </h3>
+                            {announcement.body && (
+                              <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                                {announcement.body}
+                              </p>
+                            )}
+                            {announcement.createdAt && (
+                              <p className="mt-2 text-xs text-slate-400">
+                                {new Date(announcement.createdAt).toLocaleDateString()}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-[28px] bg-white p-8 text-center dark:bg-slate-900">
+                    <Megaphone size={34} className="mx-auto text-emerald-600" />
+                    <h3 className="mt-3 font-bold text-slate-900 dark:text-white">Stay tuned</h3>
+                    <p className="mt-1 text-sm text-slate-500">Notifications will appear here when published.</p>
+                  </div>
+                )}
               </motion.section>
             )}
 
-            {["Birthdays", "Devotions"].includes(activeTab) && (
+            {activeTab === "Devotions" && (
               <motion.section
                 key={activeTab}
                 initial={{ opacity: 0, y: 12 }}
@@ -622,6 +739,7 @@ export default function Home() {
       </div>
 
       <Navibar activeTab={activeTab} onNavigate={navigate} />
+      <BirthdayModal />
 
       {/* SIDE MENU */}
       <AnimatePresence>
@@ -775,7 +893,7 @@ export default function Home() {
                   onClick={() => toggleRegistration(selectedService.id)}
                   className="mt-7 w-full rounded-full bg-emerald-700 py-3.5 font-bold text-white transition hover:bg-emerald-800"
                 >
-                  {registered.includes(selectedService.id)
+                  {registered.has(selectedService.id)
                     ? "Cancel registration"
                     : "Register for this event"}
                 </button>

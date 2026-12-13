@@ -3,7 +3,8 @@ import pool from "../db/pool.js";
 export async function findActiveUserByEmail(email) {
   const [rows] = await pool.execute(
     `SELECT id, full_name, email, phone, student_id, department, programme,
-            year_of_study, cell_group, ministry, password_hash, role
+            year_of_study, cell_group, ministry, date_of_birth, birthday_photo,
+            birthday_caption, password_hash, role
      FROM users
      WHERE email = ? AND status = 'active'
      LIMIT 1`,
@@ -24,6 +25,9 @@ export async function findActiveUserByEmail(email) {
     yearOfStudy: row.year_of_study,
     cellGroup: row.cell_group,
     ministry: row.ministry,
+    dateOfBirth: row.date_of_birth,
+    birthdayPhoto: row.birthday_photo,
+    birthdayCaption: row.birthday_caption,
     passwordHash: row.password_hash,
     role: row.role,
   };
@@ -32,7 +36,8 @@ export async function findActiveUserByEmail(email) {
 export async function findActiveUserById(id) {
   const [rows] = await pool.execute(
     `SELECT id, full_name, email, phone, student_id, department, programme,
-            year_of_study, cell_group, ministry, role
+            year_of_study, cell_group, ministry, date_of_birth, birthday_photo,
+            birthday_caption, role
      FROM users
      WHERE id = ? AND status = 'active'
      LIMIT 1`,
@@ -53,8 +58,46 @@ export async function findActiveUserById(id) {
     yearOfStudy: row.year_of_study,
     cellGroup: row.cell_group,
     ministry: row.ministry,
+    dateOfBirth: row.date_of_birth,
+    birthdayPhoto: row.birthday_photo,
+    birthdayCaption: row.birthday_caption,
     role: row.role,
   };
+}
+
+export async function listActiveUsers(search = "") {
+  const term = search.trim();
+  const [rows] = term
+    ? await pool.execute(
+        `SELECT id, full_name, email, phone, department, programme,
+                year_of_study, cell_group, ministry, role
+         FROM users
+         WHERE status = 'active'
+           AND (LOWER(full_name) LIKE LOWER(?) OR LOWER(email) LIKE LOWER(?))
+         ORDER BY full_name ASC
+         LIMIT 100`,
+        [`%${term}%`, `%${term}%`],
+      )
+    : await pool.execute(
+        `SELECT id, full_name, email, phone, department, programme,
+                year_of_study, cell_group, ministry, role
+         FROM users
+         WHERE status = 'active'
+         ORDER BY full_name ASC
+         LIMIT 100`,
+      );
+  return rows.map((row) => ({
+    id: String(row.id),
+    fullName: row.full_name,
+    email: row.email,
+    phone: row.phone,
+    department: row.department,
+    programme: row.programme,
+    yearOfStudy: row.year_of_study,
+    cellGroup: row.cell_group,
+    ministry: row.ministry,
+    role: row.role,
+  }));
 }
 
 export async function createUser(user) {
@@ -69,9 +112,12 @@ export async function createUser(user) {
       year_of_study,
       cell_group,
       ministry,
+      date_of_birth,
+      birthday_photo,
+      birthday_caption,
       password_hash,
       role
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'member')`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'member')`,
     [
       user.fullName,
       user.email,
@@ -82,6 +128,9 @@ export async function createUser(user) {
       user.yearOfStudy,
       user.cellGroup,
       user.ministry || null,
+      user.dateOfBirth || null,
+      user.birthdayPhoto || null,
+      user.birthdayCaption || null,
       user.passwordHash,
     ],
   );
@@ -97,6 +146,9 @@ export async function createUser(user) {
     yearOfStudy: user.yearOfStudy,
     cellGroup: user.cellGroup,
     ministry: user.ministry || null,
+    dateOfBirth: user.dateOfBirth || null,
+    birthdayPhoto: user.birthdayPhoto || null,
+    birthdayCaption: user.birthdayCaption || null,
     role: "member",
   };
 }
@@ -111,6 +163,9 @@ export async function updateActiveUser(id, updates) {
     yearOfStudy: ["year_of_study", "yearOfStudy"],
     cellGroup: ["cell_group", "cellGroup"],
     ministry: ["ministry", "ministry"],
+    dateOfBirth: ["date_of_birth", "dateOfBirth"],
+    birthdayPhoto: ["birthday_photo", "birthdayPhoto"],
+    birthdayCaption: ["birthday_caption", "birthdayCaption"],
   };
 
   const assignments = [];

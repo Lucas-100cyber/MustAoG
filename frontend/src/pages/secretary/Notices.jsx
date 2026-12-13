@@ -6,11 +6,10 @@ import { Bell, Building2, ChevronRight, Home, Menu, Moon, Network, Sun, UserRoun
 import Navibar from "../../components/Navibar.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
 import useTheme from "../../hooks/useTheme.js";
-import { createRecord, deleteRecord, getRecords, updateRecord } from "../../lib/authApi.js";
+import { createRecord, deleteRecord, getRecords, getUsers, updateRecord } from "../../lib/authApi.js";
 
 const recordTypes = [
   { key: "announcements", label: "Notifications" },
-  { key: "birthdays", label: "Birthdays" },
   { key: "services", label: "Upcoming services" },
 ];
 
@@ -23,20 +22,43 @@ export default function SecretaryNotices() {
   const [records, setRecords] = useState([]);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ title: "", body: "", name: "", date: "", time: "", location: "", description: "" });
+  const [users, setUsers] = useState([]);
+  const [userSearch, setUserSearch] = useState("");
+  const [userLoadError, setUserLoadError] = useState("");
+  const [form, setForm] = useState({ title: "", body: "", date: "", time: "", location: "", description: "", poster: "", convenerId: "", convenerName: "" });
 
   useEffect(() => {
     let active = true;
     getRecords(recordType)
       .then((items) => { if (active) setRecords(Array.isArray(items) ? items : []); })
       .catch((loadError) => { if (active) setError(loadError.message); });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, [recordType]);
+
+  useEffect(() => {
+    let active = true;
+    setUserLoadError("");
+    const timeout = window.setTimeout(() => {
+      getUsers(userSearch)
+        .then((items) => { if (active) setUsers(Array.isArray(items) ? items : []); })
+        .catch((loadError) => {
+          if (active) {
+            setUsers([]);
+            setUserLoadError(loadError.message);
+          }
+        });
+    }, 150);
+    return () => { active = false; };
+  }, [userSearch]);
 
   const resetForm = () => {
     setEditing(null);
     setError("");
-    setForm({ title: "", body: "", name: "", date: "", time: "", location: "", description: "" });
+    setForm({ title: "", body: "", date: "", time: "", location: "", description: "", poster: "", convenerId: "", convenerName: "" });
+    setUserSearch("");
   };
 
   const editRecord = (record) => {
@@ -45,11 +67,13 @@ export default function SecretaryNotices() {
     setForm({
       title: record.title || "",
       body: record.body || "",
-      name: record.name || "",
       date: record.date || "",
       time: record.time || "",
       location: record.location || "",
       description: record.description || "",
+      poster: record.poster || "",
+      convenerId: record.convenerId || "",
+      convenerName: record.convenerName || "",
     });
   };
 
@@ -60,12 +84,19 @@ export default function SecretaryNotices() {
     if (recordType === "announcements") {
       payload = { title: form.title.trim(), body: form.body.trim() };
       if (!payload.title || !payload.body) return setError("Add both a title and message.");
-    } else if (recordType === "birthdays") {
-      payload = { name: form.name.trim(), date: form.date };
-      if (!payload.name || !payload.date) return setError("Add both a name and birthday.");
     } else {
-      payload = { title: form.title.trim(), description: form.description.trim(), date: form.date, time: form.time, location: form.location.trim() };
+      payload = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        date: form.date,
+        time: form.time,
+        location: form.location.trim(),
+        poster: form.poster,
+        convenerId: form.convenerId,
+        convenerName: form.convenerName,
+      };
       if (!payload.title || !payload.date) return setError("Add a service title and date.");
+      if (!payload.convenerId) return setError("Choose a convener for this service.");
     }
     try {
       const saved = editing ? await updateRecord(recordType, editing.id, payload) : await createRecord(recordType, payload);
@@ -118,17 +149,18 @@ export default function SecretaryNotices() {
               {recordTypes.map((type) => (
                 <button key={type.key} type="button" onClick={() => { setRecordType(type.key); resetForm(); }} className={`shrink-0 rounded-xl px-4 py-2 text-xs font-bold ${recordType === type.key ? "bg-emerald-700 text-white" : "text-slate-500"}`}>{type.label}</button>
               ))}
+              {users.length === 0 && (
+                <p className="px-3 py-4 text-center text-sm text-slate-500">
+                  {userLoadError || "No matching users found."}
+                </p>
+              )}
             </div>
             <form onSubmit={submit} className="rounded-[28px] bg-white p-5 dark:bg-slate-900">
-              <h2 className="font-bold dark:text-white">{editing ? "Edit" : "Publish"} {recordType === "announcements" ? "notification" : recordType === "birthdays" ? "birthday" : "upcoming service"}</h2>
+              <h2 className="font-bold dark:text-white">{editing ? "Edit" : "Publish"} {recordType === "announcements" ? "notification" : "upcoming service"}</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {recordType === "announcements" && <>
                   <label className="sm:col-span-2 text-sm font-bold">Title<input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
                   <label className="sm:col-span-2 text-sm font-bold">Message<textarea rows={4} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                </>}
-                {recordType === "birthdays" && <>
-                  <label className="text-sm font-bold">Name<input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <label className="text-sm font-bold">Birthday<input type="date" value={form.date} onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
                 </>}
                 {recordType === "services" && <>
                   <label className="sm:col-span-2 text-sm font-bold">Service title<input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
@@ -136,6 +168,35 @@ export default function SecretaryNotices() {
                   <label className="text-sm font-bold">Time<input type="time" value={form.time} onChange={(event) => setForm((current) => ({ ...current, time: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
                   <label className="text-sm font-bold">Location<input value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
                   <label className="sm:col-span-2 text-sm font-bold">Description<textarea rows={3} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
+                  <div className="sm:col-span-2">
+                    <label className="text-sm font-bold" htmlFor="convener-search">Convener</label>
+                    <input id="convener-search" value={userSearch} onChange={(event) => setUserSearch(event.target.value)} placeholder="Search all users by name or email..." className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950" />
+                    {form.convenerName && <p className="mt-2 text-sm font-bold text-emerald-700">Selected: {form.convenerName}</p>}
+                    {(userSearch.trim() || users.length > 0) && (
+                      <div className="mt-2 max-h-48 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-950">
+                        {users.slice(0, 20).map((person) => (
+                          <button key={person.id} type="button" onClick={() => { setForm((current) => ({ ...current, convenerId: person.id, convenerName: person.fullName })); setUserSearch(person.fullName); }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">
+                            <span><span className="block text-sm font-bold dark:text-white">{person.fullName}</span><span className="mt-0.5 block text-xs text-slate-500">{person.email}</span></span>
+                            <ChevronRight size={17} className="text-slate-400" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <label className="sm:col-span-2 text-sm font-bold">Service flier
+                    <input type="file" accept="image/*" onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
+                        setError("Select an image smaller than 800KB.");
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => setForm((current) => ({ ...current, poster: String(reader.result || "") }));
+                      reader.readAsDataURL(file);
+                    }} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
+                    {form.poster && <img src={form.poster} alt="Service flier preview" className="mt-3 h-44 w-full rounded-2xl object-cover" />}
+                  </label>
                 </>}
               </div>
               {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
@@ -145,7 +206,11 @@ export default function SecretaryNotices() {
               <h2 className="mb-2 font-bold dark:text-white">Published records</h2>
               {records.map((record) => (
                 <div key={record.id} className="flex items-start justify-between gap-3 border-b border-slate-100 py-4 last:border-0 dark:border-slate-800">
-                  <div className="min-w-0"><p className="font-bold dark:text-white">{recordType === "birthdays" ? record.name : record.title}</p><p className="mt-1 text-sm text-slate-500">{recordType === "announcements" ? record.body : recordType === "birthdays" ? record.date : [record.date, record.time, record.location].filter(Boolean).join(" · ")}</p></div>
+                  <div className="min-w-0">
+                    {record.poster && <img src={record.poster} alt="" className="mb-3 h-32 w-full max-w-xs rounded-2xl object-cover" />}
+                    <p className="font-bold dark:text-white">{record.title}</p>
+                    <p className="mt-1 text-sm text-slate-500">{recordType === "announcements" ? record.body : [record.date, record.time, record.location].filter(Boolean).join(" · ")}</p>
+                  </div>
                   <div className="flex shrink-0 gap-1"><button type="button" onClick={() => editRecord(record)} className="rounded-full px-3 py-2 text-xs font-bold text-emerald-700">Edit</button><button type="button" onClick={() => remove(record)} className="rounded-full px-3 py-2 text-xs font-bold text-rose-600">Remove</button></div>
                 </div>
               ))}

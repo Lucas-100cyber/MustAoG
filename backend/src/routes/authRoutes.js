@@ -5,6 +5,7 @@ import {
   logoutUser,
   registerUser,
   updateCurrentUser,
+  listUsers,
 } from "../controllers/authController.js";
 import { authenticate } from "../middleware/authenticate.js";
 
@@ -14,6 +15,7 @@ authRoutes.post("/login", loginUser);
 authRoutes.post("/register", registerUser);
 authRoutes.get("/me", authenticate, getCurrentUser);
 authRoutes.patch("/me", authenticate, updateCurrentUser);
+authRoutes.get("/users", authenticate, listUsers);
 authRoutes.post("/logout", authenticate, logoutUser);
 
 export default authRoutes;

@@ -7,6 +7,7 @@ import {
   findActiveUserByEmail,
   findActiveUserById,
   updateActiveUser,
+  listActiveUsers,
 } from "../models/userRepository.js";
 
 const sessionCookieName = "must_aog_session";
@@ -26,7 +27,11 @@ const publicUserFields = [
   "programme",
   "yearOfStudy",
   "cellGroup",
+  "dateOfBirth",
   "ministry",
+  "dateOfBirth",
+  "birthdayPhoto",
+  "birthdayCaption",
   "role",
 ];
 
@@ -97,6 +102,16 @@ export async function updateCurrentUser(request, response) {
   return response.status(200).json({ data: publicUser(user) });
 }
 
+export async function listUsers(request, response) {
+  if (request.user.role !== "secretary") {
+    return response.status(403).json({ error: "Only secretaries can list users." });
+  }
+  const users = await listActiveUsers(
+    typeof request.query.search === "string" ? request.query.search : "",
+  );
+  return response.status(200).json({ data: users });
+}
+
 export function logoutUser(_request, response) {
   response.clearCookie(sessionCookieName, {
     httpOnly: true,
@@ -116,6 +131,7 @@ const requiredFields = [
   "programme",
   "yearOfStudy",
   "cellGroup",
+  "dateOfBirth",
   "password",
   "confirmPassword",
 ];

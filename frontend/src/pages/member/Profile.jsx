@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  Bell,
   Calendar,
   Camera,
   ChevronRight,
@@ -19,6 +18,7 @@ import {
 
 import Navibar from "../../components/Navibar.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
+import NotificationBell from "../../components/NotificationBell.jsx";
 import useTheme from "../../hooks/useTheme.js";
 import useAuth from "../../context/useAuth.js";
 
@@ -27,6 +27,9 @@ export default function Profile({
   menuLabel = "Member Portal",
   navItems,
   menuItems,
+  profileSettingsPath = "/member/settings",
+  notificationsPath = "/member/notifications",
+  dashboardPath = "/member/dashboard",
 }) {
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
@@ -106,18 +109,10 @@ export default function Profile({
               >
                 {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
               </button>
+              <NotificationBell href={notificationsPath} />
               <button
                 type="button"
-                onClick={() => navigate("/member/home")}
-                className="relative rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Notifications"
-              >
-                <Bell size={20} />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950" />
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/member/settings")}
+                onClick={() => navigate(profileSettingsPath)}
                 className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label="Open settings"
               >
@@ -253,7 +248,7 @@ export default function Profile({
                     key={title}
                     type="button"
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                    onClick={() => navigate("/member/dashboard")}
+                    onClick={() => navigate(dashboardPath)}
                     className="flex items-center justify-between rounded-[24px] bg-white p-4 text-left dark:bg-slate-900"
                   >
                     <div>

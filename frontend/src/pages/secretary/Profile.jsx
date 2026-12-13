@@ -23,6 +23,9 @@ export default function SecretaryProfile() {
       menuLabel="Secretary Office"
       navItems={navItems}
       menuItems={menuItems}
+      profileSettingsPath="/secretary/settings"
+      notificationsPath="/secretary/notices"
+      dashboardPath="/secretary/department"
     />
   );
 }

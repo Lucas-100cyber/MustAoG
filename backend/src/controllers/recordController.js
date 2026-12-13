@@ -8,7 +8,6 @@ import {
 
 const sections = new Set([
   "announcements",
-  "birthdays",
   "services",
   "cell",
   "profile",
@@ -16,7 +15,6 @@ const sections = new Set([
 const roleValues = new Set(Object.values(roles));
 const sectionWriters = {
   announcements: new Set([roles.SECRETARY]),
-  birthdays: new Set([roles.SECRETARY]),
   services: new Set([
     roles.MEMBER,
     roles.CELL_ADMIN,

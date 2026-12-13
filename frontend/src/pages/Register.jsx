@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
+  CalendarDays,
   Eye,
   EyeOff,
   GraduationCap,
@@ -43,6 +44,7 @@ export default function Register() {
     yearOfStudy: "",
     cellGroup: "",
     ministry: "",
+    dateOfBirth: "",
     password: "",
     confirmPassword: "",
   });
@@ -90,6 +92,7 @@ export default function Register() {
     { label: "Full name", name: "fullName", icon: UserRound, type: "text", placeholder: "Enter your full name", autoComplete: "name" },
     { label: "Email address", name: "email", icon: Mail, type: "email", placeholder: "you@example.com", autoComplete: "email" },
     { label: "Phone number", name: "phone", icon: Phone, type: "tel", placeholder: "Enter your phone number", autoComplete: "tel" },
+    { label: "Date of birth", name: "dateOfBirth", icon: CalendarDays, type: "date", placeholder: "", autoComplete: "bday" },
   ];
 
   const inputClass =
