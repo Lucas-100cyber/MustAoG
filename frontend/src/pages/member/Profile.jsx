@@ -9,7 +9,6 @@ import {
   Clock,
   Flame,
   Heart,
-  Menu,
   Settings,
   Sun,
   Moon,
@@ -20,7 +19,9 @@ import Navibar from "../../components/Navibar.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
 import NotificationBell from "../../components/NotificationBell.jsx";
 import useTheme from "../../hooks/useTheme.js";
+import MenuButton from "../../components/MenuButton.jsx";
 import useAuth from "../../context/useAuth.js";
+import MenuPanel from "../../components/MenuPanel.jsx";
 
 export default function Profile({
   portalLabel = "MEMBER PORTAL",
@@ -81,14 +82,9 @@ export default function Profile({
         <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button
-                type="button"
+              <MenuButton
                 onClick={() => setMenuOpen(true)}
-                className="rounded-full p-2 text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800"
-                aria-label="Open menu"
-              >
-                <Menu size={22} />
-              </button>
+              />
 
               <div>
                 <p className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -268,61 +264,28 @@ export default function Profile({
         </main>
       </div>
 
-      {menuOpen && (
-        <button
-          type="button"
-          aria-label="Close menu"
-          onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-sm"
-        />
-      )}
-
-      {menuOpen && (
-        <aside className="fixed bottom-0 left-0 top-0 z-50 flex w-[min(82vw,340px)] flex-col bg-white p-6 shadow-2xl dark:bg-slate-900">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-extrabold text-slate-900 dark:text-white">MUST AoG</p>
-              <p className="text-xs text-slate-500">{menuLabel}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMenuOpen(false)}
-              className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label="Close menu"
-            >
-              <ChevronRight size={21} className="rotate-180" />
-            </button>
-          </div>
-
-          <div className="mt-7 space-y-2">
-            {(menuItems || [
-              ["Home", "/member/home"],
-              ["Services", "/member/home"],
-              ["Announcements", "/member/home"],
-              ["Profile", "/member/profile"],
-            ]).map(([label, href]) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigate(href);
-                }}
-                className={`flex w-full items-center rounded-2xl px-4 py-3 text-sm font-semibold ${
-                  label === "Profile"
-                    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                    : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="mt-auto border-t border-slate-100 pt-5 dark:border-slate-800">
-            <LogoutButton className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-950/30" />
-          </div>
-        </aside>
-      )}
+      <MenuPanel
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="MUST AoG"
+        subtitle={menuLabel}
+        activeItem="Profile"
+        profilePhoto={profileImage}
+        onProfile={() => {
+          setMenuOpen(false);
+          navigate("/member/profile");
+        }}
+        items={(menuItems || [
+          ["Home", "/member/home"],
+          ["Services", "/member/home"],
+          ["Announcements", "/member/home"],
+          ["Profile", "/member/profile"],
+        ]).map(([label, href]) => ({ label, href }))}
+        onNavigate={(item) => {
+          setMenuOpen(false);
+          navigate(typeof item === "object" ? item.href : item);
+        }}
+      />
 
       <Navibar items={navItems} />
     </div>

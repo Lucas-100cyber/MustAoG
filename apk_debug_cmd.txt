@@ -1,0 +1,10 @@
+npx vite build --mode apk
+npx cap sync android
+
+cd android
+
+JAVA_HOME=/usr/lib/jvm/temurin-21-jdk \
+PATH=/usr/lib/jvm/temurin-21-jdk/bin:$PATH \
+./gradlew --offline assembleDebug
+
+adb install -r app/build/outputs/apk/debug/app-debug.apk

@@ -1,6 +1,10 @@
+
 import { useEffect, useState } from "react";
 import AuthContext from "./AuthContext.js";
-import { getCurrentUser, logoutAccount } from "../lib/authApi.js";
+import {
+  getCurrentUser,
+  logoutAccount,
+} from "../lib/authApi.js";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -8,30 +12,50 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    getCurrentUser()
-      .then((currentUser) => {
-        if (active) setUser(currentUser);
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
+
+    async function restoreSession() {
+      try {
+        const currentUser = await getCurrentUser();
+
+        if (active) {
+          setUser(currentUser);
+        }
+      } catch {
+        if (active) {
+          setUser(null);
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    restoreSession();
+
     return () => {
       active = false;
     };
   }, []);
 
+  async function logout() {
+    try {
+      await logoutAccount();
+    } finally {
+      setUser(null);
+    }
+  }
+
   const value = {
     user,
     isLoading,
     setUser,
-    async logout() {
-      await logoutAccount();
-      setUser(null);
-    },
+    logout,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }

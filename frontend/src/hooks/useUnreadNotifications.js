@@ -27,12 +27,13 @@ export default function useUnreadNotifications() {
   }, []);
 
   const readIds = useMemo(() => {
+    void readVersion;
     try {
       return new Set(JSON.parse(localStorage.getItem(storageKey) || "[]"));
     } catch {
       return new Set();
     }
-  }, [storageKey, announcements, readVersion]);
+  }, [storageKey, readVersion]);
 
   const unreadCount = announcements.filter(
     (announcement) => !readIds.has(String(announcement.id)),

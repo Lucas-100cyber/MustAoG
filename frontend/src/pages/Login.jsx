@@ -39,6 +39,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [formData, setFormData] = useState({ email: "", password: "" });
 
   const handleChange = (event) => {
@@ -60,7 +61,11 @@ export default function Login() {
 
     setIsSubmitting(true);
     try {
-      const user = await loginAccount(formData.email, formData.password);
+      const user = await loginAccount(
+        formData.email,
+        formData.password,
+        rememberMe,
+      );
       setUser(user);
       navigate(roleRoutes[user.role] || "/member/home", { replace: true });
     } catch (loginError) {
@@ -181,6 +186,17 @@ export default function Login() {
                 </button>
               </div>
             </div>
+
+            <label className="flex items-center gap-3 text-sm font-medium text-slate-600 dark:text-slate-300">
+              <input
+                type="checkbox"
+                name="rememberMe"
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 accent-emerald-700"
+              />
+              Keep me signed in
+            </label>
 
             {error && (
               <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40">

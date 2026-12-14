@@ -1,24 +1,141 @@
-const API_BASE = "/api/v1";
+
+import { Capacitor } from "@capacitor/core";
+import { Preferences } from "@capacitor/preferences";
+
+const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
+
+const isAndroid = Capacitor.getPlatform() === "android";
+const isNative = Capacitor.isNativePlatform();
+const TOKEN_KEY = "maog_auth_token";
+let inMemoryToken = null;
+
+// -------------------- TOKEN MANAGEMENT --------------------
+
+async function getStoredToken() {
+  if (!isNative) return null;
+  if (inMemoryToken) return inMemoryToken;
+
+  let value = null;
+
+  try {
+    ({ value } = await Preferences.get({
+      key: TOKEN_KEY,
+    }));
+  } catch {
+    value = window.localStorage.getItem(TOKEN_KEY);
+  }
+
+  if (!value) {
+    value = window.localStorage.getItem(TOKEN_KEY);
+  }
+
+  inMemoryToken = value;
+  return inMemoryToken;
+}
+
+async function saveToken(token, rememberMe) {
+  if (!isNative || !token) return;
+
+  inMemoryToken = token;
+
+  if (rememberMe) {
+    try {
+      await Preferences.set({
+        key: TOKEN_KEY,
+        value: token,
+      });
+    } catch {}
+
+    window.localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    await removeToken();
+  }
+}
+
+async function removeToken() {
+  inMemoryToken = null;
+  if (!isNative) return;
+
+  try {
+    await Preferences.remove({
+      key: TOKEN_KEY,
+    });
+  } catch {}
+  window.localStorage.removeItem(TOKEN_KEY);
+}
+
+// -------------------- API REQUEST HANDLER --------------------
 
 async function request(path, options = {}) {
+  const token = await getStoredToken();
+
+  const headers = {
+    "Content-Type": "application/json",
+    ...(isNative
+      ? { "X-App-Platform": isAndroid ? "android" : "ios" }
+      : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
   const response = await fetch(`${API_BASE}${path}`, {
-    credentials: "include",
-    headers: { "Content-Type": "application/json", ...options.headers },
     ...options,
+    credentials: "include",
+    headers,
   });
 
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(payload.error || "The request could not be completed.");
+  if (response.status === 204) {
+    return null;
   }
+
+  const payload = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    if (isNative) {
+      await removeToken();
+    }
+
+    if (response.status === 502 || response.status === 503 || response.status === 504) {
+      throw new Error(
+        "The server is temporarily unavailable. Please ensure the API and website tunnel are running, then try again.",
+      );
+    }
+
+    throw new Error(
+      payload.error || "Session expired. Please sign in again.",
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      payload.error || "The request could not be completed.",
+    );
+  }
+
   return payload.data ?? payload;
 }
 
-export function loginAccount(email, password) {
-  return request("/auth/login", {
+// -------------------- AUTHENTICATION --------------------
+
+export async function loginAccount(email, password, rememberMe = false) {
+  const user = await request("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, rememberMe }),
   });
+
+  if (isNative) {
+    if (!user.token) {
+      throw new Error("Authentication token was not received.");
+    }
+
+    await saveToken(user.token, rememberMe);
+
+    const { token, ...userDetails } = user;
+
+    return userDetails;
+  }
+
+  return user;
 }
 
 export function registerAccount(details) {
@@ -32,8 +149,14 @@ export function getCurrentUser() {
   return request("/auth/me");
 }
 
-export function logoutAccount() {
-  return request("/auth/logout", { method: "POST" });
+export async function logoutAccount() {
+  try {
+    await request("/auth/logout", {
+      method: "POST",
+    });
+  } finally {
+    await removeToken();
+  }
 }
 
 export function updateCurrentUser(details) {
@@ -43,36 +166,65 @@ export function updateCurrentUser(details) {
   });
 }
 
+// -------------------- RECORDS --------------------
+
 export function getRecords(section) {
-  return request(`/records/${section}`);
+  if (!section) {
+    throw new Error("A record section is required.");
+  }
+
+  return request(`/records/${encodeURIComponent(section)}`);
 }
 
-export function createRecord(section, payload) {
-  return request(`/records/${section}`, {
+export function createRecord(section, details) {
+  return request(`/records/${encodeURIComponent(section)}`, {
     method: "POST",
-    body: JSON.stringify({ payload }),
+    body: JSON.stringify({
+      payload: details,
+    }),
   });
 }
 
-export function updateRecord(section, id, payload) {
-  return request(`/records/${section}/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ payload }),
-  });
+export function updateRecord(section, id, details) {
+  return request(
+    `/records/${encodeURIComponent(section)}/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        payload: details,
+      }),
+    },
+  );
 }
 
 export function deleteRecord(section, id) {
-  return request(`/records/${section}/${id}`, {
-    method: "DELETE",
-  });
+  return request(
+    `/records/${encodeURIComponent(section)}/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+    },
+  );
 }
 
+// -------------------- USERS --------------------
+
 export function getUsers(search = "") {
-  const query = search.trim()
-    ? `?search=${encodeURIComponent(search.trim())}`
-    : "";
-  return request(`/auth/users${query}`);
+  const params = new URLSearchParams();
+
+  if (search) {
+    params.set("search", search);
+  }
+
+  const query = params.toString();
+
+  return request(`/auth/users${query ? `?${query}` : ""}`);
 }
+
+export function getTodaysBirthdays() {
+  return request("/auth/birthdays/today");
+}
+
+// -------------------- ACTIVITY REGISTRATIONS --------------------
 
 export function registerForActivity(details) {
   return request("/activity-registrations", {
@@ -82,20 +234,35 @@ export function registerForActivity(details) {
 }
 
 export function cancelActivityRegistration(serviceId) {
-  return request(`/activity-registrations/${encodeURIComponent(serviceId)}`, {
-    method: "DELETE",
-  });
+  return request(
+    `/activity-registrations/${encodeURIComponent(serviceId)}`,
+    {
+      method: "DELETE",
+    },
+  );
 }
 
 export function getMyActivityRegistrations(serviceId = "") {
-  const query = serviceId ? `?serviceId=${encodeURIComponent(serviceId)}` : "";
-  return request(`/activity-registrations/mine${query}`);
+  const params = new URLSearchParams();
+
+  if (serviceId) {
+    params.set("serviceId", serviceId);
+  }
+
+  const query = params.toString();
+
+  return request(
+    `/activity-registrations/mine${query ? `?${query}` : ""}`,
+  );
 }
 
 export function getConvenerActivityRegistrations() {
   return request("/activity-registrations/convener");
 }
 
+// -------------------- COMMUNITY --------------------
+
 export function getCommunityOverview() {
   return request("/community/overview");
 }
+ 

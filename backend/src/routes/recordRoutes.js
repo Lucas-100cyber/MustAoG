@@ -10,7 +10,7 @@ import { authenticate } from "../middleware/authenticate.js";
 const recordRoutes = Router();
 
 recordRoutes.get("/:section", (request, response, next) => {
-  if (["announcements", "services"].includes(request.params.section)) {
+  if (["announcements", "birthdays", "services"].includes(request.params.section)) {
     return getRecords(request, response);
   }
   return authenticate(request, response, next);

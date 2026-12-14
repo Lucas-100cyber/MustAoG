@@ -100,6 +100,30 @@ export async function listActiveUsers(search = "") {
   }));
 }
 
+export async function listTodaysBirthdays() {
+  const [rows] = await pool.execute(
+    `SELECT id, full_name, email, department, cell_group, date_of_birth,
+            birthday_photo, birthday_caption
+     FROM users
+     WHERE status = 'active'
+       AND date_of_birth IS NOT NULL
+       AND MONTH(date_of_birth) = MONTH(CURDATE())
+       AND DAY(date_of_birth) = DAY(CURDATE())
+     ORDER BY full_name ASC`,
+  );
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    fullName: row.full_name,
+    email: row.email,
+    department: row.department,
+    cellGroup: row.cell_group,
+    dateOfBirth: row.date_of_birth,
+    birthdayPhoto: row.birthday_photo,
+    birthdayCaption: row.birthday_caption,
+  }));
+}
+
 export async function createUser(user) {
   const [result] = await pool.execute(
     `INSERT INTO users (

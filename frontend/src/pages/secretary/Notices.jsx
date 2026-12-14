@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Bell, Building2, ChevronRight, Home, Menu, Moon, Network, Sun, UserRound, X } from "lucide-react";
+import { Building2, ChevronRight, Home, Moon, Network, Sun, UserRound, X } from "lucide-react";
 
 import Navibar from "../../components/Navibar.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
+import MenuButton from "../../components/MenuButton.jsx";
+import MenuPanel from "../../components/MenuPanel.jsx";
 import useTheme from "../../hooks/useTheme.js";
-import { createRecord, deleteRecord, getRecords, getUsers, updateRecord } from "../../lib/authApi.js";
+import { createRecord, deleteRecord, getRecords, getTodaysBirthdays, getUsers, updateRecord } from "../../lib/authApi.js";
 
 const recordTypes = [
   { key: "announcements", label: "Notifications" },
   { key: "services", label: "Upcoming services" },
+  { key: "birthdays", label: "Birthdays" },
 ];
 
 export default function SecretaryNotices() {
@@ -23,19 +26,29 @@ export default function SecretaryNotices() {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [users, setUsers] = useState([]);
+  const [todaysBirthdays, setTodaysBirthdays] = useState([]);
   const [userSearch, setUserSearch] = useState("");
   const [userLoadError, setUserLoadError] = useState("");
   const [form, setForm] = useState({ title: "", body: "", date: "", time: "", location: "", description: "", poster: "", convenerId: "", convenerName: "" });
 
   useEffect(() => {
     let active = true;
+    getTodaysBirthdays()
+      .then((items) => {
+        if (active) setTodaysBirthdays(Array.isArray(items) ? items : []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     getRecords(recordType)
       .then((items) => { if (active) setRecords(Array.isArray(items) ? items : []); })
       .catch((loadError) => { if (active) setError(loadError.message); });
-    return () => {
-      active = false;
-      window.clearTimeout(timeout);
-    };
+    return () => { active = false; };
   }, [recordType]);
 
   useEffect(() => {
@@ -51,7 +64,10 @@ export default function SecretaryNotices() {
           }
         });
     }, 150);
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, [userSearch]);
 
   const resetForm = () => {
@@ -84,6 +100,15 @@ export default function SecretaryNotices() {
     if (recordType === "announcements") {
       payload = { title: form.title.trim(), body: form.body.trim() };
       if (!payload.title || !payload.body) return setError("Add both a title and message.");
+    } else if (recordType === "birthdays") {
+      payload = {
+        title: form.title.trim(),
+        body: form.body.trim(),
+        poster: form.poster,
+        birthdayDate: new Date().toISOString().slice(0, 10),
+      };
+      if (!payload.title || !payload.body) return setError("Add the birthday person's name and message.");
+      if (!payload.poster) return setError("Add a birthday poster.");
     } else {
       payload = {
         title: form.title.trim(),
@@ -134,9 +159,9 @@ export default function SecretaryNotices() {
       <div className="mx-auto min-h-screen max-w-7xl">
         <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setMenuOpen(true)} className="flex items-center gap-3 text-left">
-              <Menu size={22} /><span><span className="block text-sm font-extrabold dark:text-white">MUST <span className="text-emerald-700">AoG</span></span><span className="block text-[10px] tracking-wider text-slate-500">SECRETARY OFFICE</span></span>
-            </button>
+            <MenuButton onClick={() => setMenuOpen(true)} className="flex items-center gap-3 text-left">
+              <span><span className="block text-sm font-extrabold dark:text-white">MUST <span className="text-emerald-700">AoG</span></span><span className="block text-[10px] tracking-wider text-slate-500">SECRETARY OFFICE</span></span>
+            </MenuButton>
             <button type="button" onClick={toggleTheme} className="rounded-full p-2.5 text-slate-600" aria-label="Toggle theme">{theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}</button>
           </div>
         </header>
@@ -155,12 +180,50 @@ export default function SecretaryNotices() {
                 </p>
               )}
             </div>
+            {recordType === "birthdays" && (
+              <section className="rounded-[28px] bg-rose-50 p-5 dark:bg-rose-950/30">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-bold text-rose-900 dark:text-rose-200">Today's birthdays</h2>
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-rose-700 dark:bg-rose-950 dark:text-rose-300">{todaysBirthdays.length}</span>
+                </div>
+                {todaysBirthdays.length === 0 ? (
+                  <p className="mt-3 text-sm text-slate-500">No birthdays are recorded today.</p>
+                ) : (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {todaysBirthdays.map((person) => (
+                      <button key={person.id} type="button" onClick={() => setForm((current) => ({ ...current, title: person.fullName, body: `Happy birthday, ${person.fullName}! We celebrate you today.`, poster: person.birthdayPhoto || "" }))} className="flex items-center gap-3 rounded-2xl bg-white p-3 text-left dark:bg-slate-900">
+                        {person.birthdayPhoto ? <img src={person.birthdayPhoto} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 font-bold text-rose-700">{person.fullName?.charAt(0)?.toUpperCase()}</span>}
+                        <span><span className="block text-sm font-bold dark:text-white">{person.fullName}</span><span className="mt-1 block text-xs text-slate-500">{person.department || "Member"}</span></span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
             <form onSubmit={submit} className="rounded-[28px] bg-white p-5 dark:bg-slate-900">
-              <h2 className="font-bold dark:text-white">{editing ? "Edit" : "Publish"} {recordType === "announcements" ? "notification" : "upcoming service"}</h2>
+              <h2 className="font-bold dark:text-white">{editing ? "Edit" : "Publish"} {recordType === "announcements" ? "notification" : recordType === "birthdays" ? "birthday poster" : "upcoming service"}</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {recordType === "announcements" && <>
                   <label className="sm:col-span-2 text-sm font-bold">Title<input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
                   <label className="sm:col-span-2 text-sm font-bold">Message<textarea rows={4} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
+                </>}
+                {recordType === "birthdays" && <>
+                  <label className="sm:col-span-2 text-sm font-bold">Birthday person<input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder="Select someone above or enter a name" className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
+                  <label className="sm:col-span-2 text-sm font-bold">Birthday message<textarea rows={3} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
+                  <label className="sm:col-span-2 text-sm font-bold">Birthday poster
+                    <input type="file" accept="image/*" onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
+                        setError("Select an image smaller than 800KB.");
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => setForm((current) => ({ ...current, poster: String(reader.result || "") }));
+                      reader.readAsDataURL(file);
+                    }} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
+                    {form.poster && <img src={form.poster} alt="Birthday poster preview" className="mt-3 h-44 w-full rounded-2xl object-cover" />}
+                  </label>
                 </>}
                 {recordType === "services" && <>
                   <label className="sm:col-span-2 text-sm font-bold">Service title<input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
@@ -209,7 +272,7 @@ export default function SecretaryNotices() {
                   <div className="min-w-0">
                     {record.poster && <img src={record.poster} alt="" className="mb-3 h-32 w-full max-w-xs rounded-2xl object-cover" />}
                     <p className="font-bold dark:text-white">{record.title}</p>
-                    <p className="mt-1 text-sm text-slate-500">{recordType === "announcements" ? record.body : [record.date, record.time, record.location].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-1 text-sm text-slate-500">{recordType === "announcements" || recordType === "birthdays" ? record.body : [record.date, record.time, record.location].filter(Boolean).join(" · ")}</p>
                   </div>
                   <div className="flex shrink-0 gap-1"><button type="button" onClick={() => editRecord(record)} className="rounded-full px-3 py-2 text-xs font-bold text-emerald-700">Edit</button><button type="button" onClick={() => remove(record)} className="rounded-full px-3 py-2 text-xs font-bold text-rose-600">Remove</button></div>
                 </div>
@@ -219,7 +282,7 @@ export default function SecretaryNotices() {
           </motion.div>
         </main>
       </div>
-      {menuOpen && <><button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-50 bg-slate-950/40" /><aside className="fixed bottom-0 left-0 top-0 z-50 flex w-[min(82vw,340px)] flex-col bg-white p-6 dark:bg-slate-900"><div className="flex items-center justify-between"><div><p className="font-extrabold dark:text-white">MUST AoG</p><p className="text-xs text-slate-500">Secretary Office</p></div><button type="button" onClick={() => setMenuOpen(false)}><X size={21} /></button></div><div className="mt-7 space-y-2">{menuItems.map(([label, path]) => <button key={label} type="button" onClick={() => navigate(path)} className="w-full rounded-2xl px-4 py-3 text-left text-sm font-semibold">{label}</button>)}</div><LogoutButton className="mt-auto flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-rose-600" /></aside></>}
+      <MenuPanel open={menuOpen} onClose={() => setMenuOpen(false)} title="MUST AoG" subtitle="SECRETARY OFFICE" activeItem="Notices" profilePhoto={null} onProfile={() => navigate("/secretary/profile")} items={menuItems.map(([label, href]) => ({ label, href }))} onNavigate={(item) => { setMenuOpen(false); navigate(item.href); }} />
       <Navibar items={navItems} />
     </div>
   );

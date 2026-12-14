@@ -38,16 +38,34 @@ test("login fetches the stored account role and establishes an HTTP-only session
     const agent = request.agent(app);
     const response = await agent
       .post("/api/v1/auth/login")
-      .send({ email, password, role: "member" });
+      .send({ email, password, role: "member", rememberMe: false });
 
     assert.equal(response.status, 200);
     assert.equal(response.body.data.role, "secretary");
     assert.equal("passwordHash" in response.body.data, false);
     assert.match(response.headers["set-cookie"][0], /HttpOnly/i);
+    assert.doesNotMatch(response.headers["set-cookie"][0], /(?:Max-Age|Expires)=/i);
 
     const currentUser = await agent.get("/api/v1/auth/me");
     assert.equal(currentUser.status, 200);
     assert.equal(currentUser.body.data.role, "secretary");
+
+    const remembered = await agent
+      .post("/api/v1/auth/login")
+      .set("X-App-Platform", "android")
+      .send({ email, password, rememberMe: true });
+    assert.equal(remembered.status, 200);
+    assert.equal(typeof remembered.body.data.token, "string");
+    assert.equal(remembered.headers["set-cookie"], undefined);
+
+    const rememberedWebsite = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email, password, rememberMe: true });
+    assert.equal(rememberedWebsite.status, 200);
+    assert.match(
+      rememberedWebsite.headers["set-cookie"][0],
+      /(?:Max-Age)=31536000/i,
+    );
 
     const deniedRolePageData = await agent
       .post("/api/v1/records/announcements")

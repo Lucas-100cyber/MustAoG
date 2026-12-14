@@ -1,207 +1,37 @@
-
 import { useEffect, useState } from "react";
-import {
-  motion,
-  AnimatePresence,
-  useReducedMotion,
-} from "framer-motion";
+import { motion, AnimatePresence,useReducedMotion,} from "framer-motion";
 import { useNavigate } from "react-router-dom";
-
-import {
-  Home as HomeIcon,
-  CalendarDays,
-  Megaphone,
-  UserRound,
-  Bell,
-  Search,
-  Heart,
-  ArrowRight,
-  ChevronRight,
-  Clock3,
-  MapPin,
-  X,
-  Menu,
-  Sparkles,
-  Users,
-  BookOpen,
-  Cake,
-  Music2,
-  CalendarCheck,
-  Sun,
-  Moon,
-} from "lucide-react";
-
+import logo from "../../assets/logo.jpeg";
+import {Home as HomeIcon,CalendarDays, Megaphone, UserRound, Bell,Search,ArrowRight,Clock3,MapPin,X,Users,BookOpen,Music2,CalendarCheck,Sun,Moon,Settings,} from "lucide-react";
 import timeBasedGreeting from "../../utils/greeting.js";
 import Navibar from "../../components/Navibar.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
 import useUnreadNotifications from "../../hooks/useUnreadNotifications.js";
 import BirthdayModal from "../../components/BirthdayModal.jsx";
 import useAuth from "../../context/useAuth.js";
-import {
-  cancelActivityRegistration,
-  getMyActivityRegistrations,
-  getConvenerActivityRegistrations,
-  getRecords,
-  registerForActivity,
-} from "../../lib/authApi.js";
+import useTheme from "../../hooks/useTheme.js";
+import {cancelActivityRegistration,getMyActivityRegistrations,getConvenerActivityRegistrations,getRecords,registerForActivity,} from "../../lib/authApi.js";
+import SectionHeading from "../../components/SectionHeading.jsx";
+import Shortcut from "../../components/Shortcut.jsx";
+import ServiceCard from "../../components/ServiceCard.jsx";
+import MenuButton from "../../components/MenuButton.jsx";
+import MenuPanel from "../../components/MenuPanel.jsx";
 
-// --------------------------------------------------
-// HELPERS
-// --------------------------------------------------
-
-const formatDate = (date) => {
-  return new Date(date).toLocaleDateString("en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-};
-
-// --------------------------------------------------
-// REUSABLE COMPONENTS
-// --------------------------------------------------
-
-function SectionHeading({ title, subtitle, action, onAction }) {
-  return (
-    <div className="mb-4 flex items-end justify-between gap-3">
-      <div>
-        <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-          {title}
-        </h2>
-        {subtitle && (
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {subtitle}
-          </p>
-        )}
-      </div>
-
-      {action && (
-        <button
-          onClick={onAction}
-          className="flex shrink-0 items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400"
-        >
-          {action}
-          <ChevronRight size={16} />
-        </button>
-      )}
-    </div>
-  );
-}
-
-function Shortcut({ icon: Icon, label, color, onClick }) {
-  return (
-    <motion.button
-      whileTap={{ scale: 0.94 }}
-      onClick={onClick}
-      className="group flex min-w-0 flex-col items-center gap-2"
-    >
-      <div
-        className={`flex h-14 w-14 items-center justify-center rounded-[22px] ${color} transition-transform duration-200 group-hover:-translate-y-1`}
-      >
-        <Icon size={23} strokeWidth={1.8} />
-      </div>
-
-      <span className="text-center text-xs font-semibold text-slate-600 dark:text-slate-300">
-        {label}
-      </span>
-    </motion.button>
-  );
-}
-
-function ServiceCard({ service, registered, liked, onRegister, onLike, onOpen }) {
-  return (
-    <motion.article
-      layout
-      whileTap={{ scale: 0.98 }}
-      className="w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-slate-200/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
-    >
-      <button onClick={onOpen} className="block w-full text-left">
-        <div className="relative h-40 overflow-hidden bg-emerald-100 dark:bg-slate-800">
-          {service.poster ? (
-            <img
-              src={service.poster}
-              alt={service.title}
-              className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center bg-gradient-to-br from-emerald-700 to-teal-500">
-              <CalendarDays size={42} className="text-white/80" />
-            </div>
-          )}
-
-          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold capitalize text-emerald-800 backdrop-blur">
-            {service.category || "Church event"}
-          </span>
-        </div>
-
-        <div className="p-4">
-          <h3 className="line-clamp-1 font-bold text-slate-900 dark:text-white">
-            {service.title}
-          </h3>
-
-          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-            {service.description}
-          </p>
-
-          <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
-            <span className="flex items-center gap-1">
-              <CalendarDays size={14} />
-              {formatDate(service.date)}
-            </span>
-
-            <span className="flex items-center gap-1">
-              <Clock3 size={14} />
-              {service.time}
-            </span>
-          </div>
-        </div>
-      </button>
-
-      <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 dark:border-slate-800">
-        <button
-          onClick={onLike}
-          className={`flex items-center gap-1.5 text-sm font-semibold ${
-            liked
-              ? "text-rose-500"
-              : "text-slate-500 dark:text-slate-400"
-          }`}
-        >
-          <Heart size={17} fill={liked ? "currentColor" : "none"} />
-          {service.likes || 0}
-        </button>
-
-        <button
-          onClick={onRegister}
-          className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-            registered
-              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-              : "bg-emerald-700 text-white hover:bg-emerald-800"
-          }`}
-        >
-          {registered ? "Registered" : "Register"}
-        </button>
-      </div>
-    </motion.article>
-  );
-}
-
-// --------------------------------------------------
-// MAIN COMPONENT
-// --------------------------------------------------
 
 export default function Home({ initialTab = "Home" }) {
   const shouldReduceMotion = useReducedMotion();
   const routeTo = useNavigate();
   const { user: authenticatedUser } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [selectedService, setSelectedService] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [darkMode, setDarkMode] = useState(false);
   const [services, setServices] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
+  const [birthdays, setBirthdays] = useState([]);
   const [convenerRegistrations, setConvenerRegistrations] = useState([]);
   const { unreadCount, markRead } = useUnreadNotifications();
 
@@ -221,16 +51,19 @@ export default function Home({ initialTab = "Home" }) {
     Promise.all([
       getRecords("services"),
       getRecords("announcements"),
+      getRecords("birthdays"),
     ])
-      .then(([servicesRecords, announcementRecords]) => {
+      .then(([servicesRecords, announcementRecords, birthdayRecords]) => {
         if (!active) return;
         setServices(Array.isArray(servicesRecords) ? servicesRecords : []);
         setAnnouncements(Array.isArray(announcementRecords) ? announcementRecords : []);
+        setBirthdays(Array.isArray(birthdayRecords) ? birthdayRecords : []);
       })
       .catch(() => {
         if (active) {
           setServices([]);
           setAnnouncements([]);
+          setBirthdays([]);
         }
       });
     return () => {
@@ -363,7 +196,7 @@ export default function Home({ initialTab = "Home" }) {
   return (
     <div
       className={`min-h-screen pb-28 transition-colors duration-300 ${
-        darkMode ? "dark bg-slate-950" : "bg-[#f5f7f6]"
+        "bg-[#f5f7f6] dark:bg-slate-950"
       }`}
     >
       <div className="mx-auto min-h-screen max-w-7xl">
@@ -371,14 +204,9 @@ export default function Home({ initialTab = "Home" }) {
         <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button
+              <MenuButton
                 onClick={() => setMenuOpen(true)}
-                className="rounded-full p-2 text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800"
-                aria-label="Open menu"
-              >
-                <Menu size={22} />
-              </button>
-
+              />
               <div>
                 <p className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
                   MUST <span className="text-emerald-700 dark:text-emerald-400">AoG</span>
@@ -388,8 +216,7 @@ export default function Home({ initialTab = "Home" }) {
                 </p>
               </div>
             </div>
-
-            <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1">
               <button
                 onClick={() => setSearchOpen((value) => !value)}
                 className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -399,11 +226,11 @@ export default function Home({ initialTab = "Home" }) {
               </button>
 
               <button
-                onClick={() => setDarkMode((value) => !value)}
+                onClick={toggleTheme}
                 className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label="Toggle theme"
               >
-                {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+                {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
               </button>
 
               <button
@@ -467,10 +294,49 @@ export default function Home({ initialTab = "Home" }) {
                   <div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5" />
 
                   <div className="relative z-10 max-w-xl">
-                    <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium backdrop-blur">
-                      <Sparkles size={14} />
-                      Welcome to your church community
-                    </div>
+                    {/**======= toggle welcoming ====== */}
+                      <motion.div
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={{ once: true, amount: 0.7 }}
+                        className="mb-5 relative flex items-center h-16 w-fit min-w-[280px] overflow-hidden rounded-full bg-white/15 px-3 backdrop-blur"
+                      >
+                        {/* Text revealed behind the logo */}
+                        <motion.span
+                          variants={{
+                            hidden: { opacity: 0, width: 0 },
+                            visible: {
+                              opacity: 1,
+                              width: "auto",
+                              transition: {
+                                duration: 1.2,
+                                delay: 0.5,
+                                ease: "easeInOut"
+                              }
+                            }
+                          }}
+                          className="whitespace-nowrap overflow-hidden font-bold text-lg"
+                        >
+                          MustAG On fire for Jesus
+                        </motion.span>
+
+                        {/* Moving logo */}
+                        <motion.img
+                          src={logo}
+                          alt="MUST AoG Logo"
+                          variants={{
+                            hidden: { x: -180 },
+                            visible: {
+                              x: 0,
+                              transition: {
+                                duration: 1.5,
+                                ease: [0.22, 1, 0.36, 1]
+                              }
+                            }
+                          }}
+                          className="absolute right-3 h-12 w-12 rounded-full object-cover"
+                        />
+                      </motion.div>
 
                     <p className="text-sm font-medium text-emerald-100">
                       {timeBasedGreeting()},
@@ -586,24 +452,6 @@ export default function Home({ initialTab = "Home" }) {
                     </div>
                   )}
                 </section>
-
-                {/* COMMUNITY MESSAGE */}
-                <section className="rounded-[26px] border border-emerald-100 bg-emerald-50 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/40">
-                  <div className="flex items-start gap-3">
-                    <div className="rounded-2xl bg-white p-3 text-emerald-700 dark:bg-slate-900 dark:text-emerald-300">
-                      <Sparkles size={21} />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-emerald-950 dark:text-emerald-100">
-                        Stay connected
-                      </h3>
-                      <p className="mt-1 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">
-                        Your church community is more than a place to attend.
-                        It is a family to grow with and serve.
-                      </p>
-                    </div>
-                  </div>
-                </section>
               </motion.div>
             )}
 
@@ -656,6 +504,22 @@ export default function Home({ initialTab = "Home" }) {
                   title="Notifications"
                   subtitle="Announcements and updates from your church"
                 />
+                {birthdays.length > 0 && (
+                  <div className="mb-4 grid gap-4 sm:grid-cols-2">
+                    {birthdays.map((birthday) => (
+                      <article key={birthday.id} className="overflow-hidden rounded-[24px] bg-white shadow-sm dark:bg-slate-900">
+                        {birthday.poster && (
+                          <img src={birthday.poster} alt={`${birthday.title} birthday poster`} className="h-52 w-full object-cover" />
+                        )}
+                        <div className="p-5">
+                          <p className="text-xs font-bold uppercase tracking-wider text-rose-600">Birthday celebration</p>
+                          <h3 className="mt-1 text-lg font-extrabold dark:text-white">{birthday.title}</h3>
+                          {birthday.body && <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-300">{birthday.body}</p>}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
                 {convenerRegistrations.length > 0 && (
                   <div className="mb-4 space-y-3">
                     <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Activity registrations</p>
@@ -719,11 +583,7 @@ export default function Home({ initialTab = "Home" }) {
                 />
 
                 <div className="rounded-[28px] bg-white p-8 text-center dark:bg-slate-900">
-                  {activeTab === "Birthdays" ? (
-                    <Cake size={34} className="mx-auto text-rose-500" />
-                  ) : (
-                    <BookOpen size={34} className="mx-auto text-amber-500" />
-                  )}
+                  <BookOpen size={34} className="mx-auto text-amber-500" />
 
                   <p className="mt-3 font-bold text-slate-900 dark:text-white">
                     Coming soon
@@ -741,81 +601,24 @@ export default function Home({ initialTab = "Home" }) {
       <Navibar activeTab={activeTab} onNavigate={navigate} />
       <BirthdayModal />
 
-      {/* SIDE MENU */}
-      <AnimatePresence>
-        {menuOpen && (
-          <>
-            <motion.button
-              aria-label="Close menu"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMenuOpen(false)}
-              className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm"
-            />
-
-            <motion.aside
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 300, damping: 32 }}
-              className="fixed bottom-0 left-0 top-0 z-50 flex w-[min(82vw,340px)] flex-col bg-white p-6 shadow-2xl dark:bg-slate-900"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-extrabold text-slate-900 dark:text-white">
-                    MUST AoG
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Member Portal
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  aria-label="Close menu"
-                >
-                  <X size={21} />
-                </button>
-              </div>
-
-              <div className="my-7 rounded-3xl bg-emerald-50 p-4 dark:bg-emerald-950/50">
-                <p className="font-bold text-slate-900 dark:text-white">
-                  {user.fullName}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {user.department} · {user.year}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                {tabs.map(({ label, icon: Icon }) => (
-                  <button
-                    key={label}
-                    onClick={() => navigate(label)}
-                    className={`flex w-full items-center gap-4 rounded-2xl px-4 py-3 text-sm font-semibold ${
-                      activeTab === label
-                        ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                        : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <Icon size={19} />
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-auto border-t border-slate-100 pt-5 dark:border-slate-800">
-                <LogoutButton className="mb-4 flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-950/30" />
-                <p className="text-xs text-slate-400">
-                  MUST Assemblies of God
-                </p>
-              </div>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
+      <MenuPanel
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="MUST AoG"
+        subtitle="MEMBER PORTAL"
+        activeItem={activeTab}
+        profilePhoto={authenticatedUser?.birthdayPhoto}
+        onProfile={() => navigate("Profile")}
+        items={[
+          ...tabs,
+          { label: "Settings", icon: Settings, href: "/member/settings" },
+        ]}
+        onNavigate={(item) => {
+          setMenuOpen(false);
+          if (item.href) routeTo(item.href);
+          else navigate(item.label);
+        }}
+      />
 
       {/* SERVICE DETAILS MODAL */}
       <AnimatePresence>

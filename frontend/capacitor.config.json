@@ -1,0 +1,8 @@
+{
+  "appId": "maog.app",
+  "appName": "MAoG",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}

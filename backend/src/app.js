@@ -9,8 +9,15 @@ import apiRoutes from "./routes/index.js";
 
 const app = express();
 
+const allowedOrigins = [
+  "http://localhost",
+  "https://localhost",
+  "http://localhost:5173",
+  process.env.FRONTEND_ORIGIN,
+].filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_ORIGIN ,
+  origin: allowedOrigins,
   credentials: true,
 }));
 app.use(express.json({ limit: "2mb" }));

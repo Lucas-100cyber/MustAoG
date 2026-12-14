@@ -6,13 +6,11 @@ import {
   Bell,
   BookOpen,
   Building2,
-  Cake,
   CalendarCheck,
   CalendarDays,
   ChevronRight,
   Home,
   Megaphone,
-  Menu,
   Moon,
   Network,
   Search,
@@ -24,6 +22,8 @@ import {
 } from "lucide-react";
 
 import Navibar from "../../components/Navibar.jsx";
+import MenuButton from "../../components/MenuButton.jsx";
+import MenuPanel from "../../components/MenuPanel.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
 import useTheme from "../../hooks/useTheme.js";
 import useAuth from "../../context/useAuth.js";
@@ -61,7 +61,9 @@ export default function SecretaryHome() {
       <div className="mx-auto min-h-screen max-w-7xl">
         <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setMenuOpen(true)} className="flex items-center gap-3 text-left"><Menu size={22} /><span><span className="block text-sm font-extrabold dark:text-white">MUST <span className="text-emerald-700">AoG</span></span><span className="block text-[10px] tracking-wider text-slate-500">SECRETARY OFFICE</span></span></button>
+            <MenuButton onClick={() => setMenuOpen(true)} className="flex items-center gap-3 text-left">
+              <span><span className="block text-sm font-extrabold dark:text-white">MUST <span className="text-emerald-700">AoG</span></span><span className="block text-[10px] tracking-wider text-slate-500">SECRETARY OFFICE</span></span>
+            </MenuButton>
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => setSearchOpen((value) => !value)} className="rounded-full p-2.5" aria-label="Search"><Search size={20} /></button>
               <button type="button" onClick={toggleTheme} className="rounded-full p-2.5" aria-label="Toggle theme">{theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}</button>
@@ -134,7 +136,7 @@ export default function SecretaryHome() {
           </motion.div>
         </main>
       </div>
-      {menuOpen && <><button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-50 bg-slate-950/40" /><aside className="fixed bottom-0 left-0 top-0 z-50 flex w-[min(82vw,340px)] flex-col bg-white p-6 dark:bg-slate-900"><div className="flex items-center justify-between"><div><p className="font-extrabold dark:text-white">MUST AoG</p><p className="text-xs text-slate-500">Secretary Office</p></div><button type="button" onClick={() => setMenuOpen(false)}><X size={21} /></button></div><div className="mt-7 space-y-2">{menuItems.map(([label, path]) => <button key={label} type="button" onClick={() => navigate(path)} className="w-full rounded-2xl px-4 py-3 text-left text-sm font-semibold">{label}</button>)}</div><LogoutButton className="mt-auto flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-rose-600" /></aside></>}
+      <MenuPanel open={menuOpen} onClose={() => setMenuOpen(false)} title="MUST AoG" subtitle="SECRETARY OFFICE" activeItem="Home" profilePhoto={user?.birthdayPhoto} onProfile={() => navigate("/secretary/profile")} items={menuItems.map(([label, href]) => ({ label, href }))} onNavigate={(item) => { setMenuOpen(false); navigate(item.href); }} />
       <Navibar items={navItems} />
     </div>
   );

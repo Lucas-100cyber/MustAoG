@@ -5,9 +5,9 @@ import { Cake, Camera, X } from "lucide-react";
 import useAuth from "../context/useAuth.js";
 import { updateCurrentUser } from "../lib/authApi.js";
 
-function getBirthdayStatus(dateOfBirth) {
+function getBirthdayStatus(dateOfBirth, referenceDate = new Date()) {
   if (!dateOfBirth) return null;
-  const today = new Date();
+  const today = referenceDate;
   const birth = new Date(`${String(dateOfBirth).slice(0, 10)}T00:00:00`);
   if (Number.isNaN(birth.getTime())) return null;
   const year = today.getFullYear();
@@ -31,16 +31,27 @@ export default function BirthdayModal() {
   const [photo, setPhoto] = useState("");
   const [caption, setCaption] = useState("");
   const [error, setError] = useState("");
-  const [birthdayDismissed, setBirthdayDismissed] = useState(false);
+  const [today, setToday] = useState(() => new Date());
 
-  const status = useMemo(() => getBirthdayStatus(user?.dateOfBirth), [user?.dateOfBirth]);
+  const status = useMemo(
+    () => getBirthdayStatus(user?.dateOfBirth, today),
+    [user?.dateOfBirth, today],
+  );
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(new Date()), 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!status) return;
     setPhoto(user?.birthdayPhoto || "");
     setCaption(user?.birthdayCaption || "");
-    if (status.isPromptDay) setOpen(true);
-  }, [status, user?.birthdayPhoto, user?.birthdayCaption]);
+    const dateKey = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+    const dismissedKey = `must-aog-birthday-dismissed:${user?.id}:${dateKey}`;
+    const dismissed = window.localStorage.getItem(dismissedKey) === "true";
+    if (!dismissed && (status.isBirthday || status.isPromptDay)) setOpen(true);
+  }, [status, today, user?.id, user?.birthdayPhoto, user?.birthdayCaption]);
 
   const handlePhoto = (event) => {
     const file = event.target.files?.[0];
@@ -70,14 +81,18 @@ export default function BirthdayModal() {
 
   const closeModal = () => {
     setOpen(false);
-    if (status?.isBirthday) setBirthdayDismissed(true);
+    const dateKey = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+    window.localStorage.setItem(
+      `must-aog-birthday-dismissed:${user?.id}:${dateKey}`,
+      "true",
+    );
   };
 
   if (!status) return null;
 
   return (
     <AnimatePresence>
-      {(open || (status.isBirthday && !birthdayDismissed)) && (
+      {open && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-5">
           <motion.button
             type="button"
