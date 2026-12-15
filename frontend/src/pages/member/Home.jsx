@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence,useReducedMotion,} from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import logo from "../../assets/logo.jpeg";
-import {Home as HomeIcon,CalendarDays, Megaphone, UserRound, Bell,Search,ArrowRight,Clock3,MapPin,X,Users,BookOpen,Music2,CalendarCheck,Sun,Moon,Settings,} from "lucide-react";
+import {Home as HomeIcon,Cake, CalendarDays, Megaphone, UserRound, Bell,Search,ArrowRight,Clock3,MapPin,X,Users,BookOpen,Music2,CalendarCheck,Sun,Moon,Settings,} from "lucide-react";
 import timeBasedGreeting from "../../utils/greeting.js";
 import Navibar from "../../components/Navibar.jsx";
-import LogoutButton from "../../components/LogoutButton.jsx";
 import useUnreadNotifications from "../../hooks/useUnreadNotifications.js";
 import BirthdayModal from "../../components/BirthdayModal.jsx";
 import useAuth from "../../context/useAuth.js";
@@ -180,6 +179,12 @@ export default function Home({ initialTab = "Home" }) {
       color: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
       action: () => navigate("Devotions"),
     },
+    {
+      label : "Birthdays",
+      icon : Cake,
+      color : "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+      action : () => navigate("Announcements"),
+    }
   ];
 
   const tabs = [
