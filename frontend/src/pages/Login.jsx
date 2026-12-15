@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 import logo from "../assets/logo.jpeg";
-import loginImage from "../assets/images/debate.jpg";
+import loginImage from "../assets/images/community.jpg";
 import useTheme from "../hooks/useTheme.js";
 import { loginAccount } from "../lib/authApi.js";
 import useAuth from "../context/useAuth.js";
