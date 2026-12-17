@@ -26,11 +26,8 @@ const pool = mysql.createPool({
   charset: "utf8mb4",
   enableKeepAlive: true,
 
-  ssl: useSSL
-    ? {
-        minVersion: "TLSv1.2",
-      }
-    : undefined,
+  ssl: useSSL ? { minVersion: "TLSv1.2" } : undefined,
+...(useSSL ? {} : { allowPublicKeyRetrieval: true }),
 
   flags: ["+FOUND_ROWS"],
 });

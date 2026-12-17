@@ -17,14 +17,21 @@ import {
   Users,
   UserRound,
   X,
+  Navigation,
+  Settings,
+  Plus,
+  Minus,
 } from "lucide-react";
-
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
+import {faFacebook, faInstagram, faTiktok, faWhatsapp, faYoutube} from "@fortawesome/free-brands-svg-icons"
 import logo from "../assets/logo.jpeg";
 import fellowshipImage from "../assets/images/IMG-20260320-WA0005.jpg";
 import worshipImage from "../assets/images/community.jpg";
 import communityImage from "../assets/images/IMG-20260314-WA0007.jpg";
 import { getCommunityOverview, getRecords } from "../lib/authApi.js";
 import useTheme from "../hooks/useTheme.js";
+import { H1, H2, P } from "../components/FontSize.jsx";
+import Card from "../components/Card.jsx"
 
 export default function Landing() {
   const navigate = useNavigate();
@@ -81,30 +88,7 @@ export default function Landing() {
     <div className="min-h-screen bg-[#f5f7f6] text-slate-900 dark:bg-slate-950 dark:text-white">
       <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/90 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
         <div className="relative mx-auto flex flex-col max-w-7xl items-end justify-end px-4 py-3 sm:px-6 lg:px-10">
-          {/** 
-          <Link
-            to="/"
-            className="flex items-center gap-3"
-            aria-label="MUST AoG home"
-          >
-            <img
-              src={logo}
-              alt=""
-              className="h-10 w-10 rounded-full object-cover"
-            />
-            <div>
-              <p className="text-sm font-extrabold tracking-tight">
-                MUST{" "}
-                <span className="text-emerald-700 dark:text-emerald-400">
-                  AoG
-                </span>
-              </p>
-              <p className="text-[9px] font-medium tracking-[0.18em] text-slate-500">
-                ANNOINTING WITHOUT MEASURE
-              </p>
-            </div>
-          </Link>
-                */}
+          
           <nav
             className="hidden items-center gap-7 md:flex md:justify-end"
             aria-label="Public navigation"
@@ -134,7 +118,7 @@ export default function Landing() {
               to="/login"
               className="hidden rounded-full bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800 sm:block"
             >
-              Member login
+              Member login 
             </Link>
             <button
               type="button"
@@ -165,10 +149,10 @@ export default function Landing() {
             <div className="relative z-10 flex min-h-[520px] max-w-2xl flex-col justify-end p-7 sm:p-10 lg:p-14">
               <span className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold backdrop-blur">
                 <Heart size={14} fill="currentColor" />
-                Welcome to the community
+                Welcome to MustAG community
               </span>
               <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-                Faith, fellowship and purpose on campus.
+                Abinding into the Annointing without measure
               </h1>
               <p className="mt-5 max-w-xl text-base leading-7 text-slate-200 sm:text-lg">
                 Discover life, worship and service with MUST Assemblies of God.
@@ -199,20 +183,77 @@ export default function Landing() {
           className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10"
           id="about"
         >
-          <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.85fr]">
+          <div className="grid items-center gap-8 ">
+            
+            {/** About section */}
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">
-                About our community
-              </p>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                A family growing together in faith.
-              </h2>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">
+              <H1>About Our Community</H1>
+              <H2>A family growing together in faith.</H2>
+              <P className="mb-6">
                 We are a Christ-centered student community committed to worship,
                 discipleship and meaningful service. Through gatherings, cells
                 and ministry teams, there is a place for every person to
                 connect.
-              </p>
+                </P>
+
+                {/**Our services section */}
+              <Card variant="square">
+                  <div className="flex justify-between p-4">
+                    <H1 >
+                Our Services
+              </H1>
+              <div className="flex items-center gap-2">
+              <Minus size={20} className="text-emerald-800"/>
+              <Plus size={20} className="text-emerald-800"/>
+              </div>
+                  </div>
+                  
+
+
+              {/** sunday service section */}
+              <Card variant="square" className="mt-2 border-1 border-gray-300 bg-gray-100">
+                <H2>Sunday services</H2>
+                <P >Every Sunday we have Church service. The service is usually divided into THREE main Parts : </P>
+                
+                <p className="border-l-4 p-2 text-sm font-bold border-emerald-800 ">Intercession</p>
+                  <P>Our opening time of fervent, fireful prayer - standing in the gap for the church, our leaders, families, communities and the nations as we prepare our hearts to encounter God </P>
+
+                <p className="mt-2 border-l-4 p-2 text-sm font-bold border-emerald-800 ">School  of the Bible</p>
+                <P>Grounded, practical Bible teaching designed to build spiritual maturity, deepen understanding of scriptures and equip believers to live out their faith daily.</P>
+                
+                <p className="mt-2 border-l-4 p-2 text-sm font-bold border-emerald-800 ">Main service</p>
+                <P>Our central Sunday gathering featuring vibrant articles, offerings, choruses and praise and worship Songs , life-giving preaching, prayer ministry, announcements and warm welcome for everyone : wether a first time visitor or a member.</P>
+              </Card>
+
+
+                {/**midnight prayers section */}
+              <Card variant="square" className="mt-2 border-1 border-gray-300 bg-gray-100">
+              <H2>Midnight Prayers</H2>
+              <P>Dedicted times of focused night of prayers and spirtual watchfulness - seeking God for breakthrough, direction, protection and revival together as Church.</P>
+              
+              <div className="border-l-6 bg-gray-200 p-2 px-4 dark:bg-gray-900 dark:border-gray-400">
+                <P className="flex gap-3">
+                <Navigation size={24}/>
+                <p>volleyball court </p>
+                </P>
+                <P className="flex gap-3">
+                  <CalendarDays/>
+                  <p>Wednesday & Saturday</p>
+                </P>
+              <P className="flex gap-3"><Clock3/>
+              <p>11:00pm - 12:00am</p>
+              </P>
+              </div>
+              </Card>
+
+              {/** Friday services section --with fasting*/}
+              <Card variant="square" className="mt-2 border-1 border-gray-300 bg-gray-100">
+              <H2>Friday Programs</H2>
+              <P>We enjoy our weekends as a family after hard time of studies. It is designed to provide soothe - refreshing your brain while connecting with God. We dance, play games, pray and more and more...</P>
+              </Card>
+
+              </Card>
+              {/**view community button */}
               <button
                 type="button"
                 onClick={() => scrollToSection("community")}
@@ -410,9 +451,11 @@ export default function Landing() {
               </div>
               <div className="flex gap-2">
                 {[
-                  ["Facebook", Share2],
-                  ["Instagram", Camera],
-                  ["YouTube", Play],
+                  ['WhatsApp', faWhatsapp],
+                  ["Facebook", faFacebook],
+                  ["Instagram", faInstagram],
+                  ["YouTube", faYoutube],
+                  ['Tiktok', faTiktok]
                 ].map(([label, Icon]) => (
                   <button
                     key={label}
@@ -420,7 +463,7 @@ export default function Landing() {
                     aria-label={`Follow us on ${label}`}
                     className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 transition hover:bg-white/25"
                   >
-                    <Icon size={20} />
+                    <FontAwesomeIcon icon={Icon} />
                   </button>
                 ))}
               </div>

@@ -6,6 +6,7 @@ export default function Card({
   ...props
 }) {
   const variantStyles = {
+    square : "rounded-none ",
     default: "bg-white border-transparent text-gray-900 shadow-none",
     light: "bg-white border-transparent text-gray-900 shadow-none",
     secondary: "bg-gray-100 border-transparent text-gray-900 shadow-none",

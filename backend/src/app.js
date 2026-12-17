@@ -25,5 +25,7 @@ app.use(cookieParser());
 app.use("/api/v1", apiRoutes);
 app.use(notFound);
 app.use(errorHandler);
+console.log('frontend origin : ', process.env.FRONTEND_ORIGIN);
+
 
 export default app;
