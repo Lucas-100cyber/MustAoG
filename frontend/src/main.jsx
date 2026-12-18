@@ -25,10 +25,12 @@ import SecretaryCell from "./pages/secretary/Cell.jsx"
 import SecretarySettings from "./pages/secretary/Settings.jsx"
 import { AuthProvider } from "./context/AuthProvider.jsx"
 import ProtectedRoute from "./components/ProtectedRoute.jsx"
+import ErrorBoundary from "./components/ErrorBoundary.jsx"
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
       <AuthProvider>
       <BrowserRouter>
         <Routes>
@@ -80,5 +82,6 @@ createRoot(document.getElementById('root')).render(
       </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   </StrictMode>
 )
