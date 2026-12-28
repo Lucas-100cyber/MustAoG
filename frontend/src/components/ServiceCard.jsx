@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Heart, CalendarDays, Clock3 } from "lucide-react";
+import { Heart, CalendarDays, Clock3, MapPin } from "lucide-react";
 
 export default function ServiceCard({ service, registered, liked, onRegister, onLike, onOpen }) {
   return (
@@ -44,8 +44,15 @@ export default function ServiceCard({ service, registered, liked, onRegister, on
 
             <span className="flex items-center gap-1">
               <Clock3 size={14} />
-              {service.time}
+              {service.time || "Time TBD"}
             </span>
+
+            {(service.location || service.venue) && (
+              <span className="flex items-center gap-1">
+                <MapPin size={14} />
+                {service.location || service.venue}
+              </span>
+            )}
           </div>
         </div>
       </button>
@@ -79,7 +86,10 @@ export default function ServiceCard({ service, registered, liked, onRegister, on
 }
 
 export const formatDate = (date) => {
-  return new Date(date).toLocaleDateString("en-US", {
+  if (!date) return "Date TBD";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "Date TBD";
+  return parsed.toLocaleDateString("en-US", {
     weekday: "short",
     day: "numeric",
     month: "short",

@@ -1,27 +1,43 @@
 import {
-  CalendarDays,
-  Home,
-  Megaphone,
-  UserRound,
-} from "lucide-react";
+  CalendarDaysIcon,
+  MegaphoneIcon,
+  UserCircleIcon,
+  HomeIcon,
+  Cog6ToothIcon,
+  BuildingOffice2Icon,
+  Squares2X2Icon,
+} from "@heroicons/react/24/solid";
 import { motion } from "framer-motion";
 import { NavLink, useLocation } from "react-router-dom";
 
 const memberNavItems = [
-  { label: "Home", icon: Home, href: "/member/home" },
-  { label: "Services", icon: CalendarDays, href: "/member/home" },
-  { label: "Announcements", icon: Megaphone, href: "/member/home" },
-  { label: "Profile", icon: UserRound, href: "/member/profile" },
+  { label: "Home", icon: HomeIcon, href: "/member/home" },
+  { label: "Services", icon: CalendarDaysIcon, href: "/member/home" },
+  { label: "Announcements", icon: MegaphoneIcon, href: "/member/home" },
+  { label: "Profile", icon: UserCircleIcon, href: "/member/profile" },
 ];
+
+const iconByLabel = {
+  Home: HomeIcon,
+  Services: CalendarDaysIcon,
+  Announcements: MegaphoneIcon,
+  Notifications: MegaphoneIcon,
+  Profile: UserCircleIcon,
+  Settings: Cog6ToothIcon,
+  Department: BuildingOffice2Icon,
+  Cell: Squares2X2Icon,
+  Dashboard: Squares2X2Icon,
+};
 
 export default function Navibar({ activeTab, onNavigate, items }) {
   const { pathname } = useLocation();
   const navItems = items || memberNavItems;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/70 bg-white/90 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/70 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/95">
       <div className="mx-auto flex max-w-lg items-center justify-around">
-        {navItems.map(({ label, icon: Icon, href }) => {
+        {navItems.map(({ label, href }) => {
+          const Icon = iconByLabel[label] || UserCircleIcon;
           const active =
             activeTab === label ||
             (!activeTab &&
@@ -42,8 +58,8 @@ export default function Navibar({ activeTab, onNavigate, items }) {
                 />
               )}
               <Icon
-                size={21}
-                className={`relative z-10 ${
+                aria-hidden="true"
+                className={`relative z-10 h-5 w-5 ${
                   active
                     ? "text-emerald-700 dark:text-emerald-300"
                     : "text-slate-400"

@@ -2,26 +2,24 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence,useReducedMotion,} from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import logo from "../../assets/logo.jpeg";
-import {Home as HomeIcon,Cake, CalendarDays, Megaphone, UserRound, Bell,Search,ArrowRight,Clock3,MapPin,X,Users,BookOpen,Music2,CalendarCheck,Sun,Moon,Settings,} from "lucide-react";
+import {Cake, CalendarDays, Megaphone, UserRound, ArrowRight,Clock3,MapPin,X,Users,BookOpen,Music2,CalendarCheck,Settings,} from "lucide-react";
 import timeBasedGreeting from "../../utils/greeting.js";
 import Navibar from "../../components/Navibar.jsx";
 import useUnreadNotifications from "../../hooks/useUnreadNotifications.js";
 import BirthdayModal from "../../components/BirthdayModal.jsx";
 import useAuth from "../../context/useAuth.js";
-import useTheme from "../../hooks/useTheme.js";
 import {cancelActivityRegistration,getMyActivityRegistrations,getConvenerActivityRegistrations,getRecords,registerForActivity,} from "../../lib/authApi.js";
 import SectionHeading from "../../components/SectionHeading.jsx";
 import Shortcut from "../../components/Shortcut.jsx";
-import ServiceCard from "../../components/ServiceCard.jsx";
-import MenuButton from "../../components/MenuButton.jsx";
+import ServiceCard, { formatDate } from "../../components/ServiceCard.jsx";
 import MenuPanel from "../../components/MenuPanel.jsx";
+import Header from "../../components/Header.jsx";
 
 
 export default function Home({ initialTab = "Home" }) {
   const shouldReduceMotion = useReducedMotion();
   const routeTo = useNavigate();
   const { user: authenticatedUser } = useAuth();
-  const { theme, toggleTheme } = useTheme();
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [selectedService, setSelectedService] = useState(null);
@@ -32,7 +30,7 @@ export default function Home({ initialTab = "Home" }) {
   const [announcements, setAnnouncements] = useState([]);
   const [birthdays, setBirthdays] = useState([]);
   const [convenerRegistrations, setConvenerRegistrations] = useState([]);
-  const { unreadCount, markRead } = useUnreadNotifications();
+  const { markRead } = useUnreadNotifications();
 
   const [registered, setRegistered] = useState(new Set());
   const [liked, setLiked] = useState([]);
@@ -116,6 +114,7 @@ export default function Home({ initialTab = "Home" }) {
           window.alert("This activity does not have a convener assigned.");
           return;
         }
+        
         await registerForActivity({
           serviceId: String(id),
           activityName: service.title,
@@ -188,7 +187,7 @@ export default function Home({ initialTab = "Home" }) {
   ];
 
   const tabs = [
-    { label: "Home", icon: HomeIcon },
+    { label: "Home", icon: UserRound },
     { label: "Services", icon: CalendarDays },
     { label: "Announcements", icon: Megaphone },
     { label: "Profile", icon: UserRound },
@@ -205,81 +204,15 @@ export default function Home({ initialTab = "Home" }) {
       }`}
     >
       <div className="mx-auto min-h-screen max-w-7xl">
-        {/* TOP BAR */}
-        <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 sm:px-6 lg:px-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <MenuButton
-                onClick={() => setMenuOpen(true)}
-              />
-              <div>
-                <p className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  MUST <span className="text-emerald-700 dark:text-emerald-400">AoG</span>
-                </p>
-                <p className="text-[10px] font-medium tracking-wider text-slate-500">
-                  MEMBER PORTAL
-                </p>
-              </div>
-            </div>
-              <div className="flex items-center gap-1">
-              <button
-                onClick={() => setSearchOpen((value) => !value)}
-                className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Search"
-              >
-                <Search size={20} />
-              </button>
-
-              <button
-                onClick={toggleTheme}
-                className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Toggle theme"
-              >
-                {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
-              </button>
-
-              <button
-                onClick={() => {
-                  markRead();
-                  navigate("Announcements");
-                }}
-                className="relative rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label={`${unreadCount} unread notifications`}
-              >
-                <Bell size={20} />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </button>
-            </div>
-          </div>
-
-          <AnimatePresence>
-            {searchOpen && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="relative mt-3">
-                  <Search
-                    size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search services..."
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                  />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </header>
+        <Header
+          onMenu={() => setMenuOpen(true)}
+          showSearch
+          searchOpen={searchOpen}
+          search={search}
+          onSearchToggle={() => setSearchOpen((value) => !value)}
+          onSearchChange={setSearch}
+          onNotifications={() => routeTo("/member/notifications")}
+        />
 
         <main className="px-4 pt-6 sm:px-6 lg:px-10">
           <AnimatePresence mode="wait">
@@ -609,8 +542,6 @@ export default function Home({ initialTab = "Home" }) {
       <MenuPanel
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        title="MUST AoG"
-        subtitle="MEMBER PORTAL"
         activeItem={activeTab}
         profilePhoto={authenticatedUser?.birthdayPhoto}
         onProfile={() => navigate("Profile")}
@@ -688,12 +619,12 @@ export default function Home({ initialTab = "Home" }) {
 
                   <p className="flex items-center gap-3">
                     <Clock3 size={18} className="text-emerald-600" />
-                    {selectedService.time}
+                    {selectedService.time || "Time TBD"}
                   </p>
 
                   <p className="flex items-center gap-3">
                     <MapPin size={18} className="text-emerald-600" />
-                    {selectedService.venue}
+                    {selectedService.location || selectedService.venue || "Location TBD"}
                   </p>
                 </div>
 
