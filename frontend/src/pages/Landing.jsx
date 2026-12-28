@@ -222,8 +222,7 @@ export default function Landing() {
               to="/login"
               className="inline-flex h-9 items-center rounded-full bg-indigo-600 px-3 text-xs font-bold text-white shadow-lg shadow-indigo-950/25 transition hover:bg-indigo-500 sm:h-10 sm:px-5 sm:text-sm"
             >
-              <span className="sm:hidden">Join us</span>
-              <span className="hidden sm:inline">Member login</span>
+              Get started
             </Link>
             <button
               type="button"
@@ -291,7 +290,7 @@ export default function Landing() {
                     onClick={() => scrollToSection("community")}
                     className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-indigo-600 px-6 text-sm font-extrabold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-500"
                   >
-                    Explore the community
+                    Get started
                     <ArrowRight size={17} />
                   </button>
                   <button
@@ -299,7 +298,7 @@ export default function Landing() {
                     onClick={() => scrollToSection("activities")}
                     className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.04] px-6 text-sm font-bold text-white/90 transition hover:border-white/25 hover:bg-white/10"
                   >
-                    Upcoming gatherings
+                    Upcoming services
                     <ChevronRight size={17} />
                   </button>
                 </div>
@@ -1107,7 +1106,7 @@ export default function Landing() {
                   onClick={() => scrollToSection("community")}
                   className="flex h-12 w-full items-center justify-center rounded-full bg-indigo-600 px-5 text-sm font-extrabold text-white shadow-lg shadow-indigo-950/30 transition hover:bg-indigo-500"
                 >
-                  Explore the community
+                  Get started
                 </button>
                 <Link
                   to="/login"
