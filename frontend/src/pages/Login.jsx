@@ -76,12 +76,12 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f7f6] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
+    <div className="min-h-screen bg-[#f7f7fc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-10">
         <Link to="/" className="flex items-center gap-3">
           <img src={logo} alt="" className="h-10 w-10 rounded-full object-cover" />
           <div>
-            <p className="text-sm font-extrabold">MUST <span className="text-emerald-700 dark:text-emerald-400">AoG</span></p>
+            <p className="text-sm font-extrabold">MUST <span className="text-indigo-700 dark:text-indigo-400">AoG</span></p>
             <p className="text-[9px] tracking-[0.15em] text-slate-500">MEMBER PORTAL</p>
           </div>
         </Link>
@@ -89,12 +89,12 @@ export default function Login() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
             aria-label="Toggle theme"
           >
             {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
+          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
             <ArrowLeft size={20} />
           </Link>
         </div>
@@ -128,7 +128,7 @@ export default function Login() {
           className="mx-auto w-full max-w-md"
         >
           <div className="mb-7">
-            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">
+            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-400">
               MUST AoG portal
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Sign in</h2>
@@ -152,7 +152,7 @@ export default function Login() {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="you@example.com"
-                  className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900"
+                  className="w-full rounded-2xl border border-[#e4e1f4] bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900"
                 />
               </div>
             </div>
@@ -160,7 +160,7 @@ export default function Login() {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <label htmlFor="password" className="text-sm font-bold">Password</label>
-                <button type="button" className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <button type="button" className="text-xs font-bold text-indigo-700 dark:text-indigo-400">
                   Forgot password?
                 </button>
               </div>
@@ -174,7 +174,7 @@ export default function Login() {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
-                  className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-11 pr-12 text-sm outline-none transition focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900"
+                  className="w-full rounded-2xl border border-[#e4e1f4] bg-white py-3.5 pl-11 pr-12 text-sm outline-none transition focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900"
                 />
                 <button
                   type="button"
@@ -193,7 +193,7 @@ export default function Login() {
                 name="rememberMe"
                 checked={rememberMe}
                 onChange={(event) => setRememberMe(event.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 accent-emerald-700"
+                className="h-4 w-4 rounded border-[#cbc5e8] accent-indigo-700"
               />
               Keep me signed in
             </label>
@@ -207,7 +207,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-indigo-700 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Signing in..." : "Sign in"}
               <ArrowRight size={17} />
@@ -216,7 +216,7 @@ export default function Login() {
 
           <p className="mt-7 text-center text-sm text-slate-500 dark:text-slate-400">
             New to the community?{" "}
-            <Link to="/register" className="font-bold text-emerald-700 dark:text-emerald-400">
+            <Link to="/register" className="font-bold text-indigo-700 dark:text-indigo-400">
               Create account
             </Link>
           </p>

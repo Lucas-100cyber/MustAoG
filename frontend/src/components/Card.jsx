@@ -8,12 +8,13 @@ export default function Card({
   const variantStyles = {
     error:"bg-red-500 w-[400px]  border-transparent text-white shadow-none mx-auto mt-[50%] ",
     square : "rounded-none ",
-    default: "bg-white border-transparent text-gray-900 shadow-none min-h-40",
-    light: "bg-white border-transparent text-gray-900 shadow-none",
-    secondary: "bg-gray-100 border-transparent text-gray-900 shadow-none",
-    outlined: "bg-white border-gray-200 text-gray-900 shadow-none",
+    default: "bg-white border-indigo-100/70 text-slate-900 shadow-sm min-h-40 dark:text-slate-100",
+    light: "bg-white border-indigo-100/70 text-slate-900 shadow-sm dark:text-slate-100",
+    secondary: "bg-indigo-50 border-indigo-100/70 text-indigo-950 shadow-sm dark:text-indigo-100",
+    outlined: "bg-white border-indigo-100 text-slate-900 shadow-sm dark:text-slate-100",
     dark: "bg-gray-900 border-transparent text-white shadow-none",
   };
+  const surfaceClass = variant === "error" || variant === "dark" ? "" : "ui-card";
 
   const paddingStyles = {
     none: "p-0",
@@ -28,6 +29,7 @@ export default function Card({
       className={`
         rounded-3xl
         border
+        ${surfaceClass}
         ${variantStyles[variant] || variantStyles.default}
         ${paddingStyles[padding] || paddingStyles.md}
         ${className}

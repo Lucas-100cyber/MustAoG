@@ -26,13 +26,13 @@ export default function Header({childrens=[]}){
 
   return (
     <>
-    <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 no-dark:bg-slate-950/85 sm:px-6 lg:px-10">
+    <header className="sticky top-0 z-40 border-b border-[#e4e1f4]/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 no-dark:bg-slate-950/85 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <MenuButton onClick={() => setMenuOpen(true)} />
               <div>
                 <p className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  MUST <span className="text-emerald-700 dark:text-emerald-400">AoG</span>
+                  MUST <span className="text-indigo-700 dark:text-indigo-400">AoG</span>
                 </p>
                 <p className="text-[10px] font-medium tracking-wider text-slate-500">
                   MEMBER PORTAL
@@ -42,7 +42,7 @@ export default function Header({childrens=[]}){
               <div className="flex items-center gap-1">
               <button
                 onClick={() => setSearchOpen((value) => !value)}
-                className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label="Search"
               >
                 <Search size={20} />
@@ -50,7 +50,7 @@ export default function Header({childrens=[]}){
 
               <button
                 onClick={toggleTheme}
-                className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label="Toggle theme"
               >
                 {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
@@ -61,7 +61,7 @@ export default function Header({childrens=[]}){
                   markRead();
                   navigate("Announcements");
                 }}
-                className="relative rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="relative rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label={`${unreadCount} unread notifications`}
               >
                 <Bell size={20} />
@@ -91,7 +91,7 @@ export default function Header({childrens=[]}){
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search services..."
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] py-3 pl-11 pr-4 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
                 </div>
               </motion.div>

@@ -57,12 +57,12 @@ export default function SecretaryHome() {
     ["Minutes", "/secretary/minutes"], ["Notices", "/secretary/notices"], ["Records", "/secretary/records"],
   ];
   return (
-    <div className="min-h-screen pb-28 bg-[#f5f7f6] dark:bg-slate-950">
+    <div className="min-h-screen pb-28 bg-[#f7f7fc] dark:bg-slate-950">
       <div className="mx-auto min-h-screen max-w-7xl">
-        <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 sm:px-6 lg:px-10">
+        <header className="sticky top-0 z-40 border-b border-[#e4e1f4]/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between">
             <MenuButton onClick={() => setMenuOpen(true)} className="flex items-center gap-3 text-left">
-              <span><span className="block text-sm font-extrabold dark:text-white">MUST <span className="text-emerald-700">AoG</span></span><span className="block text-[10px] tracking-wider text-slate-500">SECRETARY OFFICE</span></span>
+              <span><span className="block text-sm font-extrabold dark:text-white">MUST <span className="text-indigo-700">AoG</span></span><span className="block text-[10px] tracking-wider text-slate-500">SECRETARY OFFICE</span></span>
             </MenuButton>
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => setSearchOpen((value) => !value)} className="rounded-full p-2.5" aria-label="Search"><Search size={20} /></button>
@@ -70,11 +70,11 @@ export default function SecretaryHome() {
               <button type="button" onClick={() => navigate("/secretary/notices")} className="relative rounded-full p-2.5" aria-label="Notifications"><Bell size={20} /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500" /></button>
             </div>
           </div>
-          {searchOpen && <div className="relative mt-3"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search services..." className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none dark:border-slate-700 dark:bg-slate-900" /></div>}
+          {searchOpen && <div className="relative mt-3"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search services..." className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] py-3 pl-11 pr-4 text-sm outline-none dark:border-slate-700 dark:bg-slate-900" /></div>}
         </header>
         <main className="px-4 pt-6 sm:px-6 lg:px-10">
           <motion.div initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-9">
-            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 p-6 text-white shadow-lg shadow-emerald-900/10 sm:p-9">
+            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white shadow-lg shadow-indigo-900/10 sm:p-9">
               <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[35px] border-white/10" />
               <div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5" />
               <div className="relative z-10 max-w-xl">
@@ -82,12 +82,12 @@ export default function SecretaryHome() {
                   <Sparkles size={14} />
                   Welcome to your church community
                 </div>
-                <p className="text-sm font-medium text-emerald-100">{timeBasedGreeting()}</p>
+                <p className="text-sm font-medium text-indigo-100">{timeBasedGreeting()}</p>
                 <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{firstName}!</h1>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-emerald-50/90">
+                <p className="mt-3 max-w-sm text-sm leading-relaxed text-indigo-50/90">
                   Grow in faith, stay connected, and be part of what God is doing in our community.
                 </p>
-                <button type="button" onClick={() => navigate("/secretary/notices")} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-50">
+                <button type="button" onClick={() => navigate("/secretary/notices")} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-indigo-800 transition hover:bg-indigo-50">
                   Manage notices <ArrowRight size={16} />
                 </button>
               </div>
@@ -96,8 +96,8 @@ export default function SecretaryHome() {
               <div className="mb-4"><h2 className="text-lg font-bold tracking-tight dark:text-white">Quick access</h2><p className="mt-1 text-sm text-slate-500">Everything you need, one tap away</p></div>
               <div className="grid grid-cols-4 gap-3 sm:flex sm:justify-between sm:gap-6">
                 {[
-                  ["Minutes", CalendarCheck, "bg-emerald-100 text-emerald-700", "/secretary/minutes"],
-                  ["Notices", Megaphone, "bg-blue-100 text-blue-700", "/secretary/notices"],
+                  ["Minutes", CalendarCheck, "bg-indigo-100 text-indigo-700", "/secretary/minutes"],
+                  ["Notices", Megaphone, "bg-indigo-100 text-indigo-700", "/secretary/notices"],
                   ["Services", CalendarDays, "bg-rose-100 text-rose-600", "/secretary/notices"],
                   ["Records", BookOpen, "bg-amber-100 text-amber-700", "/secretary/records"],
                 ].map(([label, Icon, color, path]) => (
@@ -109,17 +109,17 @@ export default function SecretaryHome() {
               </div>
             </section>
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="rounded-[24px] bg-white p-4 dark:bg-slate-900"><div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><Users size={20} /></div><p className="text-xs text-slate-500">Department</p><p className="mt-1 font-bold text-slate-900 dark:text-white">{user?.department || "Secretariat"}</p></div>
-              <div className="rounded-[24px] bg-white p-4 dark:bg-slate-900"><div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-100 text-blue-700"><Building2 size={20} /></div><p className="text-xs text-slate-500">Ministry</p><p className="mt-1 font-bold text-slate-900 dark:text-white">{user?.ministry || "Administration"}</p></div>
+              <div className="rounded-[24px] bg-white p-4 dark:bg-slate-900"><div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700"><Users size={20} /></div><p className="text-xs text-slate-500">Department</p><p className="mt-1 font-bold text-slate-900 dark:text-white">{user?.department || "Secretariat"}</p></div>
+              <div className="rounded-[24px] bg-white p-4 dark:bg-slate-900"><div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700"><Building2 size={20} /></div><p className="text-xs text-slate-500">Ministry</p><p className="mt-1 font-bold text-slate-900 dark:text-white">{user?.ministry || "Administration"}</p></div>
               <div className="col-span-2 rounded-[24px] bg-white p-4 sm:col-span-1 dark:bg-slate-900"><div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-700"><CalendarCheck size={20} /></div><p className="text-xs text-slate-500">Office</p><p className="mt-1 font-bold text-slate-900 dark:text-white">Secretary</p></div>
             </section>
             <section>
-              <div className="mb-4 flex items-end justify-between"><div><h2 className="text-lg font-bold tracking-tight dark:text-white">Coming up</h2><p className="mt-1 text-sm text-slate-500">Don't miss what is happening</p></div><button type="button" onClick={() => navigate("/secretary/notices")} className="flex items-center gap-1 text-sm font-semibold text-emerald-700">See all <ChevronRight size={16} /></button></div>
+              <div className="mb-4 flex items-end justify-between"><div><h2 className="text-lg font-bold tracking-tight dark:text-white">Coming up</h2><p className="mt-1 text-sm text-slate-500">Don't miss what is happening</p></div><button type="button" onClick={() => navigate("/secretary/notices")} className="flex items-center gap-1 text-sm font-semibold text-indigo-700">See all <ChevronRight size={16} /></button></div>
               {filteredServices.length ? (
                 <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
                   {filteredServices.slice(0, 6).map((service) => (
-                    <article key={service.id} className="w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-slate-200/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                      <div className="h-40 overflow-hidden bg-gradient-to-br from-emerald-700 to-teal-500">
+                    <article key={service.id} className="w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-[#e4e1f4]/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                      <div className="h-40 overflow-hidden bg-gradient-to-br from-indigo-700 to-violet-500">
                         {service.poster ? <img src={service.poster} alt={service.title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><CalendarDays size={42} className="text-white/80" /></div>}
                       </div>
                       <div className="p-4"><h3 className="line-clamp-1 font-bold text-slate-900 dark:text-white">{service.title}</h3><p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500">{service.description}</p><p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><CalendarDays size={14} />{service.date || "Date to be confirmed"}{service.time ? ` · ${service.time}` : ""}</p></div>
@@ -130,8 +130,8 @@ export default function SecretaryHome() {
                 <div className="rounded-[26px] bg-white p-8 text-center dark:bg-slate-900"><CalendarDays size={30} className="mx-auto text-slate-400" /><p className="mt-3 font-semibold text-slate-800 dark:text-white">No upcoming services yet</p><p className="mt-1 text-sm text-slate-500">Check back later for new events.</p></div>
               )}
             </section>
-            <section className="rounded-[26px] border border-emerald-100 bg-emerald-50 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/40">
-              <div className="flex items-start gap-3"><div className="rounded-2xl bg-white p-3 text-emerald-700 dark:bg-slate-900"><Sparkles size={21} /></div><div><h3 className="font-bold text-emerald-950 dark:text-emerald-100">Stay connected</h3><p className="mt-1 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">Your church community is more than a place to attend. It is a family to grow with and serve.</p></div></div>
+            <section className="rounded-[26px] border border-indigo-100 bg-indigo-50 p-5 dark:border-indigo-900/50 dark:bg-indigo-950/40">
+              <div className="flex items-start gap-3"><div className="rounded-2xl bg-white p-3 text-indigo-700 dark:bg-slate-900"><Sparkles size={21} /></div><div><h3 className="font-bold text-indigo-950 dark:text-indigo-100">Stay connected</h3><p className="mt-1 text-sm leading-relaxed text-indigo-800 dark:text-indigo-200">Your church community is more than a place to attend. It is a family to grow with and serve.</p></div></div>
             </section>
           </motion.div>
         </main>

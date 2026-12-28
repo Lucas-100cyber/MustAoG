@@ -25,7 +25,7 @@ export default function MenuPanel({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-[70] bg-slate-950/55 backdrop-blur-[2px]"
+            className="menu-backdrop fixed inset-0 z-[70] bg-indigo-950/45 backdrop-blur-md dark:bg-[#08061a]/75"
           />
           <motion.aside
             initial={{ opacity: 0, scale: 0.96, y: 18 }}
@@ -34,13 +34,13 @@ export default function MenuPanel({
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
             role="dialog"
             aria-label={`${title} menu`}
-            className="fixed bottom-4 left-4 right-4 top-4 z-[71] mx-auto flex max-w-[390px] flex-col overflow-hidden rounded-[32px] bg-[#1f4f4a] p-5 text-white shadow-[0_24px_80px_rgba(2,6,23,.45)] sm:bottom-6 sm:top-6"
+            className="menu-surface fixed bottom-4 left-4 right-4 top-4 z-[71] mx-auto flex max-w-[390px] flex-col overflow-hidden rounded-[32px] border p-5 sm:bottom-6 sm:top-6"
           >
             <div className="flex items-center justify-between px-1">
               <button
                 type="button"
                 onClick={onProfile}
-                className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/10 text-white transition hover:bg-white/15"
+                className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-indigo-100 bg-indigo-50 text-indigo-900 transition hover:bg-indigo-100 dark:border-white/10 dark:bg-white/10 dark:text-indigo-100 dark:hover:bg-white/15"
                 aria-label="Open profile"
               >
                 {profilePhoto ? (
@@ -52,7 +52,7 @@ export default function MenuPanel({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition hover:bg-white/10"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-indigo-900 transition hover:bg-indigo-50 dark:text-indigo-100 dark:hover:bg-white/10"
                 aria-label="Close menu"
               >
                 <X size={24} />
@@ -62,7 +62,7 @@ export default function MenuPanel({
             <div className="mt-7 space-y-1">
               <div className="mb-3 px-4">
                 <p className="text-sm font-extrabold">{title}</p>
-                <p className="mt-1 text-[10px] tracking-wider text-white/60">{subtitle}</p>
+                <p className="mt-1 text-[10px] tracking-wider text-indigo-700/70 dark:text-indigo-200/60">{subtitle}</p>
               </div>
               {items.map((item) => {
                 const label = typeof item === "string" ? item : item.label;
@@ -74,7 +74,9 @@ export default function MenuPanel({
                     type="button"
                     onClick={() => onNavigate(item)}
                     className={`flex w-full items-center gap-4 rounded-2xl px-4 py-3.5 text-left text-[15px] font-bold transition ${
-                      active ? "bg-white/10 text-white" : "text-white/90 hover:bg-white/10"
+                      active
+                        ? "bg-indigo-50 text-indigo-950 dark:bg-white/10 dark:text-white"
+                        : "text-indigo-900 hover:bg-indigo-50 dark:text-indigo-100/90 dark:hover:bg-white/10"
                     }`}
                   >
                     {Icon && <Icon size={21} strokeWidth={2} />}
@@ -85,7 +87,7 @@ export default function MenuPanel({
             </div>
 
             <LogoutButton
-              className="mt-auto flex w-full items-center justify-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-bold text-white/90 hover:bg-white/10 disabled:opacity-60"
+              className="mt-auto flex w-full items-center justify-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-bold text-indigo-900 hover:bg-indigo-50 dark:text-indigo-100/90 dark:hover:bg-white/10 disabled:opacity-60"
             />
           </motion.aside>
         </>
