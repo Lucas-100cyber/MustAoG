@@ -17,7 +17,7 @@ export default function SectionHeading({ title, subtitle, action, onAction }) {
       {action && (
         <button
           onClick={onAction}
-          className="flex shrink-0 items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400"
+          className="flex shrink-0 items-center gap-1 text-sm font-semibold text-indigo-700 dark:text-indigo-400"
         >
           {action}
           <ChevronRight size={16} />

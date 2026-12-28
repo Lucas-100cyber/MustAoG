@@ -6,10 +6,10 @@ export default function ServiceCard({ service, registered, liked, onRegister, on
     <motion.article
       layout
       whileTap={{ scale: 0.98 }}
-      className="w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-slate-200/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      className="ui-card w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-[#e4e1f4]/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
       <button onClick={onOpen} className="block w-full text-left">
-        <div className="relative h-40 overflow-hidden bg-emerald-100 dark:bg-slate-800">
+        <div className="relative h-40 overflow-hidden bg-indigo-100 dark:bg-slate-800">
           {service.poster ? (
             <img
               src={service.poster}
@@ -17,12 +17,12 @@ export default function ServiceCard({ service, registered, liked, onRegister, on
               className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
             />
           ) : (
-            <div className="flex h-full items-center justify-center bg-gradient-to-br from-emerald-700 to-teal-500">
+            <div className="flex h-full items-center justify-center bg-gradient-to-br from-indigo-700 to-violet-500">
               <CalendarDays size={42} className="text-white/80" />
             </div>
           )}
 
-          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold capitalize text-emerald-800 backdrop-blur">
+          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold capitalize text-indigo-800 backdrop-blur">
             {service.category || "Church event"}
           </span>
         </div>
@@ -74,8 +74,8 @@ export default function ServiceCard({ service, registered, liked, onRegister, on
           onClick={onRegister}
           className={`rounded-full px-4 py-2 text-xs font-bold transition ${
             registered
-              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-              : "bg-emerald-700 text-white hover:bg-emerald-800"
+              ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+              : "bg-indigo-700 text-white hover:bg-indigo-800"
           }`}
         >
           {registered ? "Registered" : "Register"}

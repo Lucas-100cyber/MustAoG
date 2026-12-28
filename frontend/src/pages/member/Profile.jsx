@@ -72,16 +72,17 @@ export default function Profile({
     : { duration: 0.25, ease: "easeOut" };
 
   return (
-    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f5f7f6] dark:bg-slate-950">
+    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f7f7fc] dark:bg-slate-950">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header
+          portalLabel={portalLabel}
           onMenu={() => setMenuOpen(true)}
           onNotifications={() => navigate(notificationsPath)}
           actions={
             <button
               type="button"
               onClick={() => navigate(profileSettingsPath)}
-              className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
               aria-label="Open settings"
             >
               <Settings size={20} />
@@ -96,7 +97,7 @@ export default function Profile({
             transition={pageTransition}
             className="space-y-6"
           >
-            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 p-6 text-white shadow-lg shadow-emerald-900/10 sm:p-9">
+            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white shadow-lg shadow-indigo-900/10 sm:p-9">
               <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[35px] border-white/10" />
               <div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5" />
 
@@ -116,7 +117,7 @@ export default function Profile({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-emerald-700 bg-white text-emerald-800"
+                    className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-indigo-700 bg-white text-indigo-800"
                     aria-label="Change profile photo"
                   >
                     <Camera size={15} />
@@ -131,11 +132,11 @@ export default function Profile({
                 </div>
 
                 <div className="mt-4 min-w-0 sm:ml-5 sm:mt-0">
-                  <p className="text-sm font-medium text-emerald-100">Your profile</p>
+                  <p className="text-sm font-medium text-indigo-100">Your profile</p>
                   <h1 className="mt-1 truncate text-3xl font-extrabold tracking-tight sm:text-4xl">
                     {member.name}
                   </h1>
-                  <p className="mt-1 truncate text-sm text-emerald-50/90">
+                  <p className="mt-1 truncate text-sm text-indigo-50/90">
                     {member.email}
                   </p>
                 </div>
@@ -148,9 +149,9 @@ export default function Profile({
                   { icon: Clock, value: "120", label: "Hours" },
                 ].map(({ icon: Icon, value, label }) => (
                   <div key={label} className="text-center">
-                    <Icon size={18} className="mx-auto text-emerald-100" />
+                    <Icon size={18} className="mx-auto text-indigo-100" />
                     <p className="mt-1 text-sm font-extrabold">{value}</p>
-                    <p className="text-[11px] text-emerald-100">{label}</p>
+                    <p className="text-[11px] text-indigo-100">{label}</p>
                   </div>
                 ))}
               </div>
@@ -169,7 +170,7 @@ export default function Profile({
                     index === 2 ? "col-span-2 sm:col-span-1" : ""
                   }`}
                 >
-                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                     <Icon size={20} />
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
@@ -224,7 +225,7 @@ export default function Profile({
                         {subtitle}
                       </p>
                     </div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                       <ArrowRight size={17} />
                     </span>
                   </motion.button>

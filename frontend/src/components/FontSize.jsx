@@ -1,7 +1,7 @@
 
 export  function H1({variant='primary', color='', children}){
    const variantStyles = {
-        primary : "mt-3 text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400"
+        primary : "mt-3 text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-400"
     }
 
    return (

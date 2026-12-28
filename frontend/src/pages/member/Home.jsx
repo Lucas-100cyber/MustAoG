@@ -163,13 +163,13 @@ export default function Home({ initialTab = "Home" }) {
     {
       label: "Services",
       icon: CalendarCheck,
-      color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+      color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
       action: () => navigate("Services"),
     },
     {
       label: "Updates",
       icon: Megaphone,
-      color: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+      color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
       action: () => navigate("Announcements"),
     },
     {
@@ -200,7 +200,7 @@ export default function Home({ initialTab = "Home" }) {
   return (
     <div
       className={`min-h-screen pb-28 transition-colors duration-300 ${
-        "bg-[#f5f7f6] dark:bg-slate-950"
+        "bg-[#f7f7fc] dark:bg-slate-950"
       }`}
     >
       <div className="mx-auto min-h-screen max-w-7xl">
@@ -227,7 +227,7 @@ export default function Home({ initialTab = "Home" }) {
                 className="space-y-9"
               >
                 {/* PERSONAL GREETING */}
-                <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 p-6 text-white shadow-lg shadow-emerald-900/10 sm:p-9">
+                <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white shadow-lg shadow-indigo-900/10 sm:p-9">
                   <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[35px] border-white/10" />
                   <div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5" />
 
@@ -276,7 +276,7 @@ export default function Home({ initialTab = "Home" }) {
                         />
                       </motion.div>
 
-                    <p className="text-sm font-medium text-emerald-100">
+                    <p className="text-sm font-medium text-indigo-100">
                       {timeBasedGreeting()},
                     </p>
 
@@ -284,14 +284,14 @@ export default function Home({ initialTab = "Home" }) {
                       {user.firstName}!
                     </h1>
 
-                    <p className="mt-3 max-w-sm text-sm leading-relaxed text-emerald-50/90">
+                    <p className="mt-3 max-w-sm text-sm leading-relaxed text-indigo-50/90">
                       Grow in faith, stay connected, and be part of what God is
                       doing in our community.
                     </p>
 
                     <button
                       onClick={() => navigate("Services")}
-                      className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-50"
+                      className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-indigo-800 transition hover:bg-indigo-50"
                     >
                       Explore services
                       <ArrowRight size={16} />
@@ -316,7 +316,7 @@ export default function Home({ initialTab = "Home" }) {
                 {/* MEMBER SUMMARY */}
                 <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <div className="rounded-[24px] bg-white p-4 dark:bg-slate-900">
-                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                       <Users size={20} />
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -328,7 +328,7 @@ export default function Home({ initialTab = "Home" }) {
                   </div>
 
                   <div className="rounded-[24px] bg-white p-4 dark:bg-slate-900">
-                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                       <Music2 size={20} />
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -460,9 +460,9 @@ export default function Home({ initialTab = "Home" }) {
                 )}
                 {convenerRegistrations.length > 0 && (
                   <div className="mb-4 space-y-3">
-                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Activity registrations</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">Activity registrations</p>
                     {convenerRegistrations.map((registration) => (
-                      <article key={registration.id} className="rounded-[24px] bg-emerald-50 p-5 dark:bg-emerald-950/40">
+                      <article key={registration.id} className="rounded-[24px] bg-indigo-50 p-5 dark:bg-indigo-950/40">
                         <p className="font-bold text-slate-900 dark:text-white">{registration.memberName}</p>
                         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Registered for <span className="font-bold">{registration.activityName}</span></p>
                         <p className="mt-2 text-xs text-slate-400">{new Date(registration.createdAt).toLocaleString()}</p>
@@ -475,7 +475,7 @@ export default function Home({ initialTab = "Home" }) {
                     {announcements.map((announcement) => (
                       <article key={announcement.id} className="rounded-[24px] bg-white p-5 dark:bg-slate-900">
                         <div className="flex items-start gap-3">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                             <Megaphone size={19} />
                           </span>
                           <div className="min-w-0">
@@ -499,7 +499,7 @@ export default function Home({ initialTab = "Home" }) {
                   </div>
                 ) : (
                   <div className="rounded-[28px] bg-white p-8 text-center dark:bg-slate-900">
-                    <Megaphone size={34} className="mx-auto text-emerald-600" />
+                    <Megaphone size={34} className="mx-auto text-indigo-600" />
                     <h3 className="mt-3 font-bold text-slate-900 dark:text-white">Stay tuned</h3>
                     <p className="mt-1 text-sm text-slate-500">Notifications will appear here when published.</p>
                   </div>
@@ -576,7 +576,7 @@ export default function Home({ initialTab = "Home" }) {
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
               className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[30px] bg-white dark:bg-slate-900 sm:rounded-[30px]"
             >
-              <div className="relative h-52 bg-emerald-100 dark:bg-slate-800">
+              <div className="relative h-52 bg-indigo-100 dark:bg-slate-800">
                 {selectedService.poster ? (
                   <img
                     src={selectedService.poster}
@@ -584,7 +584,7 @@ export default function Home({ initialTab = "Home" }) {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center bg-gradient-to-br from-emerald-700 to-teal-500">
+                  <div className="flex h-full items-center justify-center bg-gradient-to-br from-indigo-700 to-violet-500">
                     <CalendarDays size={45} className="text-white" />
                   </div>
                 )}
@@ -599,7 +599,7 @@ export default function Home({ initialTab = "Home" }) {
               </div>
 
               <div className="p-6">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
                   {selectedService.category || "Church event"}
                 </span>
 
@@ -613,24 +613,24 @@ export default function Home({ initialTab = "Home" }) {
 
                 <div className="mt-5 space-y-3 text-sm text-slate-600 dark:text-slate-300">
                   <p className="flex items-center gap-3">
-                    <CalendarDays size={18} className="text-emerald-600" />
+                    <CalendarDays size={18} className="text-indigo-600" />
                     {formatDate(selectedService.date)}
                   </p>
 
                   <p className="flex items-center gap-3">
-                    <Clock3 size={18} className="text-emerald-600" />
+                    <Clock3 size={18} className="text-indigo-600" />
                     {selectedService.time || "Time TBD"}
                   </p>
 
                   <p className="flex items-center gap-3">
-                    <MapPin size={18} className="text-emerald-600" />
+                    <MapPin size={18} className="text-indigo-600" />
                     {selectedService.location || selectedService.venue || "Location TBD"}
                   </p>
                 </div>
 
                 <button
                   onClick={() => toggleRegistration(selectedService.id)}
-                  className="mt-7 w-full rounded-full bg-emerald-700 py-3.5 font-bold text-white transition hover:bg-emerald-800"
+                  className="mt-7 w-full rounded-full bg-indigo-700 py-3.5 font-bold text-white transition hover:bg-indigo-800"
                 >
                   {registered.has(selectedService.id)
                     ? "Cancel registration"

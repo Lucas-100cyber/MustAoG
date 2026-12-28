@@ -8,14 +8,14 @@ export default function Button({
   ...props
 }) {
   const variantStyles = {
-    primary: "bg-gray-800 text-white hover:bg-gray-700",
-    secondary: "bg-white text-gray-900 hover:bg-gray-100 border border-gray-200",
-    success: "bg-green-600 text-white hover:bg-green-700",
+    primary: "bg-indigo-900 text-white hover:bg-indigo-950",
+    secondary: "bg-white text-indigo-950 hover:bg-indigo-50 border border-indigo-100",
+    success: "bg-indigo-700 text-white hover:bg-indigo-800",
     danger: "bg-red-50 text-red-600 hover:bg-red-100",
     warning: "bg-yellow-50 text-yellow-700 hover:bg-yellow-100",
-    outline: "bg-transparent border border-gray-300 text-gray-800 hover:bg-gray-100",
-    ghost: "bg-transparent text-gray-600 hover:bg-gray-100",
-    light: "bg-gray-100 text-gray-800 hover:bg-gray-200",
+    outline: "bg-transparent border border-indigo-200 text-indigo-900 hover:bg-indigo-50",
+    ghost: "bg-transparent text-indigo-800 hover:bg-indigo-50",
+    light: "bg-indigo-50 text-indigo-900 hover:bg-indigo-100",
   };
 
   const sizeStyles = {
@@ -31,9 +31,8 @@ export default function Button({
       disabled={disabled}
       className={`
         inline-flex items-center justify-center gap-2
-        rounded-xl font-medium
-        transition-colors duration-200
-        focus:outline-none focus:none focus:ring-gray-300
+        rounded-xl font-semibold shadow-sm
+        focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2
         disabled:cursor-not-allowed disabled:opacity-50
         ${variantStyles[variant] || variantStyles.primary}
         ${sizeStyles[size] || sizeStyles.md}

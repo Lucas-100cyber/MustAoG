@@ -59,14 +59,15 @@ export default function Settings({
     : { duration: 0.25, ease: "easeOut" };
 
   return (
-    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f5f7f6] dark:bg-slate-950">
+    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f7f7fc] dark:bg-slate-950">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header
+          portalLabel="SETTINGS"
           leading={
             <button
               type="button"
               onClick={() => navigate(profilePath)}
-              className="rounded-full p-2 text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800"
+              className="rounded-full p-2 text-slate-700 hover:bg-[#f0effa] dark:text-white dark:hover:bg-slate-800"
               aria-label="Back to profile"
             >
               <ChevronLeft size={22} />
@@ -82,14 +83,14 @@ export default function Settings({
             transition={pageTransition}
             className="space-y-6"
           >
-            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 p-6 text-white shadow-lg shadow-emerald-900/10 sm:p-9">
+            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white shadow-lg shadow-indigo-900/10 sm:p-9">
               <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[35px] border-white/10" />
               <div className="relative z-10 flex items-center gap-4">
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
                   <SettingsIcon size={26} />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-emerald-100">Member preferences</p>
+                  <p className="text-sm font-medium text-indigo-100">Member preferences</p>
                   <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
                     Settings
                   </h1>
@@ -113,7 +114,7 @@ export default function Settings({
                 className="flex w-full items-center justify-between rounded-[24px] bg-white p-5 text-left dark:bg-slate-900"
               >
                 <span className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                     {theme === "dark" ? <Sun size={21} /> : <Moon size={21} />}
                   </span>
                   <span>
@@ -125,7 +126,7 @@ export default function Settings({
                 </span>
                 <span
                   className={`relative h-7 w-12 rounded-full transition-colors ${
-                    theme === "dark" ? "bg-emerald-700" : "bg-slate-200"
+                    theme === "dark" ? "bg-indigo-700" : "bg-slate-200"
                   }`}
                 >
                   <span
@@ -151,9 +152,9 @@ export default function Settings({
                 <button
                   type="button"
                   onClick={() => setIsPasswordModalOpen(true)}
-                  className="flex w-full items-center gap-3 p-5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="flex w-full items-center gap-3 p-5 text-left transition-colors hover:bg-[#f8f7ff] dark:hover:bg-slate-800"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                     <LockKeyhole size={21} />
                   </span>
                   <span>
@@ -168,7 +169,7 @@ export default function Settings({
 
                 <div className="border-t border-slate-100 px-5 dark:border-slate-800">
                   <div className="flex items-center gap-3 py-5">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                       <ShieldCheck size={21} />
                     </span>
                     <div>
@@ -221,7 +222,7 @@ export default function Settings({
                       [key]: event.target.value,
                     }))
                   }
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] px-4 py-3 pr-12 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
                 <button
                   type="button"

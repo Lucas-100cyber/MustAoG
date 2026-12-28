@@ -96,15 +96,15 @@ export default function Register() {
   ];
 
   const inputClass =
-    "w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-emerald-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white";
+    "w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 
   return (
-    <div className="min-h-screen bg-[#f5f7f6] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
+    <div className="min-h-screen bg-[#f7f7fc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
         <Link to="/" className="flex items-center gap-3">
           <img src={logo} alt="" className="h-10 w-10 rounded-full object-cover" />
           <div>
-            <p className="text-sm font-extrabold">MUST <span className="text-emerald-700 dark:text-emerald-400">AoG</span></p>
+            <p className="text-sm font-extrabold">MUST <span className="text-indigo-700 dark:text-indigo-400">AoG</span></p>
             <p className="text-[9px] tracking-[0.15em] text-slate-500">CREATE ACCOUNT</p>
           </div>
         </Link>
@@ -112,12 +112,12 @@ export default function Register() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
             aria-label="Toggle theme"
           >
             {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
+          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
             <ArrowLeft size={20} />
           </Link>
         </div>
@@ -129,7 +129,7 @@ export default function Register() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-6"
         >
-          <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-400">
+          <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-400">
             Join the community
           </p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Create your account</h1>
@@ -196,7 +196,7 @@ export default function Register() {
               </div>
               <div>
                 <label htmlFor="yearOfStudy" className="mb-2 block text-sm font-bold">Year of study</label>
-                <select id="yearOfStudy" name="yearOfStudy" value={formData.yearOfStudy} onChange={handleChange} required className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800">
+                <select id="yearOfStudy" name="yearOfStudy" value={formData.yearOfStudy} onChange={handleChange} required className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] px-4 py-3.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800">
                   <option value="">Select year</option>
                   {["First Year", "Second Year", "Third Year", "Fourth Year", "Fifth Year", "Other"].map((year) => <option key={year}>{year}</option>)}
                 </select>
@@ -219,7 +219,7 @@ export default function Register() {
               </div>
               <div>
                 <label htmlFor="ministry" className="mb-2 block text-sm font-bold">Ministry <span className="font-normal text-slate-400">(optional)</span></label>
-                <input id="ministry" name="ministry" value={formData.ministry} onChange={handleChange} placeholder="Enter your ministry" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800" />
+                <input id="ministry" name="ministry" value={formData.ministry} onChange={handleChange} placeholder="Enter your ministry" className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] px-4 py-3.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800" />
               </div>
             </div>
           </section>
@@ -244,7 +244,7 @@ export default function Register() {
                       onChange={handleChange}
                       placeholder={name === "password" ? "Create a password" : "Confirm your password"}
                       required
-                      className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-12 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800"
+                      className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] py-3.5 pl-11 pr-12 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
                     />
                     <button type="button" onClick={() => setVisible((current) => !current)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" aria-label={visible ? "Hide password" : "Show password"}>
                       {visible ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -258,19 +258,19 @@ export default function Register() {
 
           {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40">{error}</p>}
           {success && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
               <span>{success}</span>
               <button type="button" onClick={() => navigate("/login")} className="font-bold">Sign in <ArrowRight size={14} className="inline" /></button>
             </div>
           )}
 
-          <button type="submit" disabled={isSubmitting} className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={isSubmitting} className="flex w-full items-center justify-center gap-2 rounded-full bg-indigo-700 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60">
             {isSubmitting ? "Creating account..." : "Create account"}
             <ArrowRight size={17} />
           </button>
 
           <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-            Already have an account? <Link to="/login" className="font-bold text-emerald-700 dark:text-emerald-400">Sign in</Link>
+            Already have an account? <Link to="/login" className="font-bold text-indigo-700 dark:text-indigo-400">Sign in</Link>
           </p>
         </motion.form>
       </main>
