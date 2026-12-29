@@ -10,7 +10,7 @@ export default function useUnreadNotifications() {
   const storageKey = useMemo(() => {
     const identity = user?.id || user?.email || "anonymous";
     return `maog.readNotifications.${identity}`;
-  }, [user]);
+  }, [user?.id, user?.email]);
 
   useEffect(() => {
     let active = true;
@@ -24,7 +24,7 @@ export default function useUnreadNotifications() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user?.id]);
 
   const readIds = useMemo(() => {
     void readVersion;

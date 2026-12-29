@@ -316,6 +316,7 @@ export async function registerUser(request, response) {
         typeof body.ministry === "string"
           ? body.ministry.trim()
           : "",
+      dateOfBirth: body.dateOfBirth.trim(),
       passwordHash,
     });
 

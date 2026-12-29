@@ -1,10 +1,11 @@
 import pool from "../db/pool.js";
+import { getDateParts } from "../services/birthdayDate.js";
 
 export async function findActiveUserByEmail(email) {
   const [rows] = await pool.execute(
     `SELECT id, full_name, email, phone, student_id, department, programme,
             year_of_study, cell_group, ministry, date_of_birth, birthday_photo,
-            birthday_caption, password_hash, role
+            birthday_caption, birthday_content_updated_at, password_hash, role
      FROM users
      WHERE email = ? AND status = 'active'
      LIMIT 1`,
@@ -28,6 +29,7 @@ export async function findActiveUserByEmail(email) {
     dateOfBirth: row.date_of_birth,
     birthdayPhoto: row.birthday_photo,
     birthdayCaption: row.birthday_caption,
+    birthdayContentUpdatedAt: row.birthday_content_updated_at,
     passwordHash: row.password_hash,
     role: row.role,
   };
@@ -37,7 +39,7 @@ export async function findActiveUserById(id) {
   const [rows] = await pool.execute(
     `SELECT id, full_name, email, phone, student_id, department, programme,
             year_of_study, cell_group, ministry, date_of_birth, birthday_photo,
-            birthday_caption, role
+            birthday_caption, birthday_content_updated_at, role
      FROM users
      WHERE id = ? AND status = 'active'
      LIMIT 1`,
@@ -61,6 +63,7 @@ export async function findActiveUserById(id) {
     dateOfBirth: row.date_of_birth,
     birthdayPhoto: row.birthday_photo,
     birthdayCaption: row.birthday_caption,
+    birthdayContentUpdatedAt: row.birthday_content_updated_at,
     role: row.role,
   };
 }
@@ -101,15 +104,17 @@ export async function listActiveUsers(search = "") {
 }
 
 export async function listTodaysBirthdays() {
+  const { month, day } = getDateParts();
   const [rows] = await pool.execute(
     `SELECT id, full_name, email, department, cell_group, date_of_birth,
             birthday_photo, birthday_caption
      FROM users
      WHERE status = 'active'
        AND date_of_birth IS NOT NULL
-       AND MONTH(date_of_birth) = MONTH(CURDATE())
-       AND DAY(date_of_birth) = DAY(CURDATE())
+       AND MONTH(date_of_birth) = ?
+       AND DAY(date_of_birth) = ?
      ORDER BY full_name ASC`,
+    [month, day],
   );
 
   return rows.map((row) => ({
@@ -201,6 +206,12 @@ export async function updateActiveUser(id, updates) {
     }
   }
   if (assignments.length === 0) return findActiveUserById(id);
+  if (
+    typeof updates.birthdayPhoto === "string" ||
+    typeof updates.birthdayCaption === "string"
+  ) {
+    assignments.push("birthday_content_updated_at = CURRENT_TIMESTAMP");
+  }
 
   values.push(id);
   await pool.execute(

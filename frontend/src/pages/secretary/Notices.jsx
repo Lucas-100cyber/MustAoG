@@ -1,35 +1,66 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Building2, ChevronRight, Home, Moon, Network, Sun, UserRound, X } from "lucide-react";
+import {
+  Building2,
+  Cake,
+  CalendarDays,
+  ChevronRight,
+  Home,
+  Megaphone,
+  Network,
+  Pencil,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 
 import Navibar from "../../components/Navibar.jsx";
-import LogoutButton from "../../components/LogoutButton.jsx";
-import MenuButton from "../../components/MenuButton.jsx";
+import Header from "../../components/Header.jsx";
 import MenuPanel from "../../components/MenuPanel.jsx";
-import useTheme from "../../hooks/useTheme.js";
-import { createRecord, deleteRecord, getRecords, getTodaysBirthdays, getUsers, updateRecord } from "../../lib/authApi.js";
+import Button from "../../components/Button.jsx";
+import {
+  createRecord,
+  deleteRecord,
+  getRecords,
+  getTodaysBirthdays,
+  getUsers,
+  updateRecord,
+} from "../../lib/authApi.js";
 
 const recordTypes = [
-  { key: "announcements", label: "Notifications" },
-  { key: "services", label: "Upcoming services" },
-  { key: "birthdays", label: "Birthdays" },
+  { key: "announcements", label: "Notifications", icon: Megaphone },
+  { key: "services", label: "Upcoming services", icon: CalendarDays },
+  { key: "birthdays", label: "Birthdays", icon: Cake },
 ];
+
+const emptyForm = {
+  title: "",
+  body: "",
+  date: "",
+  time: "",
+  location: "",
+  description: "",
+  poster: "",
+  convenerId: "",
+  convenerName: "",
+};
 
 export default function SecretaryNotices() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
-  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [recordType, setRecordType] = useState("announcements");
   const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
   const [users, setUsers] = useState([]);
   const [todaysBirthdays, setTodaysBirthdays] = useState([]);
   const [userSearch, setUserSearch] = useState("");
   const [userLoadError, setUserLoadError] = useState("");
-  const [form, setForm] = useState({ title: "", body: "", date: "", time: "", location: "", description: "", poster: "", convenerId: "", convenerName: "" });
+  const [form, setForm] = useState(emptyForm);
 
   useEffect(() => {
     let active = true;
@@ -45,18 +76,31 @@ export default function SecretaryNotices() {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     getRecords(recordType)
-      .then((items) => { if (active) setRecords(Array.isArray(items) ? items : []); })
-      .catch((loadError) => { if (active) setError(loadError.message); });
-    return () => { active = false; };
+      .then((items) => {
+        if (active) setRecords(Array.isArray(items) ? items : []);
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [recordType]);
 
   useEffect(() => {
+    if (recordType !== "services") return undefined;
     let active = true;
     setUserLoadError("");
     const timeout = window.setTimeout(() => {
       getUsers(userSearch)
-        .then((items) => { if (active) setUsers(Array.isArray(items) ? items : []); })
+        .then((items) => {
+          if (active) setUsers(Array.isArray(items) ? items : []);
+        })
         .catch((loadError) => {
           if (active) {
             setUsers([]);
@@ -68,18 +112,19 @@ export default function SecretaryNotices() {
       active = false;
       window.clearTimeout(timeout);
     };
-  }, [userSearch]);
+  }, [userSearch, recordType]);
 
   const resetForm = () => {
     setEditing(null);
     setError("");
-    setForm({ title: "", body: "", date: "", time: "", location: "", description: "", poster: "", convenerId: "", convenerName: "" });
+    setForm(emptyForm);
     setUserSearch("");
   };
 
   const editRecord = (record) => {
     setEditing(record);
     setError("");
+    setStatusMessage("");
     setForm({
       title: record.title || "",
       body: record.body || "",
@@ -91,15 +136,32 @@ export default function SecretaryNotices() {
       convenerId: record.convenerId || "",
       convenerName: record.convenerName || "",
     });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handlePosterUpload = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
+      setError("Select an image smaller than 800KB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () =>
+      setForm((current) => ({ ...current, poster: String(reader.result || "") }));
+    reader.readAsDataURL(file);
   };
 
   const submit = async (event) => {
     event.preventDefault();
     setError("");
+    setStatusMessage("");
     let payload;
     if (recordType === "announcements") {
       payload = { title: form.title.trim(), body: form.body.trim() };
-      if (!payload.title || !payload.body) return setError("Add both a title and message.");
+      if (!payload.title || !payload.body) {
+        return setError("Add both a title and message.");
+      }
     } else if (recordType === "birthdays") {
       payload = {
         title: form.title.trim(),
@@ -107,8 +169,12 @@ export default function SecretaryNotices() {
         poster: form.poster,
         birthdayDate: new Date().toISOString().slice(0, 10),
       };
-      if (!payload.title || !payload.body) return setError("Add the birthday person's name and message.");
-      if (!payload.poster) return setError("Add a birthday poster.");
+      if (!payload.title || !payload.body) {
+        return setError("Add the birthday person's name and message.");
+      }
+      if (!payload.poster) {
+        return setError("Add a birthday poster.");
+      }
     } else {
       payload = {
         title: form.title.trim(),
@@ -120,24 +186,41 @@ export default function SecretaryNotices() {
         convenerId: form.convenerId,
         convenerName: form.convenerName,
       };
-      if (!payload.title || !payload.date) return setError("Add a service title and date.");
-      if (!payload.convenerId) return setError("Choose a convener for this service.");
+      if (!payload.title || !payload.date) {
+        return setError("Add a service title and date.");
+      }
+      if (!payload.convenerId) {
+        return setError("Choose a convener for this service.");
+      }
     }
+
+    setSaving(true);
     try {
-      const saved = editing ? await updateRecord(recordType, editing.id, payload) : await createRecord(recordType, payload);
-      setRecords((current) => editing ? current.map((item) => item.id === saved.id ? saved : item) : [saved, ...current]);
+      const saved = editing
+        ? await updateRecord(recordType, editing.id, payload)
+        : await createRecord(recordType, payload);
+      setRecords((current) =>
+        editing
+          ? current.map((item) => (item.id === saved.id ? saved : item))
+          : [saved, ...current]
+      );
+      setStatusMessage(editing ? "Changes saved." : "Published successfully.");
       resetForm();
     } catch (submitError) {
       setError(submitError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   const remove = async (record) => {
     setError("");
+    setStatusMessage("");
     try {
       await deleteRecord(recordType, record.id);
       setRecords((current) => current.filter((item) => item.id !== record.id));
       if (editing?.id === record.id) resetForm();
+      setStatusMessage("Record removed.");
     } catch (removeError) {
       setError(removeError.message);
     }
@@ -149,140 +232,452 @@ export default function SecretaryNotices() {
     { label: "Cell", icon: Network, href: "/secretary/cell" },
     { label: "Profile", icon: UserRound, href: "/secretary/profile" },
   ];
+
   const menuItems = [
-    ["Home", "/secretary"], ["Department", "/secretary/department"], ["Cell", "/secretary/cell"], ["Profile", "/secretary/profile"],
-    ["Minutes", "/secretary/minutes"], ["Notices", "/secretary/notices"], ["Records", "/secretary/records"],
+    ["Home", "/secretary"],
+    ["Department", "/secretary/department"],
+    ["Cell", "/secretary/cell"],
+    ["Profile", "/secretary/profile"],
+    ["Minutes", "/secretary/minutes"],
+    ["Notices", "/secretary/notices"],
+    ["Records", "/secretary/records"],
   ];
 
+  const cardClass =
+    "rounded-[28px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] sm:p-6";
+  const inputClass =
+    "mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm font-normal text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white";
+
   return (
-    <div className="min-h-screen pb-28 bg-[#f7f7fc] dark:bg-slate-950">
+    <div className="min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
-        <header className="sticky top-0 z-40 border-b border-[#e4e1f4]/60 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/85 sm:px-6 lg:px-10">
-          <div className="flex items-center justify-between">
-            <MenuButton onClick={() => setMenuOpen(true)} className="flex items-center gap-3 text-left">
-              <span><span className="block text-sm font-extrabold dark:text-white">MUST <span className="text-indigo-700">AoG</span></span><span className="block text-[10px] tracking-wider text-slate-500">SECRETARY OFFICE</span></span>
-            </MenuButton>
-            <button type="button" onClick={toggleTheme} className="rounded-full p-2.5 text-slate-600" aria-label="Toggle theme">{theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}</button>
-          </div>
-        </header>
+        <Header
+          portalLabel="SECRETARY OFFICE"
+          onMenu={setMenuOpen}
+          menuOpen={menuOpen}
+          showNotifications={false}
+        />
+
         <main className="px-4 pt-6 sm:px-6 lg:px-10">
-          <motion.div initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-            <section className="rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white sm:p-9">
-              <p className="text-sm text-indigo-100">Notices</p><h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">Publish community updates</h1>
-            </section>
-            <div className="flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 dark:bg-slate-900">
-              {recordTypes.map((type) => (
-                <button key={type.key} type="button" onClick={() => { setRecordType(type.key); resetForm(); }} className={`shrink-0 rounded-xl px-4 py-2 text-xs font-bold ${recordType === type.key ? "bg-indigo-700 text-white" : "text-slate-500"}`}>{type.label}</button>
-              ))}
-              {users.length === 0 && (
-                <p className="px-3 py-4 text-center text-sm text-slate-500">
-                  {userLoadError || "No matching users found."}
+          <motion.div
+            initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-6"
+          >
+            <section className="page-hero">
+              <div className="relative z-10">
+                <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-100/90">
+                  Notices
                 </p>
-              )}
+                <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                  Publish community updates
+                </h1>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-indigo-50/90">
+                  Manage announcements, upcoming services, and birthday celebrations.
+                </p>
+              </div>
+            </section>
+
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {recordTypes.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setRecordType(key);
+                    setStatusMessage("");
+                    resetForm();
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${
+                    recordType === key
+                      ? "bg-indigo-700 text-white shadow-sm dark:bg-indigo-600"
+                      : "border border-[#e5e7eb] bg-white text-slate-600 hover:bg-[#f3f4f6] dark:border-white/10 dark:bg-[#14161f] dark:text-slate-300 dark:hover:bg-white/10"
+                  }`}
+                >
+                  <Icon size={16} />
+                  {label}
+                </button>
+              ))}
             </div>
+
             {recordType === "birthdays" && (
-              <section className="rounded-[28px] bg-rose-50 p-5 dark:bg-rose-950/30">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-bold text-rose-900 dark:text-rose-200">Today's birthdays</h2>
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-rose-700 dark:bg-rose-950 dark:text-rose-300">{todaysBirthdays.length}</span>
+              <section className="rounded-[28px] border border-slate-200 bg-slate-50 p-5 dark:border-white/[0.08] dark:bg-[#14161f] sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    Today&apos;s birthdays
+                  </h2>
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold tabular-nums text-indigo-700 shadow-sm dark:bg-indigo-500/15 dark:text-indigo-200">
+                    {todaysBirthdays.length}
+                  </span>
                 </div>
                 {todaysBirthdays.length === 0 ? (
-                  <p className="mt-3 text-sm text-slate-500">No birthdays are recorded today.</p>
+                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+                    No birthdays are recorded today.
+                  </p>
                 ) : (
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {todaysBirthdays.map((person) => (
-                      <button key={person.id} type="button" onClick={() => setForm((current) => ({ ...current, title: person.fullName, body: `Happy birthday, ${person.fullName}! We celebrate you today.`, poster: person.birthdayPhoto || "" }))} className="flex items-center gap-3 rounded-2xl bg-white p-3 text-left dark:bg-slate-900">
-                        {person.birthdayPhoto ? <img src={person.birthdayPhoto} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 font-bold text-rose-700">{person.fullName?.charAt(0)?.toUpperCase()}</span>}
-                        <span><span className="block text-sm font-bold dark:text-white">{person.fullName}</span><span className="mt-1 block text-xs text-slate-500">{person.department || "Member"}</span></span>
+                      <button
+                        key={person.id}
+                        type="button"
+                        onClick={() =>
+                          setForm((current) => ({
+                            ...current,
+                            title: person.fullName,
+                            body: `Happy birthday, ${person.fullName}! We celebrate you today.`,
+                            poster: person.birthdayPhoto || "",
+                          }))
+                        }
+                        className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition hover:border-indigo-300 dark:border-white/[0.08] dark:bg-[#14161f]"
+                      >
+                        {person.birthdayPhoto ? (
+                          <img
+                            src={person.birthdayPhoto}
+                            alt=""
+                            className="h-12 w-12 rounded-full object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-indigo-50 font-bold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                            {person.fullName?.charAt(0)?.toUpperCase()}
+                          </span>
+                        )}
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-bold text-slate-900 dark:text-white">
+                            {person.fullName}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
+                            {person.department || "Member"}
+                          </span>
+                        </span>
                       </button>
                     ))}
                   </div>
                 )}
               </section>
             )}
-            <form onSubmit={submit} className="rounded-[28px] bg-white p-5 dark:bg-slate-900">
-              <h2 className="font-bold dark:text-white">{editing ? "Edit" : "Publish"} {recordType === "announcements" ? "notification" : recordType === "birthdays" ? "birthday poster" : "upcoming service"}</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {recordType === "announcements" && <>
-                  <label className="sm:col-span-2 text-sm font-bold">Title<input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <label className="sm:col-span-2 text-sm font-bold">Message<textarea rows={4} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                </>}
-                {recordType === "birthdays" && <>
-                  <label className="sm:col-span-2 text-sm font-bold">Birthday person<input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder="Select someone above or enter a name" className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <label className="sm:col-span-2 text-sm font-bold">Birthday message<textarea rows={3} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <label className="sm:col-span-2 text-sm font-bold">Birthday poster
-                    <input type="file" accept="image/*" onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) return;
-                      if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
-                        setError("Select an image smaller than 800KB.");
-                        return;
-                      }
-                      const reader = new FileReader();
-                      reader.onload = () => setForm((current) => ({ ...current, poster: String(reader.result || "") }));
-                      reader.readAsDataURL(file);
-                    }} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
-                    {form.poster && <img src={form.poster} alt="Birthday poster preview" className="mt-3 h-44 w-full rounded-2xl object-cover" />}
-                  </label>
-                </>}
-                {recordType === "services" && <>
-                  <label className="sm:col-span-2 text-sm font-bold">Service title<input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <label className="text-sm font-bold">Date<input type="date" value={form.date} onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <label className="text-sm font-bold">Time<input type="time" value={form.time} onChange={(event) => setForm((current) => ({ ...current, time: event.target.value }))} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <label className="text-sm font-bold">Location<input value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <label className="sm:col-span-2 text-sm font-bold">Description<textarea rows={3} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
-                  <div className="sm:col-span-2">
-                    <label className="text-sm font-bold" htmlFor="convener-search">Convener</label>
-                    <input id="convener-search" value={userSearch} onChange={(event) => setUserSearch(event.target.value)} placeholder="Search all users by name or email..." className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950" />
-                    {form.convenerName && <p className="mt-2 text-sm font-bold text-indigo-700">Selected: {form.convenerName}</p>}
-                    {(userSearch.trim() || users.length > 0) && (
-                      <div className="mt-2 max-h-48 overflow-y-auto rounded-2xl border border-[#e4e1f4] bg-white p-2 dark:border-slate-700 dark:bg-slate-950">
-                        {users.slice(0, 20).map((person) => (
-                          <button key={person.id} type="button" onClick={() => { setForm((current) => ({ ...current, convenerId: person.id, convenerName: person.fullName })); setUserSearch(person.fullName); }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left hover:bg-[#f8f7ff] dark:hover:bg-slate-800">
-                            <span><span className="block text-sm font-bold dark:text-white">{person.fullName}</span><span className="mt-0.5 block text-xs text-slate-500">{person.email}</span></span>
-                            <ChevronRight size={17} className="text-slate-400" />
-                          </button>
-                        ))}
+
+            <form onSubmit={submit} className={cardClass}>
+              <h2 className="text-lg font-extrabold tracking-tight">
+                {editing ? "Edit" : "Publish"}{" "}
+                {recordType === "announcements"
+                  ? "notification"
+                  : recordType === "birthdays"
+                  ? "birthday poster"
+                  : "upcoming service"}
+              </h2>
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {recordType === "announcements" && (
+                  <>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Title
+                      <input
+                        value={form.title}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, title: event.target.value }))
+                        }
+                        placeholder="Announcement headline"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Message
+                      <textarea
+                        rows={4}
+                        value={form.body}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, body: event.target.value }))
+                        }
+                        placeholder="Write a clear, concise update..."
+                        className={inputClass}
+                      />
+                    </label>
+                  </>
+                )}
+
+                {recordType === "birthdays" && (
+                  <>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Birthday person
+                      <input
+                        value={form.title}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, title: event.target.value }))
+                        }
+                        placeholder="Select someone above or enter a name"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Birthday message
+                      <textarea
+                        rows={3}
+                        value={form.body}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, body: event.target.value }))
+                        }
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Birthday poster
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePosterUpload}
+                        className="mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                      />
+                      {form.poster && (
+                        <img
+                          src={form.poster}
+                          alt="Birthday poster preview"
+                          className="mt-3 h-44 w-full max-w-sm rounded-2xl object-cover"
+                        />
+                      )}
+                    </label>
+                  </>
+                )}
+
+                {recordType === "services" && (
+                  <>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Service title
+                      <input
+                        value={form.title}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, title: event.target.value }))
+                        }
+                        placeholder="e.g. Sunday Service"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-sm font-bold">
+                      Date
+                      <input
+                        type="date"
+                        value={form.date}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, date: event.target.value }))
+                        }
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-sm font-bold">
+                      Time
+                      <input
+                        type="time"
+                        value={form.time}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, time: event.target.value }))
+                        }
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Location
+                      <input
+                        value={form.location}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, location: event.target.value }))
+                        }
+                        placeholder="e.g. Main Hall"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Description
+                      <textarea
+                        rows={3}
+                        value={form.description}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            description: event.target.value,
+                          }))
+                        }
+                        className={inputClass}
+                      />
+                    </label>
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-bold" htmlFor="convener-search">
+                        Convener
+                      </label>
+                      <input
+                        id="convener-search"
+                        value={userSearch}
+                        onChange={(event) => setUserSearch(event.target.value)}
+                        placeholder="Search all users by name or email..."
+                        className={inputClass}
+                      />
+                      {form.convenerName && (
+                        <p className="mt-2 text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                          Selected: {form.convenerName}
+                        </p>
+                      )}
+                      <div className="mt-2 max-h-48 overflow-y-auto rounded-2xl border border-[#e5e7eb] bg-white p-2 dark:border-white/10 dark:bg-slate-900">
+                        {users.length === 0 ? (
+                          <p className="px-3 py-4 text-center text-sm text-slate-500 dark:text-slate-400">
+                            {userLoadError || "No matching users found."}
+                          </p>
+                        ) : (
+                          users.slice(0, 20).map((person) => (
+                            <button
+                              key={person.id}
+                              type="button"
+                              onClick={() => {
+                                setForm((current) => ({
+                                  ...current,
+                                  convenerId: person.id,
+                                  convenerName: person.fullName,
+                                }));
+                                setUserSearch(person.fullName);
+                              }}
+                              className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition hover:bg-[#f3f4f6] dark:hover:bg-white/10"
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm font-bold text-slate-900 dark:text-white">
+                                  {person.fullName}
+                                </span>
+                                <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                                  {person.email}
+                                </span>
+                              </span>
+                              <ChevronRight size={17} className="shrink-0 text-slate-400" />
+                            </button>
+                          ))
+                        )}
                       </div>
-                    )}
-                  </div>
-                  <label className="sm:col-span-2 text-sm font-bold">Service flier
-                    <input type="file" accept="image/*" onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) return;
-                      if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
-                        setError("Select an image smaller than 800KB.");
-                        return;
-                      }
-                      const reader = new FileReader();
-                      reader.onload = () => setForm((current) => ({ ...current, poster: String(reader.result || "") }));
-                      reader.readAsDataURL(file);
-                    }} className="mt-2 w-full rounded-2xl border border-[#e4e1f4] px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
-                    {form.poster && <img src={form.poster} alt="Service flier preview" className="mt-3 h-44 w-full rounded-2xl object-cover" />}
-                  </label>
-                </>}
+                    </div>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Service flier
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePosterUpload}
+                        className="mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                      />
+                      {form.poster && (
+                        <img
+                          src={form.poster}
+                          alt="Service flier preview"
+                          className="mt-3 h-44 w-full max-w-sm rounded-2xl object-cover"
+                        />
+                      )}
+                    </label>
+                  </>
+                )}
               </div>
-              {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
-              <div className="mt-5 flex gap-2"><button type="submit" className="rounded-full bg-indigo-700 px-5 py-3 text-sm font-bold text-white">{editing ? "Save changes" : "Publish"}</button>{editing && <button type="button" onClick={resetForm} className="rounded-full border px-5 py-3 text-sm font-bold">Cancel</button>}</div>
+
+              {error && (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-200"
+                >
+                  {error}
+                </p>
+              )}
+              {statusMessage && (
+                <p
+                  role="status"
+                  className="mt-4 rounded-2xl bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200"
+                >
+                  {statusMessage}
+                </p>
+              )}
+
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Button type="submit" disabled={saving} size="lg">
+                  {saving ? "Saving..." : editing ? "Save changes" : "Publish"}
+                </Button>
+                {editing && (
+                  <Button type="button" variant="secondary" size="lg" onClick={resetForm}>
+                    Cancel
+                  </Button>
+                )}
+              </div>
             </form>
-            <section className="rounded-[28px] bg-white p-5 dark:bg-slate-900">
-              <h2 className="mb-2 font-bold dark:text-white">Published records</h2>
-              {records.map((record) => (
-                <div key={record.id} className="flex items-start justify-between gap-3 border-b border-slate-100 py-4 last:border-0 dark:border-slate-800">
-                  <div className="min-w-0">
-                    {record.poster && <img src={record.poster} alt="" className="mb-3 h-32 w-full max-w-xs rounded-2xl object-cover" />}
-                    <p className="font-bold dark:text-white">{record.title}</p>
-                    <p className="mt-1 text-sm text-slate-500">{recordType === "announcements" || recordType === "birthdays" ? record.body : [record.date, record.time, record.location].filter(Boolean).join(" · ")}</p>
-                  </div>
-                  <div className="flex shrink-0 gap-1"><button type="button" onClick={() => editRecord(record)} className="rounded-full px-3 py-2 text-xs font-bold text-indigo-700">Edit</button><button type="button" onClick={() => remove(record)} className="rounded-full px-3 py-2 text-xs font-bold text-rose-600">Remove</button></div>
+
+            <section className={cardClass}>
+              <h2 className="mb-3 text-lg font-extrabold tracking-tight">
+                Published records
+              </h2>
+              {loading ? (
+                <div className="space-y-3 py-2">
+                  {[0, 1].map((row) => (
+                    <div key={row} className="skeleton h-16 rounded-2xl" />
+                  ))}
                 </div>
-              ))}
-              {records.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No published records yet.</p>}
+              ) : records.length === 0 ? (
+                <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  No published records yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#e5e7eb]/70 dark:divide-white/[0.08]">
+                  {records.map((record) => (
+                    <div
+                      key={record.id}
+                      className="flex flex-col gap-3 py-4 first:pt-2 last:pb-0 sm:flex-row sm:items-start sm:justify-between"
+                    >
+                      <div className="min-w-0">
+                        {record.poster && (
+                          <img
+                            src={record.poster}
+                            alt=""
+                            className="mb-3 h-32 w-full max-w-xs rounded-2xl object-cover"
+                          />
+                        )}
+                        <p className="font-bold text-slate-900 dark:text-white">
+                          {record.title}
+                        </p>
+                        <p className="mt-1 max-w-[65ch] text-sm text-slate-500 dark:text-slate-400">
+                          {recordType === "announcements" || recordType === "birthdays"
+                            ? record.body
+                            : [record.date, record.time, record.location]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => editRecord(record)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-500/30 dark:text-indigo-300 dark:hover:bg-indigo-950/50"
+                        >
+                          <Pencil size={13} />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => remove(record)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 px-3.5 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                        >
+                          <Trash2 size={13} />
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </motion.div>
         </main>
       </div>
-      <MenuPanel open={menuOpen} onClose={() => setMenuOpen(false)} title="MUST AoG" subtitle="SECRETARY OFFICE" activeItem="Notices" profilePhoto={null} onProfile={() => navigate("/secretary/profile")} items={menuItems.map(([label, href]) => ({ label, href }))} onNavigate={(item) => { setMenuOpen(false); navigate(item.href); }} />
+
+      <MenuPanel
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="MUST AoG"
+        subtitle="SECRETARY OFFICE"
+        activeItem="Notices"
+        profilePhoto={null}
+        onProfile={() => navigate("/secretary/profile")}
+        items={menuItems.map(([label, href]) => ({ label, href }))}
+        onNavigate={(item) => {
+          setMenuOpen(false);
+          navigate(item.href);
+        }}
+      />
       <Navibar items={navItems} />
     </div>
   );

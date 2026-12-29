@@ -47,15 +47,17 @@ test("registration stores a member with a password hash and returns no secrets",
     assert.equal(response.status, 201);
     assert.equal(response.body.data.email, email);
     assert.equal(response.body.data.role, "member");
+    assert.equal(response.body.data.dateOfBirth, "2002-06-15");
     assert.equal("password" in response.body.data, false);
     assert.equal("passwordHash" in response.body.data, false);
 
     const [rows] = await pool.execute(
-      "SELECT password_hash, role FROM users WHERE email = ?",
+      "SELECT password_hash, role, date_of_birth FROM users WHERE email = ?",
       [email],
     );
     assert.equal(rows.length, 1);
     assert.equal(rows[0].role, "member");
+    assert.equal(rows[0].date_of_birth, "2002-06-15");
     assert.notEqual(rows[0].password_hash, password);
     assert.equal(await bcrypt.compare(password, rows[0].password_hash), true);
   } finally {

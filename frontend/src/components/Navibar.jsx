@@ -34,7 +34,7 @@ export default function Navibar({ activeTab, onNavigate, items }) {
   const navItems = items || memberNavItems;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#e4e1f4]/70 bg-white/90 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#e5e7eb]/70 bg-white/90 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
       <div className="mx-auto flex max-w-lg items-center justify-around">
         {navItems.map(({ label, href }) => {
           const Icon = iconByLabel[label] || UserCircleIcon;

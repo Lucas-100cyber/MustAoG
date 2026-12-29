@@ -14,18 +14,18 @@ const sections = new Set([
   "profile",
 ]);
 const roleValues = new Set(Object.values(roles));
+const communityContentManagers = new Set([
+  roles.CELL_ADMIN,
+  roles.CHURCH_ADMIN,
+  roles.DEPARTMENT_DIRECTOR,
+  roles.SUPERADMIN,
+  roles.PROGRAM_COORDINATOR,
+  roles.SECRETARY,
+]);
 const sectionWriters = {
   announcements: new Set([roles.SECRETARY]),
-  birthdays: new Set([roles.SECRETARY]),
-  services: new Set([
-    roles.MEMBER,
-    roles.CELL_ADMIN,
-    roles.CHURCH_ADMIN,
-    roles.DEPARTMENT_DIRECTOR,
-    roles.SUPERADMIN,
-    roles.PROGRAM_COORDINATOR,
-    roles.SECRETARY,
-  ]),
+  birthdays: communityContentManagers,
+  services: communityContentManagers,
   cell: new Set([
     roles.MEMBER,
     roles.CELL_ADMIN,

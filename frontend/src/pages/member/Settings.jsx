@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
+  Cake,
   Eye,
   EyeOff,
   LockKeyhole,
@@ -18,6 +19,9 @@ import Navibar from "../../components/Navibar.jsx";
 import LogoutButton from "../../components/LogoutButton.jsx";
 import useTheme from "../../hooks/useTheme.js";
 import Header from "../../components/Header.jsx";
+import BirthdayPushSetup from "../../components/BirthdayPushSetup.jsx";
+import useAuth from "../../context/useAuth.js";
+import { updateCurrentUser } from "../../lib/authApi.js";
 
 export default function Settings({
   profilePath = "/member/profile",
@@ -27,8 +31,17 @@ export default function Settings({
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
   const { theme, toggleTheme } = useTheme();
+  const { user, setUser } = useAuth();
+  const [dateOfBirth, setDateOfBirth] = useState(
+    typeof user?.dateOfBirth === "string"
+      ? user.dateOfBirth.slice(0, 10)
+      : "",
+  );
+  const [birthdaySaving, setBirthdaySaving] = useState(false);
+  const [birthdayFeedback, setBirthdayFeedback] = useState(null);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState(null);
   const [passwords, setPasswords] = useState({
     current: "",
     new: "",
@@ -36,22 +49,47 @@ export default function Settings({
   });
 
   const handlePasswordUpdate = () => {
+    setPasswordFeedback(null);
     if (!passwords.current || !passwords.new || !passwords.confirm) {
-      alert("Please complete all password fields.");
+      setPasswordFeedback({ type: "error", message: "Please complete all password fields." });
       return;
     }
     if (passwords.new !== passwords.confirm) {
-      alert("New passwords do not match.");
+      setPasswordFeedback({ type: "error", message: "New passwords do not match." });
       return;
     }
     if (passwords.new.length < 8) {
-      alert("Password must contain at least 8 characters.");
+      setPasswordFeedback({ type: "error", message: "Password must contain at least 8 characters." });
       return;
     }
 
-    alert("Password update will be connected to the backend.");
+    setPasswordFeedback({
+      type: "info",
+      message: "Password changes will be saved once the backend endpoint is enabled.",
+    });
     setPasswords({ current: "", new: "", confirm: "" });
-    setIsPasswordModalOpen(false);
+  };
+
+  const saveDateOfBirth = async (event) => {
+    event.preventDefault();
+    if (!dateOfBirth || birthdaySaving) return;
+    setBirthdaySaving(true);
+    setBirthdayFeedback(null);
+    try {
+      const updatedUser = await updateCurrentUser({ dateOfBirth });
+      setUser(updatedUser);
+      setBirthdayFeedback({
+        type: "success",
+        message: "Your date of birth has been saved.",
+      });
+    } catch (error) {
+      setBirthdayFeedback({
+        type: "error",
+        message: error.message || "Could not save your date of birth.",
+      });
+    } finally {
+      setBirthdaySaving(false);
+    }
   };
 
   const pageTransition = shouldReduceMotion
@@ -59,7 +97,7 @@ export default function Settings({
     : { duration: 0.25, ease: "easeOut" };
 
   return (
-    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f7f7fc] dark:bg-slate-950">
+    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f8f9fb] dark:bg-slate-950">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header
           portalLabel="SETTINGS"
@@ -67,7 +105,7 @@ export default function Settings({
             <button
               type="button"
               onClick={() => navigate(profilePath)}
-              className="rounded-full p-2 text-slate-700 hover:bg-[#f0effa] dark:text-white dark:hover:bg-slate-800"
+              className="rounded-full p-2 text-slate-700 hover:bg-[#f3f4f6] dark:text-white dark:hover:bg-slate-800"
               aria-label="Back to profile"
             >
               <ChevronLeft size={22} />
@@ -83,9 +121,8 @@ export default function Settings({
             transition={pageTransition}
             className="space-y-6"
           >
-            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white shadow-lg shadow-indigo-900/10 sm:p-9">
-              <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[35px] border-white/10" />
-              <div className="relative z-10 flex items-center gap-4">
+            <section className="page-hero">
+              <div className="relative z-10 flex flex-col items-center gap-4">
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
                   <SettingsIcon size={26} />
                 </div>
@@ -96,6 +133,66 @@ export default function Settings({
                   </h1>
                 </div>
               </div>
+            </section>
+
+            <section className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
+              <div className="mb-4 flex items-start gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  <Cake size={20} />
+                </span>
+                <div>
+                  <h2 className="font-bold text-slate-900 dark:text-white">
+                    Birthday details
+                  </h2>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                    Add your date of birth to appear in birthday celebrations and receive a reminder the day before.
+                  </p>
+                </div>
+              </div>
+              <form onSubmit={saveDateOfBirth} className="flex flex-col gap-3 sm:flex-row">
+                <label className="sr-only" htmlFor="member-date-of-birth">
+                  Date of birth
+                </label>
+                <input
+                  id="member-date-of-birth"
+                  type="date"
+                  required
+                  value={dateOfBirth}
+                  onChange={(event) => setDateOfBirth(event.target.value)}
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={!dateOfBirth || birthdaySaving}
+                  className="h-11 rounded-full bg-indigo-700 px-5 text-sm font-bold text-white transition hover:bg-indigo-800 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {birthdaySaving ? "Saving..." : "Save date of birth"}
+                </button>
+              </form>
+              {birthdayFeedback && (
+                <p
+                  role={birthdayFeedback.type === "error" ? "alert" : "status"}
+                  className={`mt-3 text-sm ${
+                    birthdayFeedback.type === "error"
+                      ? "text-rose-600 dark:text-rose-300"
+                      : "text-emerald-700 dark:text-emerald-300"
+                  }`}
+                >
+                  {birthdayFeedback.message}
+                </p>
+              )}
+            </section>
+
+            <section>
+              <div className="mb-4">
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                  Notifications
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Choose whether this device can send birthday reminders.
+                </p>
+              </div>
+              <BirthdayPushSetup />
             </section>
 
             <section>
@@ -110,8 +207,10 @@ export default function Settings({
 
               <button
                 type="button"
+                role="switch"
+                aria-checked={theme === "dark"}
                 onClick={toggleTheme}
-                className="flex w-full items-center justify-between rounded-[24px] bg-white p-5 text-left dark:bg-slate-900"
+                className="flex w-full items-center justify-between rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 text-left shadow-sm transition hover:border-indigo-200 dark:border-white/[0.08] dark:bg-[#14161f] dark:hover:border-white/15"
               >
                 <span className="flex items-center gap-3">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
@@ -148,41 +247,41 @@ export default function Settings({
                 </p>
               </div>
 
-              <div className="overflow-hidden rounded-[24px] bg-white dark:bg-slate-900">
+              <div className="overflow-hidden rounded-[24px] border border-[#e5e7eb]/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
                 <button
                   type="button"
                   onClick={() => setIsPasswordModalOpen(true)}
-                  className="flex w-full items-center gap-3 p-5 text-left transition-colors hover:bg-[#f8f7ff] dark:hover:bg-slate-800"
+                  className="flex w-full items-center gap-3 p-5 text-left transition-colors hover:bg-[#f8f9fb] dark:hover:bg-slate-800/70"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                     <LockKeyhole size={21} />
                   </span>
                   <span>
                     <span className="block font-bold text-slate-900 dark:text-white">
                       Change password
                     </span>
-                    <span className="mt-1 block text-sm text-slate-500 dark:text-slate-400">
+                    <span className="mt-0.5 block text-sm text-slate-500 dark:text-slate-400">
                       Update your account password
                     </span>
                   </span>
                 </button>
 
-                <div className="border-t border-slate-100 px-5 dark:border-slate-800">
-                  <div className="flex items-center gap-3 py-5">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                <div className="border-t border-[#e5e7eb]/70 dark:border-white/[0.08]">
+                  <div className="flex items-center gap-3 p-5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                       <ShieldCheck size={21} />
                     </span>
                     <div>
                       <p className="font-bold text-slate-900 dark:text-white">
                         Account protection
                       </p>
-                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
                         Keep your account credentials private.
                       </p>
                     </div>
                   </div>
-                  <div className="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
-                    <LogoutButton className="flex w-full items-center justify-center gap-2 rounded-full border border-rose-200 px-5 py-3 text-sm font-bold text-rose-600 disabled:opacity-60 dark:border-rose-900/50" />
+                  <div className="border-t border-[#e5e7eb]/70 p-5 dark:border-white/[0.08]">
+                    <LogoutButton className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-rose-200 px-5 text-sm font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/50 dark:text-rose-300 dark:hover:bg-rose-950/40" />
                   </div>
                 </div>
               </div>
@@ -195,7 +294,10 @@ export default function Settings({
 
       <Modal
         isOpen={isPasswordModalOpen}
-        onClose={() => setIsPasswordModalOpen(false)}
+        onClose={() => {
+          setIsPasswordModalOpen(false);
+          setPasswordFeedback(null);
+        }}
         title="Change Password"
       >
         <div className="space-y-4">
@@ -207,7 +309,7 @@ export default function Settings({
             <div key={key}>
               <label
                 htmlFor={`settings-password-${key}`}
-                className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-200"
               >
                 {label}
               </label>
@@ -216,25 +318,38 @@ export default function Settings({
                   id={`settings-password-${key}`}
                   type={showPassword ? "text" : "password"}
                   value={passwords[key]}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setPasswordFeedback(null);
                     setPasswords((current) => ({
                       ...current,
                       [key]: event.target.value,
-                    }))
-                  }
-                  className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] px-4 py-3 pr-12 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    }));
+                  }}
+                  className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 pr-12 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((current) => !current)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  aria-label="Toggle password visibility"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
           ))}
+          {passwordFeedback && (
+            <p
+              role="alert"
+              className={`rounded-2xl px-4 py-3 text-sm font-medium ${
+                passwordFeedback.type === "error"
+                  ? "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-200"
+                  : "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200"
+              }`}
+            >
+              {passwordFeedback.message}
+            </p>
+          )}
           <Button
             variant="primary"
             size="lg"

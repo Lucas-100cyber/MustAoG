@@ -76,7 +76,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f7fc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
+    <div className="min-h-screen bg-[#f8f9fb] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-10">
         <Link to="/" className="flex items-center gap-3">
           <img src={logo} alt="" className="h-10 w-10 rounded-full object-cover" />
@@ -89,12 +89,12 @@ export default function Login() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-full p-2.5 text-slate-600 hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-slate-800"
             aria-label="Toggle theme"
           >
             {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
+          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
             <ArrowLeft size={20} />
           </Link>
         </div>
@@ -104,9 +104,9 @@ export default function Login() {
         <motion.section
           initial={{ opacity: 0, x: shouldReduceMotion ? 0 : -12 }}
           animate={{ opacity: 1, x: 0 }}
-          className="hidden min-h-[520px] flex-col justify-end overflow-hidden rounded-[32px] bg-slate-950 p-10 text-white lg:flex"
+          className="hidden min-h-[540px] flex-col justify-end overflow-hidden rounded-[32px] border border-white/10 bg-[#0c0d12] p-10 text-white shadow-2xl shadow-indigo-950/20 lg:flex"
           style={{
-            backgroundImage: `linear-gradient(to top, rgba(2,6,23,.92), rgba(6,78,59,.15)), url(${loginImage})`,
+            backgroundImage: `linear-gradient(to top, rgba(12,13,18,0.92), rgba(30,27,75,0.28)), url(${loginImage})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
@@ -125,21 +125,21 @@ export default function Login() {
         <motion.section
           initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-auto w-full max-w-md"
+          className="mx-auto w-full max-w-md rounded-[28px] border border-[#e5e7eb]/80 bg-white p-6 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] sm:p-8"
         >
-          <div className="mb-7">
-            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-400">
+          <div className="mb-6">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700 dark:text-indigo-300">
               MUST AoG portal
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Sign in</h2>
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
               Enter your account details to continue.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="mb-2 block text-sm font-bold">
+              <label htmlFor="email" className="mb-1.5 block text-sm font-bold text-slate-800 dark:text-slate-100">
                 Email address
               </label>
               <div className="relative">
@@ -152,15 +152,15 @@ export default function Login() {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="you@example.com"
-                  className="w-full rounded-2xl border border-[#e4e1f4] bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900"
+                  className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:focus:bg-slate-900"
                 />
               </div>
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label htmlFor="password" className="text-sm font-bold">Password</label>
-                <button type="button" className="text-xs font-bold text-indigo-700 dark:text-indigo-400">
+              <div className="mb-1.5 flex items-center justify-between">
+                <label htmlFor="password" className="text-sm font-bold text-slate-800 dark:text-slate-100">Password</label>
+                <button type="button" className="text-xs font-bold text-indigo-700 hover:text-indigo-800 dark:text-indigo-300 dark:hover:text-indigo-200">
                   Forgot password?
                 </button>
               </div>
@@ -174,7 +174,7 @@ export default function Login() {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
-                  className="w-full rounded-2xl border border-[#e4e1f4] bg-white py-3.5 pl-11 pr-12 text-sm outline-none transition focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900"
+                  className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] py-3.5 pl-11 pr-12 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:focus:bg-slate-900"
                 />
                 <button
                   type="button"
@@ -193,13 +193,13 @@ export default function Login() {
                 name="rememberMe"
                 checked={rememberMe}
                 onChange={(event) => setRememberMe(event.target.checked)}
-                className="h-4 w-4 rounded border-[#cbc5e8] accent-indigo-700"
+                className="h-4 w-4 rounded border-[#d1d5db] accent-indigo-700"
               />
               Keep me signed in
             </label>
 
             {error && (
-              <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40">
+              <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-600 dark:bg-rose-950/40">
                 {error}
               </p>
             )}

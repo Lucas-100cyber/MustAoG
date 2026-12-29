@@ -1,0 +1,2 @@
+ALTER TABLE birthday_posts
+  ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT FALSE;

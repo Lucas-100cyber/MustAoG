@@ -18,7 +18,7 @@ export default function NotificationBell({
     <button
       type="button"
       onClick={openNotifications}
-      className={`relative rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800 ${className}`}
+      className={`relative rounded-full p-2.5 text-slate-600 hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-slate-800 ${className}`}
       aria-label={`${unreadCount} unread notifications`}
     >
       <Bell size={20} />

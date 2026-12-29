@@ -50,6 +50,12 @@ test("login fetches the stored account role and establishes an HTTP-only session
     assert.equal(currentUser.status, 200);
     assert.equal(currentUser.body.data.role, "secretary");
 
+    const updatedBirthday = await agent
+      .patch("/api/v1/auth/me")
+      .send({ dateOfBirth: "2001-09-10" });
+    assert.equal(updatedBirthday.status, 200);
+    assert.equal(updatedBirthday.body.data.dateOfBirth, "2001-09-10");
+
     const remembered = await agent
       .post("/api/v1/auth/login")
       .set("X-App-Platform", "android")

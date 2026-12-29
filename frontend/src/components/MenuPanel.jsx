@@ -28,7 +28,7 @@ export default function MenuPanel({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="menu-backdrop fixed inset-0 z-[70] bg-indigo-950/45 backdrop-blur-md dark:bg-[#08061a]/75"
+            className="menu-backdrop landing-menu-backdrop fixed inset-0 z-[70] bg-slate-950/45 backdrop-blur-sm dark:bg-black/70"
           />
           <motion.aside
             initial={{ opacity: 0, scale: 0.96, y: 18 }}
@@ -38,13 +38,13 @@ export default function MenuPanel({
             role="dialog"
             aria-modal="true"
             aria-label={`${title} menu`}
-            className="menu-surface fixed bottom-4 left-4 right-4 top-4 z-[71] mx-auto flex max-w-[390px] flex-col overflow-hidden rounded-[32px] border p-5 sm:bottom-6 sm:top-6"
+            className="menu-surface landing-menu-surface fixed left-4 right-4 top-20 z-[71] mx-auto flex max-h-[calc(100dvh-6rem)] max-w-7xl flex-col overflow-y-auto rounded-[28px] border p-5 shadow-2xl sm:left-6 sm:top-[5.5rem] sm:right-6 sm:p-8 lg:left-8 lg:right-8"
           >
             <div className="flex items-center justify-between px-1">
               <button
                 type="button"
                 onClick={onProfile}
-                className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-indigo-100 bg-indigo-50 text-indigo-900 transition hover:bg-indigo-100 dark:border-white/10 dark:bg-white/10 dark:text-indigo-100 dark:hover:bg-white/15"
+                className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/10 text-white transition hover:bg-white/15"
                 aria-label="Open profile"
               >
                 {profilePhoto ? (
@@ -61,7 +61,7 @@ export default function MenuPanel({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-indigo-900 transition hover:bg-indigo-50 dark:text-indigo-100 dark:hover:bg-white/10"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
                 aria-label="Close menu"
               >
                 <X size={24} />
@@ -71,9 +71,9 @@ export default function MenuPanel({
             <div className="mt-7 space-y-1">
               {(title || subtitle) && (
                 <div className="mb-3 px-4">
-                  {title && <p className="text-sm font-extrabold">{title}</p>}
+                  {title && <p className="text-sm font-extrabold text-white">{title}</p>}
                   {subtitle && (
-                    <p className="mt-1 text-[10px] tracking-wider text-indigo-700/70 dark:text-indigo-200/60">
+                    <p className="mt-1 text-[10px] font-semibold tracking-wider text-white/55">
                       {subtitle}
                     </p>
                   )}
@@ -93,8 +93,8 @@ export default function MenuPanel({
                       onClick={() => onNavigate?.(item)}
                       className={`flex w-full items-center gap-4 rounded-2xl px-4 py-3.5 text-left text-[15px] font-bold transition ${
                         active
-                          ? "bg-indigo-50 text-indigo-950 dark:bg-white/10 dark:text-white"
-                          : "text-indigo-900 hover:bg-indigo-50 dark:text-indigo-100/90 dark:hover:bg-white/10"
+                          ? "bg-indigo-500/15 text-indigo-200"
+                          : "text-white/90 hover:bg-white/[0.07] hover:text-white"
                       }`}
                     >
                       {Icon && (
@@ -111,7 +111,7 @@ export default function MenuPanel({
               </nav>
             </div>
 
-            <LogoutButton className="mt-auto flex w-full items-center justify-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-bold text-indigo-900 hover:bg-indigo-50 disabled:opacity-60 dark:text-indigo-100/90 dark:hover:bg-white/10" />
+            <LogoutButton className="mt-auto flex w-full items-center justify-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] font-bold text-white/65 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-60" />
           </motion.aside>
         </>
       )}

@@ -1,4 +1,5 @@
 import pool from "../db/pool.js";
+import { roles } from "../constants/roles.js";
 
 export async function listRecords(section, role) {
   const isPublicSection = ["announcements", "birthdays", "services"].includes(
@@ -45,11 +46,17 @@ export async function createRecord(section, role, payload) {
 }
 
 export async function updateRecord(section, role, id, payload) {
+  const canManageAnyCreator =
+    ["services", "birthdays"].includes(section) && role !== roles.MEMBER;
+  const creatorFilter = canManageAnyCreator ? "" : "AND created_by_role = ?";
+  const values = canManageAnyCreator
+    ? [JSON.stringify(payload), id, section]
+    : [JSON.stringify(payload), id, section, role];
   const [result] = await pool.execute(
     `UPDATE role_records
      SET payload = ?, created_at = created_at
-     WHERE id = ? AND section = ? AND created_by_role = ?`,
-    [JSON.stringify(payload), id, section, role],
+     WHERE id = ? AND section = ? ${creatorFilter}`,
+    values,
   );
 
   if (result.affectedRows === 0) return null;
@@ -62,10 +69,14 @@ export async function updateRecord(section, role, id, payload) {
 }
 
 export async function deleteRecord(section, role, id) {
+  const canManageAnyCreator =
+    ["services", "birthdays"].includes(section) && role !== roles.MEMBER;
+  const creatorFilter = canManageAnyCreator ? "" : "AND created_by_role = ?";
+  const values = canManageAnyCreator ? [id, section] : [id, section, role];
   const [result] = await pool.execute(
     `DELETE FROM role_records
-     WHERE id = ? AND section = ? AND created_by_role = ?`,
-    [id, section, role],
+     WHERE id = ? AND section = ? ${creatorFilter}`,
+    values,
   );
   return result.affectedRows > 0;
 }

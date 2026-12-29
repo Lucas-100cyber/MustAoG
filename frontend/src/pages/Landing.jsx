@@ -31,7 +31,7 @@ import worshipImage from "../assets/images/community.jpg";
 import communityImage from "../assets/images/IMG-20260314-WA0007.jpg";
 import { getCommunityOverview, getRecords } from "../lib/authApi.js";
 import useTheme from "../hooks/useTheme.js";
-import { H1, H2, P } from "../components/FontSize.jsx";
+import { H1, H2, H3, P } from "../components/FontSize.jsx";
 import Card from "../components/Card.jsx"
 
 function ScheduleStrip({ location, days, time }) {
@@ -42,13 +42,15 @@ function ScheduleStrip({ location, days, time }) {
   ];
 
   return (
-    <div className="mt-5 grid gap-2 rounded-r-2xl border-l-[3px] border-indigo-400 bg-[#211b4a] px-4 py-3 text-sm text-indigo-100">
-      {details.map(([Icon, value]) => (
-        <div key={value} className="flex items-center gap-3">
-          <Icon size={18} aria-hidden="true" />
-          <span>{value}</span>
-        </div>
-      ))}
+    <div className="mt-auto pt-5">
+      <div className="grid gap-2 rounded-2xl border border-indigo-400/20 bg-[#1c1f2b]/90 px-4 py-3.5 text-sm text-indigo-100">
+        {details.map(([Icon, value]) => (
+          <div key={value} className="flex items-center gap-2.5">
+            <Icon size={16} className="shrink-0 text-indigo-300" aria-hidden="true" />
+            <span className="truncate">{value}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -202,8 +204,8 @@ export default function Landing() {
   const hasCommunityStats = communityStats.some(([value]) => value > 0);
 
   return (
-    <div className="landing-page min-h-screen bg-[#0b0917] text-slate-100 dark:bg-[#0b0917] dark:text-white">
-      <header className={`sticky top-3 ${menuOpen ? "z-[60]" : "z-40"} mx-3 rounded-full border border-white/10 bg-[#0d0a1c]/90 text-white shadow-xl shadow-indigo-950/15 backdrop-blur-2xl sm:mx-6 lg:mx-8 lg:max-w-7xl xl:mx-auto`}>
+    <div className="landing-page min-h-screen bg-[#0c0d12] text-slate-100 dark:bg-[#0c0d12] dark:text-white">
+      <header className={`sticky top-3 ${menuOpen ? "z-[60]" : "z-40"} mx-3 rounded-full border border-white/10 bg-[#0c0d12]/90 text-white shadow-xl shadow-indigo-950/15 backdrop-blur-2xl sm:mx-6 lg:mx-8 lg:max-w-7xl xl:mx-auto`}>
         <div className="relative mx-auto flex max-w-7xl items-center justify-between px-3 py-2 sm:px-5 lg:px-7">
           <Link to="/" className="flex items-center gap-2.5 rounded-xl" aria-label="MUST Assemblies of God home">
             <img src={logo} alt="" className="h-10 w-10 rounded-full border border-white/15 object-cover shadow-sm" />
@@ -217,28 +219,41 @@ export default function Landing() {
             </span>
           </Link>
           
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+            {navLinks.map(([label, id]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => scrollToSection(id)}
+                className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
           <div className="flex items-center gap-2">
             <Link
               to="/login"
-              className="inline-flex h-9 items-center rounded-full bg-indigo-600 px-3 text-xs font-bold text-white shadow-lg shadow-indigo-950/25 transition hover:bg-indigo-500 sm:h-10 sm:px-5 sm:text-sm"
+              className="inline-flex h-9 items-center rounded-full bg-indigo-600 px-4 text-xs font-bold text-white shadow-lg shadow-indigo-950/25 transition hover:bg-indigo-500 sm:h-10 sm:px-5 sm:text-sm"
             >
-              Get started
+              Sign in
             </Link>
             <button
               type="button"
               onClick={toggleTheme}
-              className="hidden h-11 w-11 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white md:flex"
-              aria-label="Toggle theme"
+              className="hidden h-10 w-10 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white md:flex"
+              aria-label={`Switch portal to ${theme === "dark" ? "light" : "dark"} mode`}
             >
-              {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+              {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             </button>
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10 md:hidden"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
             >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+              {menuOpen ? <X size={21} /> : <Menu size={21} />}
             </button>
           </div>
         </div>
@@ -250,19 +265,19 @@ export default function Landing() {
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={pageTransition}
-            className="neon-mist relative overflow-hidden rounded-[32px] border border-indigo-200/10 bg-[#0b0917] text-white shadow-2xl shadow-indigo-950/25 sm:rounded-[40px]"
+            className="neon-mist relative overflow-hidden rounded-[32px] border border-indigo-200/10 bg-[#0c0d12] text-white shadow-2xl shadow-indigo-950/25 sm:rounded-[40px]"
           >
-            <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-indigo-600/20 blur-[100px]" />
-            <div className="pointer-events-none absolute -bottom-32 left-[28%] h-72 w-72 rounded-full bg-violet-500/15 blur-[100px]" />
+            <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-indigo-500/10 blur-[110px]" />
+            <div className="pointer-events-none absolute -bottom-32 left-[28%] h-72 w-72 rounded-full bg-indigo-500/[0.07] blur-[110px]" />
             <div className="relative z-10 grid min-h-[460px] grid-cols-1 items-center gap-10 p-6 sm:p-10 lg:min-h-[560px] lg:grid-cols-[1.05fr_0.95fr] lg:p-14">
               <div className="mx-auto flex max-w-3xl flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
                 <span className="mb-6 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-indigo-200/15 bg-white/[0.04] px-4 py-2 text-[10px] font-bold tracking-[0.08em] text-indigo-100/85 backdrop-blur sm:text-xs sm:tracking-[0.12em]">
-                  <Heart size={14} className="text-[#e7c56a]" fill="currentColor" />
+                  <Heart size={14} className="text-indigo-300" fill="currentColor" />
                   MUST AoG · CAMPUS FELLOWSHIP
                 </span>
                 <h1 className="text-5xl font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
                   Grow in faith.
-                  <span className="mt-1 block bg-gradient-to-r from-indigo-200 via-violet-300 to-indigo-400 bg-clip-text text-transparent">
+                  <span className="mt-1 block bg-gradient-to-r from-white via-indigo-100 to-indigo-300 bg-clip-text text-transparent">
                     Find your people.
                   </span>
                 </h1>
@@ -272,7 +287,7 @@ export default function Landing() {
                 </p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-400 lg:justify-start">
                   <span className="inline-flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#e7c56a]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
                     Worship
                   </span>
                   <span className="inline-flex items-center gap-2">
@@ -285,18 +300,17 @@ export default function Landing() {
                   </span>
                 </div>
                 <div className="mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap lg:justify-start">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection("community")}
-                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-indigo-600 px-6 text-sm font-extrabold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-500"
+                  <Link
+                    to="/register"
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-indigo-600 px-7 text-sm font-extrabold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-500"
                   >
                     Get started
                     <ArrowRight size={17} />
-                  </button>
+                  </Link>
                   <button
                     type="button"
                     onClick={() => scrollToSection("activities")}
-                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.04] px-6 text-sm font-bold text-white/90 transition hover:border-white/25 hover:bg-white/10"
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.05] px-6 text-sm font-bold text-white/90 transition hover:border-white/25 hover:bg-white/10"
                   >
                     Upcoming services
                     <ChevronRight size={17} />
@@ -332,7 +346,7 @@ export default function Landing() {
                         alt={highlightSlides[featureIndex].alt}
                         className="h-full w-full object-cover"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0b0917]/95 via-[#0b0917]/10 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d12]/95 via-[#0c0d12]/10 to-transparent" />
                       <div className="absolute bottom-5 left-5 right-5">
                         <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-200">
                           {highlightSlides[featureIndex].label}
@@ -349,7 +363,7 @@ export default function Landing() {
                       onClick={() => scrollToSection("about")}
                       className="flex w-full items-center gap-3 text-left"
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7c56a]/15 text-[#e7c56a]">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
                         <CalendarDays size={19} />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -435,7 +449,7 @@ export default function Landing() {
                     repeat: shouldReduceMotion ? 0 : Infinity,
                     ease: "easeInOut",
                   }}
-                  className="absolute -left-7 top-8 hidden items-center gap-3 rounded-2xl border border-white/10 bg-[#17132b]/90 px-4 py-3 shadow-xl backdrop-blur-xl lg:flex"
+                  className="absolute -left-7 top-8 hidden items-center gap-3 rounded-2xl border border-white/10 bg-[#14161f]/90 px-4 py-3 shadow-xl backdrop-blur-xl lg:flex"
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-200">
                     <Users size={19} />
@@ -451,247 +465,239 @@ export default function Landing() {
         </section>
 
         <section
-          className="mx-auto max-w-7xl px-4 pt-16 pb-8 sm:px-6 sm:py-16 lg:px-10"
+          className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10"
           id="about"
         >
-          <div className="grid items-center gap-8 ">
-            
-            {/** About section */}
+          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
-              <H1 color="px-4 tracking-[0.1em] !text-indigo-300">About Our Community</H1>
-              <H2>A family growing together in faith.</H2>
-              <P className="mb-6 !text-slate-300">
+              <H1 color="!text-indigo-300">About Our Community</H1>
+              <H2 color="text-white">A family growing together in faith.</H2>
+              <P className="!text-slate-300">
                 We are a Christ-centered student community committed to worship,
-                discipleship and meaningful service. Through gatherings, cells
+                discipleship, and meaningful service. Through gatherings, cells,
                 and ministry teams, there is a place for every person to
                 connect.
-                </P>
-
-              <div className="mt-8">
-                <div className="flex items-center justify-between px-4 pb-4">
-                  <div>
-                    <H1 color="!mt-0 tracking-[0.12em] !text-indigo-300">Our Services</H1>
-                    <p className="mt-1 text-sm text-slate-300">
-                      Gather, grow, and serve together.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setServicesExpanded(false)}
-                      disabled={!servicesExpanded}
-                      aria-label="Collapse our services"
-                      aria-controls="our-services-content"
-                      aria-expanded={servicesExpanded}
-                      className="rounded-full p-2 text-indigo-300 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Minus size={20} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setServicesExpanded(true)}
-                      disabled={servicesExpanded}
-                      aria-label="Expand our services"
-                      aria-controls="our-services-content"
-                      aria-expanded={servicesExpanded}
-                      className="rounded-full p-2 text-indigo-300 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Plus size={20} />
-                    </button>
-                  </div>
-                </div>
-
-                <AnimatePresence initial={false}>
-                  {servicesExpanded && (
-                    <motion.div
-                      key="service-details"
-                      id="our-services-content"
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{
-                        duration: shouldReduceMotion ? 0 : 0.3,
-                        ease: "easeInOut",
-                      }}
-                      className="space-y-3 overflow-hidden"
-                    >
-                      <motion.div
-                        initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.15 }}
-                        transition={{ duration: shouldReduceMotion ? 0 : 0.35 }}
-                        whileHover={shouldReduceMotion ? {} : { y: -4 }}
-                      >
-                        <Card variant="outlined">
-                          <H2>Sunday services</H2>
-                          <P>Each Sunday gathering includes three main parts:</P>
-
-                          <div className="mt-4 space-y-3">
-                            <div>
-                              <p className="rounded-r-lg border-l-[3px] border-indigo-400 bg-[#211b4a] px-3 py-2 text-sm font-bold text-indigo-100">
-                                Intercession
-                              </p>
-                              <P className="mt-2">
-                                We begin in prayer for our church, leaders,
-                                families, community, and the nations.
-                              </P>
-                            </div>
-                            <div>
-                              <p className="rounded-r-lg border-l-[3px] border-indigo-400 bg-[#211b4a] px-3 py-2 text-sm font-bold text-indigo-100">
-                                School of the Bible
-                              </p>
-                              <P className="mt-2">
-                                Practical, scripture-centered teaching helps us
-                                grow in faith and live it out each day.
-                              </P>
-                            </div>
-                            <div>
-                              <p className="rounded-r-lg border-l-[3px] border-indigo-400 bg-[#211b4a] px-3 py-2 text-sm font-bold text-indigo-100">
-                                Main service
-                              </p>
-                              <P className="mt-2">
-                                Worship, praise, preaching, prayer, and fellowship
-                                welcome every member and visitor.
-                              </P>
-                            </div>
-                          </div>
-
-                          <ScheduleStrip
-                            location="Check announcements"
-                            days="Sundays"
-                            time="See weekly schedule"
-                          />
-                        </Card>
-                      </motion.div>
-                      <motion.div
-                        initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.15 }}
-                        transition={{ duration: shouldReduceMotion ? 0 : 0.35, delay: shouldReduceMotion ? 0 : 0.08 }}
-                        whileHover={shouldReduceMotion ? {} : { y: -4 }}
-                      >
-                        <Card variant="outlined">
-                          <H2>Midnight Prayers</H2>
-                          <P>
-                            Dedicated nights of prayer and spiritual watchfulness
-                            as we seek God for breakthrough, direction, protection,
-                            and revival.
-                          </P>
-                          <ScheduleStrip
-                            location="Volleyball court"
-                            days="Wednesday & Saturday"
-                            time="11:00 pm - 12:00 am"
-                          />
-                        </Card>
-                      </motion.div>
-                      <motion.div
-                        initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.15 }}
-                        transition={{ duration: shouldReduceMotion ? 0 : 0.35, delay: shouldReduceMotion ? 0 : 0.16 }}
-                        whileHover={shouldReduceMotion ? {} : { y: -4 }}
-                      >
-                        <Card variant="outlined">
-                          <H2>Friday Programs</H2>
-                          <P>
-                            Designed to help you unwind after a full week of
-                            classes, Friday gatherings bring students together for
-                            games, fellowship, prayer, and worship.
-                          </P>
-                          <ScheduleStrip
-                            location="Check announcements"
-                            days="Fridays"
-                            time="Termly schedule"
-                          />
-                        </Card>
-                      </motion.div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("community")}
-                  className="mt-4 mb-8 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 text-sm font-bold text-indigo-200 transition hover:bg-white/10"
-                >
-                  View our community
-                  <ArrowRight size={17} />
-                </button>
-              </div>
+              </P>
+              <button
+                type="button"
+                onClick={() => scrollToSection("community")}
+                className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-5 text-sm font-bold text-indigo-100 transition hover:border-indigo-400/40 hover:bg-white/10"
+              >
+                Explore departments & cells
+                <ArrowRight
+                  size={16}
+                  className="transition-transform duration-150 group-hover:translate-x-0.5"
+                />
+              </button>
             </div>
 
             {communityStatus === "loading" ? (
               <div
-                className="grid grid-cols-2 gap-3"
+                className="grid grid-cols-2 gap-4"
                 role="status"
                 aria-label="Loading community statistics"
               >
                 {[0, 1, 2, 3].map((item) => (
                   <div
                     key={item}
-                    className="ui-card rounded-[24px] p-5"
+                    className="ui-card rounded-[24px] p-6"
                     aria-hidden="true"
                   >
-                    <div className="skeleton h-8 w-16 rounded-lg" />
+                    <div className="skeleton h-9 w-16 rounded-lg" />
                     <div className="skeleton mt-3 h-4 w-24 rounded-md" />
                   </div>
                 ))}
               </div>
             ) : communityStatus === "error" ? (
               <div
-                className="ui-card rounded-[24px] p-5 text-sm text-slate-600 dark:text-slate-300"
+                className="ui-card rounded-[24px] p-6 text-sm text-slate-300"
                 role="status"
               >
                 Community statistics are unavailable right now.
               </div>
-            ) : (
-              hasCommunityStats ? (
-                <div className="grid grid-cols-2 gap-3">
-                  {communityStats.map(([value, label, Icon], index) => (
-                    <motion.div
-                      key={label}
-                      initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.3 }}
-                      transition={{
-                        duration: shouldReduceMotion ? 0 : 0.35,
-                        delay: shouldReduceMotion ? 0 : index * 0.06,
-                      }}
-                      whileHover={shouldReduceMotion ? {} : { y: -4, scale: 1.015 }}
-                      className={`relative rounded-[24px] p-5 ${
-                        index === 0
-                          ? "bg-indigo-700 text-white"
-                          : "ui-card bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100"
+            ) : hasCommunityStats ? (
+              <div className="grid grid-cols-2 gap-4">
+                {communityStats.map(([value, label, Icon], index) => (
+                  <motion.div
+                    key={label}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={{
+                      duration: shouldReduceMotion ? 0 : 0.35,
+                      delay: shouldReduceMotion ? 0 : index * 0.06,
+                    }}
+                    className={`relative rounded-[24px] border p-6 ${
+                      index === 0
+                        ? "border-indigo-400/30 bg-gradient-to-br from-slate-900 to-indigo-950 text-white shadow-lg shadow-indigo-950/30"
+                        : "ui-card border-white/10 bg-[#14161f] text-slate-100"
+                    }`}
+                  >
+                    <Icon
+                      size={20}
+                      aria-hidden="true"
+                      className={`absolute right-5 top-5 ${
+                        index === 0 ? "text-white/45" : "text-indigo-300/45"
+                      }`}
+                    />
+                    <p className="text-4xl font-extrabold tabular-nums tracking-tight">
+                      {value}
+                    </p>
+                    <p
+                      className={`mt-1.5 text-sm font-medium ${
+                        index === 0 ? "text-indigo-100" : "text-slate-400"
                       }`}
                     >
-                      <Icon
-                        size={22}
-                        aria-hidden="true"
-                        className={`absolute right-5 top-5 ${
-                          index === 0
-                            ? "text-white/35"
-                            : "text-indigo-300/30"
-                        }`}
-                      />
-                      <p className="text-3xl font-extrabold">{value}</p>
-                      <p
-                        className={`mt-1 text-sm ${
-                          index === 0
-                            ? "text-indigo-100"
-                            : "text-slate-500 dark:text-slate-400"
-                        }`}
-                      >
-                        {label}
-                      </p>
-                    </motion.div>
-                  ))}
-                </div>
-              ) : (
-                <div className="ui-card rounded-[24px] p-5 text-sm text-slate-600 dark:text-slate-300">
-                  Community statistics will appear here as we grow together.
-                </div>
-              )
+                      {label}
+                    </p>
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <div className="ui-card rounded-[24px] p-6 text-sm text-slate-300">
+                Community statistics will appear here as we grow together.
+              </div>
             )}
+          </div>
+
+          <div className="mt-14">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <div>
+                <H1 color="!text-indigo-300">Our Services</H1>
+                <p className="mt-1.5 text-sm text-slate-400">
+                  Gather, grow, and serve together throughout the week.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setServicesExpanded((current) => !current)}
+                aria-label={servicesExpanded ? "Collapse our services" : "Expand our services"}
+                aria-controls="our-services-content"
+                aria-expanded={servicesExpanded}
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 text-xs font-bold text-indigo-200 transition hover:bg-white/10"
+              >
+                {servicesExpanded ? (
+                  <>
+                    Hide <Minus size={15} />
+                  </>
+                ) : (
+                  <>
+                    Show <Plus size={15} />
+                  </>
+                )}
+              </button>
+            </div>
+
+            <AnimatePresence initial={false}>
+              {servicesExpanded && (
+                <motion.div
+                  key="service-details"
+                  id="our-services-content"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : 0.3,
+                    ease: "easeInOut",
+                  }}
+                  className="overflow-hidden"
+                >
+                  <div className="grid gap-5 lg:grid-cols-3">
+                    <motion.div
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{ duration: shouldReduceMotion ? 0 : 0.35 }}
+                      className="flex"
+                    >
+                      <Card variant="outlined" padding="lg" className="flex w-full flex-col">
+                        <H3 color="text-white">Sunday services</H3>
+                        <P className="!mt-2 !text-sm !text-slate-300">
+                          Each Sunday gathering includes three main parts:
+                        </P>
+
+                        <ul className="mt-4 space-y-3 text-sm text-slate-300">
+                          <li className="border-l-2 border-indigo-400/70 pl-3">
+                            <span className="block font-bold text-white">Intercession</span>
+                            <span className="text-slate-400">
+                              Prayer for our church, leaders, campus, and nations.
+                            </span>
+                          </li>
+                          <li className="border-l-2 border-indigo-400/70 pl-3">
+                            <span className="block font-bold text-white">School of the Bible</span>
+                            <span className="text-slate-400">
+                              Practical, scripture-centered teaching for daily life.
+                            </span>
+                          </li>
+                          <li className="border-l-2 border-indigo-400/70 pl-3">
+                            <span className="block font-bold text-white">Main service</span>
+                            <span className="text-slate-400">
+                              Worship, preaching, prayer, and welcoming fellowship.
+                            </span>
+                          </li>
+                        </ul>
+
+                        <ScheduleStrip
+                          location="Check announcements"
+                          days="Sundays"
+                          time="See weekly schedule"
+                        />
+                      </Card>
+                    </motion.div>
+
+                    <motion.div
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{
+                        duration: shouldReduceMotion ? 0 : 0.35,
+                        delay: shouldReduceMotion ? 0 : 0.06,
+                      }}
+                      className="flex"
+                    >
+                      <Card variant="outlined" padding="lg" className="flex w-full flex-col">
+                        <H3 color="text-white">Midnight Prayers</H3>
+                        <P className="!mt-2 !text-sm !text-slate-300">
+                          Dedicated nights of prayer and spiritual watchfulness
+                          as we seek God for breakthrough, direction, protection,
+                          and revival.
+                        </P>
+                        <ScheduleStrip
+                          location="Volleyball court"
+                          days="Wednesday & Saturday"
+                          time="11:00 pm – 12:00 am"
+                        />
+                      </Card>
+                    </motion.div>
+
+                    <motion.div
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{
+                        duration: shouldReduceMotion ? 0 : 0.35,
+                        delay: shouldReduceMotion ? 0 : 0.12,
+                      }}
+                      className="flex"
+                    >
+                      <Card variant="outlined" padding="lg" className="flex w-full flex-col">
+                        <H3 color="text-white">Friday Programs</H3>
+                        <P className="!mt-2 !text-sm !text-slate-300">
+                          Designed to help you unwind after a full week of
+                          classes, Friday gatherings bring students together for
+                          games, fellowship, prayer, and worship.
+                        </P>
+                        <ScheduleStrip
+                          location="Check announcements"
+                          days="Fridays"
+                          time="Termly schedule"
+                        />
+                      </Card>
+                    </motion.div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </section>
 
@@ -771,7 +777,7 @@ export default function Landing() {
                   }}
                   whileHover={shouldReduceMotion ? {} : { y: -5 }}
                   whileTap={shouldReduceMotion ? {} : { scale: 0.985 }}
-                  className="ui-card w-[280px] shrink-0 overflow-hidden rounded-[26px] border border-[#e4e1f4]/70 bg-white text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
+                  className="ui-card w-[280px] shrink-0 overflow-hidden rounded-[26px] border border-[#e5e7eb]/70 bg-white text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
                 >
                   <div className="h-40 overflow-hidden bg-indigo-100 dark:bg-slate-800">
                     {service.poster ? (
@@ -838,59 +844,74 @@ export default function Landing() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <div className="rounded-[28px] bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-              <h3 className="mb-4 font-bold">Departments</h3>
+            <div className="rounded-[28px] border border-white/10 bg-[#14161f] p-6 text-slate-100">
+              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-white">Departments</h3>
               <div className="space-y-3">
-                {community.departments.map(({ name, memberCount }) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => navigate("/login")}
-                    className="flex w-full items-center gap-3 rounded-[20px] border border-white/10 p-3 text-left transition hover:border-indigo-400/40 hover:bg-white/[0.04]"
-                  >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                      <Users size={20} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold">{name}</span>
-                      <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                        {memberCount} members
+                {community.departments.length === 0 ? (
+                  <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-sm text-slate-400">
+                    Departments will appear here once published.
+                  </p>
+                ) : (
+                  community.departments.map(({ name, memberCount }) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => navigate("/login")}
+                      className="group flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-left transition hover:border-indigo-400/40 hover:bg-white/[0.07]"
+                    >
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300">
+                        <Users size={20} />
                       </span>
-                    </span>
-                    <ChevronRight size={18} className="text-slate-400" />
-                  </button>
-                ))}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-bold text-white">{name}</span>
+                        <span className="mt-0.5 block text-xs tabular-nums text-slate-400">
+                          {memberCount} members
+                        </span>
+                      </span>
+                      <ChevronRight
+                        size={18}
+                        className="shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-indigo-200"
+                      />
+                    </button>
+                  ))
+                )}
               </div>
             </div>
 
-            <div className="rounded-[28px] bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-              <h3 className="mb-4 font-bold">Community cells</h3>
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-                {community.cells.map((cell) => (
-                  <button
-                    key={cell.name}
-                    type="button"
-                    onClick={() => navigate("/login")}
-                    className="flex items-center justify-between rounded-[20px] border border-white/10 bg-white/[0.04] p-4 text-left transition hover:bg-white/[0.08]"
-                  >
-                    <span>
-                      <span className="block font-bold">{cell.name}</span>
-                      <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
-                        Community cell
+            <div className="rounded-[28px] border border-white/10 bg-[#14161f] p-6 text-slate-100">
+              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-white">Community cells</h3>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {community.cells.length === 0 ? (
+                  <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-sm text-slate-400">
+                    Community cells will appear here once published.
+                  </p>
+                ) : (
+                  community.cells.map((cell) => (
+                    <button
+                      key={cell.name}
+                      type="button"
+                      onClick={() => navigate("/login")}
+                      className="group flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition hover:border-indigo-400/40 hover:bg-white/[0.07]"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-bold text-white">{cell.name}</span>
+                        <span className="mt-0.5 block text-xs text-slate-400">
+                          Community cell
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-sm font-bold text-indigo-300">
-                      {cell.memberCount}
-                    </span>
-                  </button>
-                ))}
+                      <span className="ml-3 rounded-full bg-indigo-500/15 px-3 py-1 text-sm font-extrabold tabular-nums text-indigo-200">
+                        {cell.memberCount}
+                      </span>
+                    </button>
+                  ))
+                )}
               </div>
             </div>
           </div>
         </section>
 
         <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
-          <div className="relative overflow-hidden rounded-[30px] bg-indigo-800 p-7 text-white sm:p-10">
+          <div className="relative overflow-hidden rounded-[30px] border border-white/10 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-7 text-white sm:p-10">
             <div className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full border-[32px] border-white/10" />
             <div className="relative z-10 flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
               <div>
@@ -1092,22 +1113,21 @@ export default function Landing() {
                     key={id}
                     type="button"
                     onClick={() => scrollToSection(id)}
-                    className={`flex min-h-12 w-full items-center rounded-xl px-4 py-3 text-left text-lg font-bold transition hover:bg-white/[0.05] ${
-                      id === "activities" ? "text-white" : "text-white/65"
-                    }`}
+                    className="flex min-h-12 w-full items-center justify-between rounded-xl px-4 py-3 text-left text-lg font-bold text-white/90 transition hover:bg-white/[0.07] hover:text-white"
                   >
                     {label}
+                    <ChevronRight size={18} className="text-indigo-300/60" />
                   </button>
                 ))}
               </nav>
               <div className="mt-5 grid gap-3">
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("community")}
+                <Link
+                  to="/register"
+                  onClick={() => setMenuOpen(false)}
                   className="flex h-12 w-full items-center justify-center rounded-full bg-indigo-600 px-5 text-sm font-extrabold text-white shadow-lg shadow-indigo-950/30 transition hover:bg-indigo-500"
                 >
                   Get started
-                </button>
+                </Link>
                 <Link
                   to="/login"
                   onClick={() => setMenuOpen(false)}

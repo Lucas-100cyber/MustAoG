@@ -24,6 +24,7 @@ export default function Profile({
   menuLabel = "Member Portal",
   navItems,
   menuItems,
+  profilePath = "/member/profile",
   profileSettingsPath = "/member/settings",
   notificationsPath = "/member/notifications",
   dashboardPath = "/member/dashboard",
@@ -33,6 +34,7 @@ export default function Profile({
   const shouldReduceMotion = useReducedMotion();
   const { user: authenticatedUser } = useAuth();
   const [profileImage, setProfileImage] = useState(null);
+  const [imageError, setImageError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
 
   const member = {
@@ -60,10 +62,11 @@ export default function Profile({
     if (!file) return;
 
     if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
-      alert("Please select a valid image smaller than 5MB.");
+      setImageError("Please select a valid image smaller than 5MB.");
       return;
     }
 
+    setImageError("");
     setProfileImage(URL.createObjectURL(file));
   };
 
@@ -72,17 +75,18 @@ export default function Profile({
     : { duration: 0.25, ease: "easeOut" };
 
   return (
-    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f7f7fc] dark:bg-slate-950">
+    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f8f9fb] dark:bg-slate-950">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header
           portalLabel={portalLabel}
-          onMenu={() => setMenuOpen(true)}
+          onMenu={setMenuOpen}
+          menuOpen={menuOpen}
           onNotifications={() => navigate(notificationsPath)}
           actions={
             <button
               type="button"
               onClick={() => navigate(profileSettingsPath)}
-              className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-full p-2.5 text-slate-600 hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-slate-800"
               aria-label="Open settings"
             >
               <Settings size={20} />
@@ -97,11 +101,8 @@ export default function Profile({
             transition={pageTransition}
             className="space-y-6"
           >
-            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white shadow-lg shadow-indigo-900/10 sm:p-9">
-              <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[35px] border-white/10" />
-              <div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5" />
-
-              <div className="relative z-10 flex flex-col items-center text-center sm:flex-row sm:text-left">
+            <section className="page-hero">
+              <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
                 <div className="relative shrink-0">
                   <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white/30 bg-white/15 shadow-xl">
                     {profileImage ? (
@@ -131,7 +132,7 @@ export default function Profile({
                   />
                 </div>
 
-                <div className="mt-4 min-w-0 sm:ml-5 sm:mt-0">
+                <div className="mt-4 min-w-0">
                   <p className="text-sm font-medium text-indigo-100">Your profile</p>
                   <h1 className="mt-1 truncate text-3xl font-extrabold tracking-tight sm:text-4xl">
                     {member.name}
@@ -139,6 +140,11 @@ export default function Profile({
                   <p className="mt-1 truncate text-sm text-indigo-50/90">
                     {member.email}
                   </p>
+                  {imageError && (
+                    <p role="alert" className="mt-2 inline-block rounded-xl bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-100">
+                      {imageError}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -149,15 +155,15 @@ export default function Profile({
                   { icon: Clock, value: "120", label: "Hours" },
                 ].map(({ icon: Icon, value, label }) => (
                   <div key={label} className="text-center">
-                    <Icon size={18} className="mx-auto text-indigo-100" />
-                    <p className="mt-1 text-sm font-extrabold">{value}</p>
-                    <p className="text-[11px] text-indigo-100">{label}</p>
+                    <Icon size={18} className="mx-auto text-indigo-200" />
+                    <p className="mt-1.5 text-2xl font-extrabold tabular-nums tracking-tight">{value}</p>
+                    <p className="text-[11px] font-medium text-indigo-100/90">{label}</p>
                   </div>
                 ))}
               </div>
             </section>
 
-            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
               {[
                 { label: "Department", value: member.department, icon: Calendar },
                 { label: "Academic year", value: member.year, icon: Clock },
@@ -166,15 +172,17 @@ export default function Profile({
                 <motion.div
                   key={label}
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                  className={`rounded-[24px] bg-white p-4 dark:bg-slate-900 ${
+                  className={`rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] ${
                     index === 2 ? "col-span-2 sm:col-span-1" : ""
                   }`}
                 >
                   <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                     <Icon size={20} />
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
-                  <p className="mt-1 font-bold text-slate-900 dark:text-white">{value}</p>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
+                  <p className="mt-1 truncate text-base font-extrabold text-slate-900 dark:text-white">
+                    {value || "Not set"}
+                  </p>
                 </motion.div>
               ))}
             </section>
@@ -182,15 +190,15 @@ export default function Profile({
             <button
               type="button"
               onClick={() => navigate("/member/settings")}
-              className="flex w-full items-center justify-between rounded-[24px] border border-amber-100 bg-amber-50 p-5 text-left text-amber-950 transition hover:border-amber-200 hover:bg-amber-100/70 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
+              className="flex w-full items-center justify-between rounded-[24px] border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-sm transition hover:border-indigo-200 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#14161f] dark:text-slate-100 dark:hover:border-white/15"
             >
               <span className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-amber-700 dark:bg-slate-900 dark:text-amber-300">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                   <Heart size={22} />
                 </span>
                 <span>
                   <span className="block font-bold">Support the ministry</span>
-                  <span className="mt-1 block text-sm text-amber-800 dark:text-amber-200">
+                  <span className="mt-1 block text-sm text-slate-500 dark:text-slate-400">
                     Give and serve together
                   </span>
                 </span>
@@ -210,26 +218,32 @@ export default function Profile({
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
-                {memberships.map(({ title, subtitle }) => (
-                  <motion.button
-                    key={title}
-                    type="button"
-                    whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                    onClick={() => navigate(dashboardPath)}
-                    className="flex items-center justify-between rounded-[24px] bg-white p-4 text-left dark:bg-slate-900"
-                  >
-                    <div>
-                      <h3 className="font-bold text-slate-900 dark:text-white">{title}</h3>
-                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        {subtitle}
-                      </p>
-                    </div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                      <ArrowRight size={17} />
-                    </span>
-                  </motion.button>
-                ))}
+              <div className="grid gap-3.5 sm:grid-cols-3">
+                {memberships.length > 0 ? (
+                  memberships.map(({ title, subtitle }) => (
+                    <motion.button
+                      key={`${subtitle}-${title}`}
+                      type="button"
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                      onClick={() => navigate(dashboardPath)}
+                      className="group flex items-center justify-between rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 text-left shadow-sm transition hover:border-indigo-200 dark:border-white/[0.08] dark:bg-[#14161f] dark:hover:border-white/15"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold text-slate-900 dark:text-white">{title}</h3>
+                        <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                          {subtitle}
+                        </p>
+                      </div>
+                      <span className="ml-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 transition-transform group-hover:translate-x-0.5 dark:bg-indigo-950 dark:text-indigo-300">
+                        <ArrowRight size={17} />
+                      </span>
+                    </motion.button>
+                  ))
+                ) : (
+                  <div className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-6 text-sm text-slate-500 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] dark:text-slate-400 sm:col-span-3">
+                    You have not been assigned to any groups yet. Complete your details in the dashboard or contact your secretary.
+                  </div>
+                )}
               </div>
             </section>
           </motion.div>
@@ -243,7 +257,7 @@ export default function Profile({
         profilePhoto={profileImage}
         onProfile={() => {
           setMenuOpen(false);
-          navigate("/member/profile");
+          navigate(profilePath);
         }}
         items={(menuItems || [
           ["Home", "/member/home"],

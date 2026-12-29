@@ -1,6 +1,8 @@
 import app from "./app.js";
 import pool from "./db/pool.js";
 import { migrateDatabase } from "./db/migrate.js";
+import { startBirthdayScheduler } from "./services/birthdayScheduler.js";
+import { logPushConfiguration } from "./services/pushDelivery.js";
 import dotenv from "dotenv";
 dotenv.config({ path: new URL("../.env", import.meta.url) });
 
@@ -13,6 +15,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 try {
   await pool.query("SELECT 1");
   await migrateDatabase();
+  logPushConfiguration();
+  startBirthdayScheduler();
   app.listen(port, () => {
     console.log(`MUST AoG API listening on port ${port}.`);
   });

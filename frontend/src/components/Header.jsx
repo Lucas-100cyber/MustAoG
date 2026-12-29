@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, Moon, Search, Sun } from "lucide-react";
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import useTheme from "../hooks/useTheme";
 import useUnreadNotifications from "../hooks/useUnreadNotifications";
+import logo from "../assets/logo.jpeg";
 
 import MenuButton from "./MenuButton.jsx";
 import MenuPanel from "./MenuPanel.jsx";
@@ -12,6 +13,7 @@ import MenuPanel from "./MenuPanel.jsx";
 export default function Header({
   portalLabel = "MEMBER PORTAL",
   onMenu,
+  menuOpen: controlledMenuOpen = false,
   leading,
   actions,
   className = "",
@@ -24,25 +26,30 @@ export default function Header({
   showNotifications = true,
 }) {
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [localMenuOpen, setLocalMenuOpen] = useState(false);
+  const menuOpen = onMenu ? controlledMenuOpen : localMenuOpen;
   const { unreadCount, markRead } = useUnreadNotifications();
   const { theme, toggleTheme } = useTheme();
 
-  const handleMenuOpen = useCallback(() => {
+  const handleMenuToggle = useCallback(() => {
     if (onMenu) {
-      onMenu();
+      onMenu(!menuOpen);
       return;
     }
-    setMenuOpen(true);
-  }, [onMenu]);
+    setLocalMenuOpen((open) => !open);
+  }, [menuOpen, onMenu]);
 
   const handleMenuClose = useCallback(() => {
-    setMenuOpen(false);
-  }, []);
+    if (onMenu) {
+      onMenu(false);
+      return;
+    }
+    setLocalMenuOpen(false);
+  }, [onMenu]);
 
   const handleNavigate = useCallback(
     (item) => {
-      setMenuOpen(false);
+      setLocalMenuOpen(false);
 
       if (typeof item === "object" && item.href) {
         navigate(item.href);
@@ -52,7 +59,7 @@ export default function Header({
   );
 
   const handleProfile = useCallback(() => {
-    setMenuOpen(false);
+    setLocalMenuOpen(false);
     navigate("/member/profile");
   }, [navigate]);
 
@@ -69,19 +76,28 @@ export default function Header({
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full border-b border-[#e4e1f4]/60 bg-white/85 px-4 py-3 text-slate-900 backdrop-blur-xl transition-colors dark:border-slate-800 dark:bg-slate-950/85 dark:text-slate-100 sm:px-6 lg:px-10 ${className}`}
+        className={`app-navbar sticky top-3 ${menuOpen ? "z-[80]" : "z-40"} mx-3 mt-3 rounded-full border px-3 py-2 text-white shadow-xl shadow-indigo-950/15 backdrop-blur-2xl transition-colors sm:mx-6 sm:px-5 lg:mx-8 ${className}`}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {leading || <MenuButton onClick={handleMenuOpen} />}
-            <div>
-              <p className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
-                MUST <span className="text-indigo-700 dark:text-indigo-400">AoG</span>
-              </p>
-              <p className="text-[10px] font-medium tracking-wider text-slate-500">
-                {portalLabel}
-              </p>
-            </div>
+            {leading || (
+              <MenuButton
+                onClick={handleMenuToggle}
+                open={menuOpen}
+                className="rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
+              />
+            )}
+            <Link to="/" className="flex items-center gap-2.5 rounded-xl" aria-label="MUST Assemblies of God home">
+              <img src={logo} alt="" className="h-10 w-10 rounded-full border border-white/15 object-cover shadow-sm" />
+              <span>
+                <span className="block text-sm font-extrabold tracking-tight">
+                  MUST <span className="font-black text-indigo-300">AoG</span>
+                </span>
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/55">
+                  {portalLabel}
+                </span>
+              </span>
+            </Link>
           </div>
 
           <div className="flex items-center gap-1">
@@ -90,7 +106,7 @@ export default function Header({
                 type="button"
                 onClick={onSearchToggle}
                 aria-label="Search"
-                className="rounded-full p-2.5 text-slate-600 transition hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-full p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white"
               >
                 <Search size={20} />
               </button>
@@ -100,7 +116,7 @@ export default function Header({
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="rounded-full p-2.5 text-slate-600 transition hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-full p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white"
             >
               {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
             </button>
@@ -110,11 +126,11 @@ export default function Header({
                 type="button"
                 onClick={handleNotifications}
                 aria-label={`${unreadCount} unread notifications`}
-                className="relative rounded-full p-2.5 text-slate-600 transition hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
+                className="relative rounded-full p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white"
               >
                 <Bell size={20} />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
+                  <span                   className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white ring-2 ring-[#0c0d12]">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
@@ -143,7 +159,7 @@ export default function Header({
                   value={search}
                   onChange={(event) => onSearchChange?.(event.target.value)}
                   placeholder="Search services..."
-                  className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] py-3 pl-11 pr-4 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] py-3 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                 />
               </div>
             </motion.div>

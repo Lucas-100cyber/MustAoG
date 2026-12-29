@@ -224,6 +224,90 @@ export function getTodaysBirthdays() {
   return request("/auth/birthdays/today");
 }
 
+// -------------------- BIRTHDAYS --------------------
+
+export function getActiveBirthdays() {
+  return request("/birthdays/active");
+}
+
+export function getBirthdayRecordEngagement(recordIds) {
+  const params = new URLSearchParams({ recordIds: recordIds.join(",") });
+  return request(`/birthdays/records/engagement?${params}`);
+}
+
+export function setBirthdayRecordLike(recordId, liked) {
+  return request(
+    `/birthdays/records/${encodeURIComponent(recordId)}/like`,
+    { method: liked ? "PUT" : "DELETE" },
+  );
+}
+
+export function getBirthdayRecordComments(recordId) {
+  return request(`/birthdays/records/${encodeURIComponent(recordId)}/comments`);
+}
+
+export function createBirthdayRecordComment(recordId, body) {
+  return request(`/birthdays/records/${encodeURIComponent(recordId)}/comments`, {
+    method: "POST",
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function setBirthdayPostLike(postId, liked) {
+  return request(
+    `/birthdays/${encodeURIComponent(postId)}/like`,
+    { method: liked ? "PUT" : "DELETE" },
+  );
+}
+
+export function getBirthdayPostComments(postId) {
+  return request(`/birthdays/${encodeURIComponent(postId)}/comments`);
+}
+
+export function createBirthdayPostComment(postId, body) {
+  return request(`/birthdays/${encodeURIComponent(postId)}/comments`, {
+    method: "POST",
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function updateBirthdayPost(postId, details) {
+  return request(`/birthdays/${encodeURIComponent(postId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });
+}
+
+export function deleteBirthdayPost(postId) {
+  return request(`/birthdays/${encodeURIComponent(postId)}`, {
+    method: "DELETE",
+  });
+}
+
+// -------------------- PUSH NOTIFICATIONS --------------------
+
+export function getPushConfiguration() {
+  return request("/push/config");
+}
+
+export function getMyPushSubscriptions() {
+  return request("/push/subscriptions/mine");
+}
+
+export function savePushSubscription(platform, subscription) {
+  return request("/push/subscriptions", {
+    method: "POST",
+    body: JSON.stringify({ platform, subscription }),
+  });
+}
+
+export function deletePushSubscription(platform, subscription) {
+  return request("/push/subscriptions", {
+    method: "DELETE",
+    body: JSON.stringify({ platform, subscription }),
+  });
+}
+
 // -------------------- ACTIVITY REGISTRATIONS --------------------
 
 export function registerForActivity(details) {
@@ -258,6 +342,38 @@ export function getMyActivityRegistrations(serviceId = "") {
 
 export function getConvenerActivityRegistrations() {
   return request("/activity-registrations/convener");
+}
+
+// -------------------- SERVICE ENGAGEMENT --------------------
+
+export function getServiceEngagementSummaries(serviceIds) {
+  const params = new URLSearchParams({
+    serviceIds: serviceIds.join(","),
+  });
+  return request(`/service-engagement?${params.toString()}`);
+}
+
+export function setServiceLike(serviceId, liked) {
+  return request(
+    `/service-engagement/${encodeURIComponent(serviceId)}/like`,
+    { method: liked ? "PUT" : "DELETE" },
+  );
+}
+
+export function getServiceComments(serviceId) {
+  return request(
+    `/service-engagement/${encodeURIComponent(serviceId)}/comments`,
+  );
+}
+
+export function createServiceComment(serviceId, body) {
+  return request(
+    `/service-engagement/${encodeURIComponent(serviceId)}/comments`,
+    {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    },
+  );
 }
 
 // -------------------- COMMUNITY --------------------

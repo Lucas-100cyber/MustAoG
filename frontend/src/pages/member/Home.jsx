@@ -1,50 +1,295 @@
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence,useReducedMotion,} from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import logo from "../../assets/logo.jpeg";
-import {Cake, CalendarDays, Megaphone, UserRound, ArrowRight,Clock3,MapPin,X,Users,BookOpen,Music2,CalendarCheck,Settings,} from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  Cake,
+  CalendarCheck,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  Heart,
+  MapPin,
+  Megaphone,
+  MessageCircle,
+  Music2,
+  Plus,
+  Quote,
+  Send,
+  Share2,
+  Settings,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react";
 import timeBasedGreeting from "../../utils/greeting.js";
 import Navibar from "../../components/Navibar.jsx";
 import useUnreadNotifications from "../../hooks/useUnreadNotifications.js";
 import BirthdayModal from "../../components/BirthdayModal.jsx";
+import BirthdayPostCard from "../../components/BirthdayPostCard.jsx";
 import useAuth from "../../context/useAuth.js";
-import {cancelActivityRegistration,getMyActivityRegistrations,getConvenerActivityRegistrations,getRecords,registerForActivity,} from "../../lib/authApi.js";
+import {
+  cancelActivityRegistration,
+  createRecord,
+  deleteBirthdayPost,
+  deleteRecord,
+  getActiveBirthdays,
+  setBirthdayPostLike,
+  createServiceComment,
+  getConvenerActivityRegistrations,
+  getMyActivityRegistrations,
+  getRecords,
+  getServiceComments,
+  getServiceEngagementSummaries,
+  registerForActivity,
+  setServiceLike,
+  updateBirthdayPost,
+  updateRecord,
+} from "../../lib/authApi.js";
 import SectionHeading from "../../components/SectionHeading.jsx";
 import Shortcut from "../../components/Shortcut.jsx";
 import ServiceCard, { formatDate } from "../../components/ServiceCard.jsx";
 import MenuPanel from "../../components/MenuPanel.jsx";
 import Header from "../../components/Header.jsx";
+import Modal from "../../components/Modal.jsx";
 
+const homeSettingsByRole = {
+  member: { basePath: "/member", portalLabel: "MEMBER PORTAL" },
+  "cell-admin": { basePath: "/cell-admin", portalLabel: "CELL ADMINISTRATOR" },
+  "church-admin": { basePath: "/church-admin", portalLabel: "CHURCH ADMINISTRATOR" },
+  "department-director": {
+    basePath: "/department-director",
+    portalLabel: "PROJECT & DEPARTMENT DIRECTOR",
+  },
+  superadmin: { basePath: "/superadmin", portalLabel: "ADMINISTRATION" },
+  "program-coordinator": {
+    basePath: "/program-coordinator",
+    portalLabel: "PROJECT COORDINATOR",
+  },
+  secretary: { basePath: "/secretary", portalLabel: "SECRETARY OFFICE" },
+};
+
+const communityContentManagers = new Set([
+  "cell-admin",
+  "church-admin",
+  "department-director",
+  "superadmin",
+  "program-coordinator",
+  "secretary",
+]);
+
+const dailyDevotions = [
+  {
+    reference: "Psalm 119:105",
+    title: "Light for the next step",
+    theme: "Guidance",
+    excerpt:
+      "Your word is a lamp for my feet, a light on my path.",
+    reflection:
+      "God rarely hands out the full semester map at once—He lights the next faithful step. Pause between classes today and bring one decision before Him in quiet trust.",
+    prayer:
+      "Lord, steady my thoughts today and give me clarity for the step right in front of me. Amen.",
+  },
+  {
+    reference: "Hebrews 10:24–25",
+    title: "Stronger together",
+    theme: "Fellowship",
+    excerpt:
+      "Let us consider how we may spur one another on toward love and good deeds, not giving up meeting together.",
+    reflection:
+      "Campus life moves fast and isolation creeps in quietly. Reach out to one cell member or friend this week—check in honestly and pray together.",
+    prayer:
+      "Father, help me show up with encouragement and grace for the people You placed around me. Amen.",
+  },
+  {
+    reference: "Colossians 3:23",
+    title: "Purpose in your study",
+    theme: "Excellence",
+    excerpt:
+      "Whatever you do, work at it with all your heart, as working for the Lord, not for human masters.",
+    reflection:
+      "Lectures, labs, and late-night assignments can be acts of worship when offered with integrity and diligence. Bring excellence to ordinary hours today.",
+    prayer:
+      "Jesus, renew my focus and remind me that my work matters when I do it for You. Amen.",
+  },
+];
+
+async function fileToBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return window.btoa(binary);
+}
+
+async function posterAsPng(file) {
+  const image = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    image.close();
+    throw new Error("This browser cannot prepare the poster image.");
+  }
+  context.drawImage(image, 0, 0);
+  image.close();
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("This browser could not prepare the poster image."));
+    }, "image/png");
+  });
+}
 
 export default function Home({ initialTab = "Home" }) {
   const shouldReduceMotion = useReducedMotion();
   const routeTo = useNavigate();
   const { user: authenticatedUser } = useAuth();
+  const currentRole = authenticatedUser?.role || "member";
+  const roleSettings =
+    homeSettingsByRole[currentRole] || homeSettingsByRole.member;
+  const canManageContent = communityContentManagers.has(currentRole);
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [selectedService, setSelectedService] = useState(null);
+  const [sharingService, setSharingService] = useState(null);
+  const [sharePosterFile, setSharePosterFile] = useState(null);
+  const [sharePosterError, setSharePosterError] = useState("");
+  const [sharePreparing, setSharePreparing] = useState(false);
+  const [registrationService, setRegistrationService] = useState(null);
+  const [registrationUsername, setRegistrationUsername] = useState("");
+  const [registrationActivity, setRegistrationActivity] = useState("");
+  const [registrationSubmitting, setRegistrationSubmitting] = useState(false);
+  const [serviceEditorOpen, setServiceEditorOpen] = useState(false);
+  const [serviceEditingId, setServiceEditingId] = useState(null);
+  const [serviceSaving, setServiceSaving] = useState(false);
+  const [serviceForm, setServiceForm] = useState({
+    title: "",
+    date: "",
+    time: "",
+    location: "",
+    description: "",
+    poster: "",
+    category: "",
+    convenerId: "",
+    convenerName: "",
+  });
+  const [birthdayEditor, setBirthdayEditor] = useState(null);
+  const [birthdaySaving, setBirthdaySaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteSaving, setDeleteSaving] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [services, setServices] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [birthdays, setBirthdays] = useState([]);
+  const [activeBirthdays, setActiveBirthdays] = useState([]);
+  const [pendingBirthdayLikes, setPendingBirthdayLikes] = useState(new Set());
   const [convenerRegistrations, setConvenerRegistrations] = useState([]);
+  const [feedback, setFeedback] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [serviceEngagements, setServiceEngagements] = useState({});
+  const [pendingLikes, setPendingLikes] = useState(new Set());
+  const [serviceComments, setServiceComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [activeDevotion, setActiveDevotion] = useState(0);
   const { markRead } = useUnreadNotifications();
 
   const [registered, setRegistered] = useState(new Set());
-  const [liked, setLiked] = useState([]);
-
   const user = {
     firstName: authenticatedUser?.fullName?.split(" ")[0] || "Member",
     fullName: authenticatedUser?.fullName || "Member",
     department: authenticatedUser?.department || "",
     year: authenticatedUser?.yearOfStudy || "",
-    ministry: authenticatedUser?.ministry || "Member",
+    ministry: authenticatedUser?.ministry || "",
   };
+  const sharingUrl = sharingService
+    ? new URL(window.location.href)
+    : null;
+  if (sharingUrl && sharingService) {
+    sharingUrl.searchParams.set("service", String(sharingService.id));
+  }
+  const sharingText = sharingService
+    ? sharingService.description || `Join us for ${sharingService.title}.`
+    : "";
+  const encodedSharingUrl = sharingUrl
+    ? encodeURIComponent(sharingUrl.toString())
+    : "";
+  const encodedSharingText = encodeURIComponent(sharingText);
+
+  useEffect(() => {
+    if (!feedback) return undefined;
+    const timer = window.setTimeout(() => setFeedback(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  useEffect(() => {
+    if (!selectedService && !registrationService) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setSelectedService(null);
+        setRegistrationService(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [registrationService, selectedService]);
+
+  useEffect(() => {
+    if (!sharingService?.poster) {
+      setSharePosterFile(null);
+      setSharePosterError("");
+      setSharePreparing(false);
+      return undefined;
+    }
+
+    let active = true;
+    setSharePosterFile(null);
+    setSharePosterError("");
+    setSharePreparing(true);
+    fetch(sharingService.poster)
+      .then((response) => {
+        if (!response.ok) throw new Error("The poster could not be loaded.");
+        return response.blob();
+      })
+      .then((image) => {
+        if (!active) return;
+        const extension = image.type.split("/")[1]?.split(";")[0] || "jpg";
+        const filename = `${sharingService.title || "service"}.${extension}`
+          .replace(/[^\w.-]/g, "_");
+        setSharePosterFile(
+          new File([image], filename, {
+            type: image.type || "image/jpeg",
+          }),
+        );
+      })
+      .catch((error) => {
+        if (active) setSharePosterError(error.message);
+      })
+      .finally(() => {
+        if (active) setSharePreparing(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [sharingService]);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     Promise.all([
       getRecords("services"),
       getRecords("announcements"),
@@ -52,9 +297,15 @@ export default function Home({ initialTab = "Home" }) {
     ])
       .then(([servicesRecords, announcementRecords, birthdayRecords]) => {
         if (!active) return;
-        setServices(Array.isArray(servicesRecords) ? servicesRecords : []);
+      const loadedServices = Array.isArray(servicesRecords) ? servicesRecords : [];
+      setServices(loadedServices);
         setAnnouncements(Array.isArray(announcementRecords) ? announcementRecords : []);
         setBirthdays(Array.isArray(birthdayRecords) ? birthdayRecords : []);
+      const sharedServiceId = new URLSearchParams(window.location.search).get("service");
+      const sharedService = loadedServices.find(
+        (service) => String(service.id) === sharedServiceId,
+      );
+      if (sharedService) setSelectedService(sharedService);
       })
       .catch(() => {
         if (active) {
@@ -62,11 +313,121 @@ export default function Home({ initialTab = "Home" }) {
           setAnnouncements([]);
           setBirthdays([]);
         }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      getActiveBirthdays()
+        .then((items) => {
+          if (active) setActiveBirthdays(Array.isArray(items) ? items : []);
+        })
+        .catch((error) => {
+          if (active) {
+            setFeedback({
+              type: "error",
+              message: error.message || "Could not load active birthdays.",
+            });
+          }
+        });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 5 * 60 * 1000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    const birthdayId = new URLSearchParams(window.location.search).get("birthday");
+    if (!birthdayId || !activeBirthdays.some((post) => post.id === birthdayId)) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      document.getElementById(`birthday-${birthdayId}`)?.scrollIntoView({
+        behavior: shouldReduceMotion ? "auto" : "smooth",
+        block: "center",
+      });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [activeBirthdays, shouldReduceMotion]);
+
+  useEffect(() => {
+    if (services.length === 0) return undefined;
+    let active = true;
+    const serviceIds = services.map((service) => String(service.id));
+    const batches = [];
+    for (let index = 0; index < serviceIds.length; index += 100) {
+      batches.push(serviceIds.slice(index, index + 100));
+    }
+    Promise.all(batches.map(getServiceEngagementSummaries))
+      .then((summaryBatches) => {
+        if (!active) return;
+        setServiceEngagements(
+          Object.fromEntries(
+            summaryBatches
+              .flat()
+              .map((summary) => [String(summary.serviceId), summary]),
+          ),
+        );
+      })
+      .catch((error) => {
+        if (active) {
+          setFeedback({
+            type: "error",
+            message: error.message || "Could not load service likes and comments.",
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [services]);
+
+  useEffect(() => {
+    if (!selectedService) {
+      setServiceComments([]);
+      setCommentDraft("");
+      return undefined;
+    }
+    let active = true;
+    setCommentsLoading(true);
+    getServiceComments(String(selectedService.id))
+      .then((comments) => {
+        if (!active) return;
+        const loadedComments = Array.isArray(comments) ? comments : [];
+        setServiceComments(loadedComments);
+        setServiceEngagements((current) => ({
+          ...current,
+          [String(selectedService.id)]: {
+            ...current[String(selectedService.id)],
+            commentCount: loadedComments.length,
+          },
+        }));
+      })
+      .catch((error) => {
+        if (active) {
+          setFeedback({
+            type: "error",
+            message: error.message || "Could not load comments.",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setCommentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedService]);
 
   useEffect(() => {
     let active = true;
@@ -76,9 +437,9 @@ export default function Home({ initialTab = "Home" }) {
         setRegistered(
           new Set(
             (Array.isArray(registrations) ? registrations : []).map(
-              (registration) => registration.serviceId,
-            ),
-          ),
+              (registration) => registration.serviceId
+            )
+          )
         );
       })
       .catch(() => {});
@@ -91,7 +452,9 @@ export default function Home({ initialTab = "Home" }) {
     let active = true;
     getConvenerActivityRegistrations()
       .then((registrations) => {
-        if (active) setConvenerRegistrations(Array.isArray(registrations) ? registrations : []);
+        if (active) {
+          setConvenerRegistrations(Array.isArray(registrations) ? registrations : []);
+        }
       })
       .catch(() => {});
     return () => {
@@ -99,53 +462,519 @@ export default function Home({ initialTab = "Home" }) {
     };
   }, []);
 
-  const filteredServices = services.filter((service) =>
-    service.title?.toLowerCase().includes(search.toLowerCase())
-  );
+  const query = search.trim().toLowerCase();
+  const filteredServices = services.filter((service) => {
+    if (!query) return true;
+    return [service.title, service.description, service.category, service.location, service.venue]
+      .filter(Boolean)
+      .some((value) => value.toLowerCase().includes(query));
+  });
 
   const toggleRegistration = async (id) => {
     const isRegistered = registered.has(id);
-    try {
-      if (isRegistered) {
-        await cancelActivityRegistration(id);
-      } else {
-        const service = services.find((item) => String(item.id) === String(id));
-        if (!service?.convenerId) {
-          window.alert("This activity does not have a convener assigned.");
-          return;
-        }
-        
-        await registerForActivity({
-          serviceId: String(id),
-          activityName: service.title,
-          convenerId: service.convenerId,
-          convenerName: service.convenerName,
+    if (!isRegistered) {
+      const service = services.find((item) => String(item.id) === String(id));
+      if (!service?.convenerId) {
+        setFeedback({
+          type: "error",
+          message: "This activity does not have a convener assigned yet.",
         });
+        return;
       }
+      setRegistrationService(service);
+      setRegistrationUsername(user.fullName);
+      setRegistrationActivity("");
+      setSelectedService(null);
+      return;
+    }
+
+    try {
+      await cancelActivityRegistration(id);
+      setFeedback({ type: "info", message: "Registration cancelled." });
       setRegistered((current) => {
         const next = new Set(current);
-        if (isRegistered) next.delete(id);
-        else next.add(id);
+        next.delete(id);
         return next;
       });
     } catch (error) {
-      window.alert(error.message);
+      setFeedback({ type: "error", message: error.message });
     }
   };
 
-  const toggleLike = (id) => {
-    setLiked((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id]
+  const submitActivityRegistration = async (event) => {
+    event.preventDefault();
+    if (!registrationService || registrationSubmitting) return;
+
+    const memberName = registrationUsername.trim();
+    const activityName = registrationActivity.trim();
+    if (!memberName || !activityName) {
+      setFeedback({
+        type: "error",
+        message: "Enter your username and the activity you will showcase.",
+      });
+      return;
+    }
+
+    setRegistrationSubmitting(true);
+    try {
+      await registerForActivity({
+        serviceId: String(registrationService.id),
+        memberName,
+        activityName,
+        convenerId: registrationService.convenerId,
+        convenerName: registrationService.convenerName,
+      });
+      setRegistered((current) => new Set(current).add(String(registrationService.id)));
+      setFeedback({
+        type: "success",
+        message: `Your ${activityName} showcase is registered for ${registrationService.title}.`,
+      });
+      setRegistrationService(null);
+    } catch (error) {
+      setFeedback({ type: "error", message: error.message });
+    } finally {
+      setRegistrationSubmitting(false);
+    }
+  };
+
+  const toggleLike = async (id) => {
+    const serviceId = String(id);
+    if (pendingLikes.has(serviceId)) return;
+    const currentlyLiked = serviceEngagements[serviceId]?.liked ?? false;
+    setPendingLikes((current) => new Set(current).add(serviceId));
+    try {
+      const summary = await setServiceLike(serviceId, !currentlyLiked);
+      setServiceEngagements((current) => ({
+        ...current,
+        [serviceId]: {
+          ...current[serviceId],
+          ...summary,
+        },
+      }));
+    } catch (error) {
+      setFeedback({ type: "error", message: error.message });
+    } finally {
+      setPendingLikes((current) => {
+        const next = new Set(current);
+        next.delete(serviceId);
+        return next;
+      });
+    }
+  };
+
+  const toggleBirthdayLike = async (birthday) => {
+    const postId = String(birthday.id);
+    if (pendingBirthdayLikes.has(postId)) return;
+    setPendingBirthdayLikes((current) => new Set(current).add(postId));
+    try {
+      const summary = await setBirthdayPostLike(postId, !birthday.liked);
+      setActiveBirthdays((current) =>
+        current.map((post) =>
+          post.id === postId ? { ...post, ...summary } : post,
+        ),
+      );
+    } catch (error) {
+      setFeedback({ type: "error", message: error.message });
+    } finally {
+      setPendingBirthdayLikes((current) => {
+        const next = new Set(current);
+        next.delete(postId);
+        return next;
+      });
+    }
+  };
+
+  const updateBirthdayCommentCount = (postId, commentCount) => {
+    setActiveBirthdays((current) =>
+      current.map((post) =>
+        post.id === String(postId) ? { ...post, commentCount } : post,
+      ),
     );
+  };
+
+  const submitServiceComment = async (event) => {
+    event.preventDefault();
+    if (!selectedService || commentSubmitting) return;
+    const body = commentDraft.trim();
+    if (!body) return;
+
+    setCommentSubmitting(true);
+    try {
+      const comment = await createServiceComment(
+        String(selectedService.id),
+        body,
+      );
+      setServiceComments((current) => [comment, ...current]);
+      setServiceEngagements((current) => {
+        const serviceId = String(selectedService.id);
+        return {
+          ...current,
+          [serviceId]: {
+            ...current[serviceId],
+            commentCount: (current[serviceId]?.commentCount ?? 0) + 1,
+          },
+        };
+      });
+      setCommentDraft("");
+    } catch (error) {
+      setFeedback({ type: "error", message: error.message });
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  const openServiceEditor = (service = null) => {
+    setServiceEditingId(service?.id ?? null);
+    setServiceForm({
+      title: service?.title || "",
+      date: service?.date ? String(service.date).slice(0, 10) : "",
+      time: service?.time || "",
+      location: service?.location || service?.venue || "",
+      description: service?.description || "",
+      poster: service?.poster || "",
+      category: service?.category || "",
+      convenerId: service?.convenerId || String(authenticatedUser?.id || ""),
+      convenerName: service?.convenerName || authenticatedUser?.fullName || "",
+    });
+    setServiceEditorOpen(true);
+  };
+
+  const saveService = async (event) => {
+    event.preventDefault();
+    const title = serviceForm.title.trim();
+    if (!title || !serviceForm.date) {
+      setFeedback({ type: "error", message: "Add a service title and date." });
+      return;
+    }
+
+    setServiceSaving(true);
+    const payload = {
+      ...serviceForm,
+      title,
+      description: serviceForm.description.trim(),
+      location: serviceForm.location.trim(),
+      convenerId: serviceForm.convenerId || String(authenticatedUser?.id || ""),
+      convenerName: serviceForm.convenerName || authenticatedUser?.fullName || "",
+    };
+    try {
+      const saved = serviceEditingId
+        ? await updateRecord("services", serviceEditingId, payload)
+        : await createRecord("services", payload);
+      setServices((current) =>
+        serviceEditingId
+          ? current.map((item) => (item.id === saved.id ? saved : item))
+          : [saved, ...current],
+      );
+      setServiceEditorOpen(false);
+      setFeedback({
+        type: "success",
+        message: serviceEditingId ? "Service updated." : "Service created.",
+      });
+    } catch (error) {
+      setFeedback({ type: "error", message: error.message });
+    } finally {
+      setServiceSaving(false);
+    }
+  };
+
+  const removeService = async (service) => {
+    setDeleteTarget({ kind: "service", item: service });
+  };
+
+  const removeBirthday = (birthday, kind) => {
+    setDeleteTarget({ kind, item: birthday });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleteSaving) return;
+    setDeleteSaving(true);
+    try {
+      if (deleteTarget.kind === "service") {
+        const service = deleteTarget.item;
+        await deleteRecord("services", service.id);
+        setServices((current) => current.filter((item) => item.id !== service.id));
+        if (String(selectedService?.id) === String(service.id)) {
+          setSelectedService(null);
+        }
+        setFeedback({ type: "success", message: "Service removed." });
+      } else if (deleteTarget.kind === "post") {
+        const post = deleteTarget.item;
+        await deleteBirthdayPost(post.id);
+        setActiveBirthdays((current) =>
+          current.filter((item) => item.id !== post.id),
+        );
+        setFeedback({ type: "success", message: "Birthday post removed." });
+      } else {
+        const birthday = deleteTarget.item;
+        await deleteRecord("birthdays", birthday.id);
+        setBirthdays((current) =>
+          current.filter((item) => item.id !== birthday.id),
+        );
+        setFeedback({ type: "success", message: "Birthday post removed." });
+      }
+      setDeleteTarget(null);
+    } catch (error) {
+      setFeedback({ type: "error", message: error.message });
+    } finally {
+      setDeleteSaving(false);
+    }
+  };
+
+  const openBirthdayEditor = (birthday = null, kind = "record") => {
+    if (kind === "post") {
+      setBirthdayEditor({
+        kind,
+        id: birthday.id,
+        title: birthday.memberName || "",
+        body: birthday.caption || "",
+        poster: birthday.photo || "",
+      });
+      return;
+    }
+    setBirthdayEditor({
+      kind,
+      id: birthday?.id ?? null,
+      title: birthday?.title || "",
+      body: birthday?.body || "",
+      poster: birthday?.poster || "",
+      birthdayDate:
+        birthday?.birthdayDate || new Date().toISOString().slice(0, 10),
+    });
+  };
+
+  const saveBirthday = async (event) => {
+    event.preventDefault();
+    const title = birthdayEditor?.title.trim();
+    const body = birthdayEditor?.body.trim();
+    if (!title || !body) {
+      setFeedback({ type: "error", message: "Add a name and birthday message." });
+      return;
+    }
+
+    setBirthdaySaving(true);
+    try {
+      if (birthdayEditor.kind === "post") {
+        const updated = await updateBirthdayPost(birthdayEditor.id, {
+          caption: body,
+          photo: birthdayEditor.poster || null,
+        });
+        setActiveBirthdays((current) =>
+          current.map((post) =>
+            post.id === updated.id ? { ...post, ...updated } : post,
+          ),
+        );
+      } else {
+        const payload = {
+          title,
+          body,
+          poster: birthdayEditor.poster,
+          birthdayDate: birthdayEditor.birthdayDate,
+        };
+        const saved = birthdayEditor.id
+          ? await updateRecord("birthdays", birthdayEditor.id, payload)
+          : await createRecord("birthdays", payload);
+        setBirthdays((current) =>
+          birthdayEditor.id
+            ? current.map((item) => (item.id === saved.id ? saved : item))
+            : [saved, ...current],
+        );
+      }
+      setBirthdayEditor(null);
+      setFeedback({ type: "success", message: "Birthday details saved." });
+    } catch (error) {
+      setFeedback({ type: "error", message: error.message });
+    } finally {
+      setBirthdaySaving(false);
+    }
+  };
+
+  const uploadBirthdayPoster = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
+      setFeedback({
+        type: "error",
+        message: "Select an image smaller than 800KB.",
+      });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setBirthdayEditor((current) => ({
+        ...current,
+        poster: String(reader.result || ""),
+      }));
+    };
+    reader.onerror = () => {
+      setFeedback({ type: "error", message: "Could not read the selected image." });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const uploadServicePoster = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
+      setFeedback({ type: "error", message: "Select an image smaller than 800KB." });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () =>
+      setServiceForm((current) => ({
+        ...current,
+        poster: String(reader.result || ""),
+      }));
+    reader.onerror = () =>
+      setFeedback({ type: "error", message: "Could not read the selected image." });
+    reader.readAsDataURL(file);
+  };
+
+  const shareService = (service) => {
+    setSharingService(service);
+  };
+
+  const shareServiceNatively = async (service) => {
+    const serviceUrl = new URL(window.location.href);
+    serviceUrl.searchParams.set("service", String(service.id));
+    const shareUrl = serviceUrl.toString();
+    const shareData = {
+      title: service.title,
+      text: service.description || `Join us for ${service.title}.`,
+      url: shareUrl,
+    };
+
+    if (Capacitor.isNativePlatform()) {
+      let posterPath;
+      let posterCachePath;
+      try {
+        if (sharePosterFile) {
+          const extension =
+            sharePosterFile.type.split("/")[1]?.split(";")[0] || "jpg";
+          const filename = `${String(service.id)}-${Date.now()}.${extension}`;
+          const savedPoster = await Filesystem.writeFile({
+            path: filename,
+            directory: Directory.Cache,
+            data: await fileToBase64(sharePosterFile),
+          });
+          posterCachePath = filename;
+          posterPath = savedPoster.uri;
+        }
+
+        await Share.share({
+          ...shareData,
+          ...(posterPath ? { files: [posterPath] } : {}),
+          dialogTitle: `Share ${service.title}`,
+        });
+        setFeedback({
+          type: "success",
+          message: posterPath ? "Service poster shared." : "Service link shared.",
+        });
+        setSharingService(null);
+      } catch (error) {
+        setFeedback({
+          type: "error",
+          message: error.message || "The system share sheet could not be opened.",
+        });
+      } finally {
+        if (posterCachePath) {
+          try {
+            await Filesystem.deleteFile({
+              path: posterCachePath,
+              directory: Directory.Cache,
+            });
+          } catch (error) {
+            console.error("Could not remove temporary shared poster.", error);
+          }
+        }
+      }
+      return;
+    }
+  };
+
+  const downloadPoster = () => {
+    if (!sharingService?.poster) return;
+
+    const url = sharePosterFile
+      ? URL.createObjectURL(sharePosterFile)
+      : sharingService.poster;
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${sharingService.title || "service"}-poster`;
+    anchor.rel = "noopener";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    if (sharePosterFile) window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setFeedback({
+      type: "info",
+      message: "Poster downloaded. Attach it in the app where you want to share it.",
+    });
+  };
+
+  const copyPoster = async () => {
+    if (!sharePosterFile) {
+      downloadPoster();
+      return;
+    }
+
+    try {
+      if (
+        !navigator.clipboard?.write ||
+        typeof ClipboardItem === "undefined"
+      ) {
+        downloadPoster();
+        return;
+      }
+
+      const png = await posterAsPng(sharePosterFile);
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": png }),
+      ]);
+      setFeedback({
+        type: "success",
+        message: "Poster copied. Open a supported app and paste it into your message.",
+      });
+    } catch (error) {
+      downloadPoster();
+      setFeedback({
+        type: "info",
+        message: `Poster could not be copied (${error.message}). It was downloaded instead.`,
+      });
+    }
+  };
+
+  const copyServiceLink = async () => {
+    try {
+      const value = sharingUrl?.toString();
+      if (!value) return;
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const input = document.createElement("textarea");
+        input.value = value;
+        input.setAttribute("readonly", "");
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        const copied = document.execCommand("copy");
+        input.remove();
+        if (!copied) throw new Error("Clipboard access is unavailable.");
+      }
+      setFeedback({ type: "success", message: "Service link copied." });
+    } catch (error) {
+        setFeedback({
+          type: "error",
+          message: error.message || "Could not copy the service link.",
+        });
+    }
   };
 
   const navigate = (tab) => {
     if (tab === "Profile") {
       setMenuOpen(false);
       setSearchOpen(false);
-      routeTo("/member/profile");
+      routeTo(`${roleSettings.basePath}/profile`);
       return;
     }
 
@@ -175,15 +1004,15 @@ export default function Home({ initialTab = "Home" }) {
     {
       label: "Devotions",
       icon: BookOpen,
-      color: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+      color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200",
       action: () => navigate("Devotions"),
     },
     {
-      label : "Birthdays",
-      icon : Cake,
-      color : "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
-      action : () => navigate("Announcements"),
-    }
+      label: "Birthdays",
+      icon: Cake,
+      color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200",
+      action: () => navigate("Home"),
+    },
   ];
 
   const tabs = [
@@ -197,22 +1026,62 @@ export default function Home({ initialTab = "Home" }) {
     ? { duration: 0 }
     : { duration: 0.25, ease: "easeOut" };
 
+  const currentDevotion = dailyDevotions[activeDevotion];
+
   return (
-    <div
-      className={`min-h-screen pb-28 transition-colors duration-300 ${
-        "bg-[#f7f7fc] dark:bg-slate-950"
-      }`}
-    >
+    <div className="min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors duration-300 dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header
-          onMenu={() => setMenuOpen(true)}
+          onMenu={setMenuOpen}
+          menuOpen={menuOpen}
           showSearch
           searchOpen={searchOpen}
           search={search}
           onSearchToggle={() => setSearchOpen((value) => !value)}
-          onSearchChange={setSearch}
-          onNotifications={() => routeTo("/member/notifications")}
+          onSearchChange={(value) => {
+            setSearch(value);
+            if (value.trim() && activeTab !== "Services") {
+              setActiveTab("Services");
+            }
+          }}
+          portalLabel={roleSettings.portalLabel}
+          onNotifications={() =>
+            routeTo(`${roleSettings.basePath}/notifications`)
+          }
         />
+
+        <AnimatePresence>
+          {feedback && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              role="status"
+              className="fixed left-4 right-4 top-4 z-[100] sm:left-6 sm:right-6 lg:left-10 lg:right-10"
+            >
+              <div
+                className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold shadow-sm ${
+                  feedback.type === "error"
+                    ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-200"
+                    : "border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-200"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 size={17} className="shrink-0" />
+                  {feedback.message}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFeedback(null)}
+                  className="rounded-full p-1 opacity-75 hover:opacity-100"
+                  aria-label="Dismiss message"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <main className="px-4 pt-6 sm:px-6 lg:px-10">
           <AnimatePresence mode="wait">
@@ -224,57 +1093,51 @@ export default function Home({ initialTab = "Home" }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -8 }}
                 transition={pageTransition}
-                className="space-y-9"
+                className="space-y-8"
               >
                 {/* PERSONAL GREETING */}
-                <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white shadow-lg shadow-indigo-900/10 sm:p-9">
-                  <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[35px] border-white/10" />
-                  <div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5" />
-
-                  <div className="relative z-10 max-w-xl">
-                    {/**======= toggle welcoming ====== */}
-                      <motion.div
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, amount: 0.7 }}
-                        className="mb-5 relative flex items-center h-16 w-fit min-w-[280px] overflow-hidden rounded-full bg-white/15 px-3 backdrop-blur"
+                <section className="page-hero">
+                  <div className="relative z-10 mx-auto max-w-xl">
+                    <motion.div
+                      initial="hidden"
+                      whileInView="visible"
+                      viewport={{ once: true, amount: 0.7 }}
+                      className="relative mx-auto mb-5 flex h-14 w-fit max-w-full min-w-[240px] items-center overflow-hidden rounded-full bg-white/15 pl-4 pr-16 backdrop-blur sm:h-16 sm:min-w-[280px]"
+                    >
+                      <motion.span
+                        variants={{
+                          hidden: { opacity: 0, width: 0 },
+                          visible: {
+                            opacity: 1,
+                            width: "auto",
+                            transition: {
+                              duration: shouldReduceMotion ? 0 : 1.0,
+                              delay: shouldReduceMotion ? 0 : 0.35,
+                              ease: "easeInOut",
+                            },
+                          },
+                        }}
+                        className="overflow-hidden whitespace-nowrap text-sm font-bold sm:text-base"
                       >
-                        {/* Text revealed behind the logo */}
-                        <motion.span
-                          variants={{
-                            hidden: { opacity: 0, width: 0 },
-                            visible: {
-                              opacity: 1,
-                              width: "auto",
-                              transition: {
-                                duration: 1.2,
-                                delay: 0.5,
-                                ease: "easeInOut"
-                              }
-                            }
-                          }}
-                          className="whitespace-nowrap overflow-hidden font-bold text-lg"
-                        >
-                          MustAG On fire for Jesus
-                        </motion.span>
+                        MUST AoG · On fire for Jesus
+                      </motion.span>
 
-                        {/* Moving logo */}
-                        <motion.img
-                          src={logo}
-                          alt="MUST AoG Logo"
-                          variants={{
-                            hidden: { x: -180 },
-                            visible: {
-                              x: 0,
-                              transition: {
-                                duration: 1.5,
-                                ease: [0.22, 1, 0.36, 1]
-                              }
-                            }
-                          }}
-                          className="absolute right-3 h-12 w-12 rounded-full object-cover"
-                        />
-                      </motion.div>
+                      <motion.img
+                        src={logo}
+                        alt="MUST AoG Logo"
+                        variants={{
+                          hidden: { x: shouldReduceMotion ? 0 : -160 },
+                          visible: {
+                            x: 0,
+                            transition: {
+                              duration: shouldReduceMotion ? 0 : 1.2,
+                              ease: [0.22, 1, 0.36, 1],
+                            },
+                          },
+                        }}
+                        className="absolute right-2 h-10 w-10 rounded-full object-cover ring-2 ring-white/25 sm:right-2.5 sm:h-11 sm:w-11"
+                      />
+                    </motion.div>
 
                     <p className="text-sm font-medium text-indigo-100">
                       {timeBasedGreeting()},
@@ -284,19 +1147,81 @@ export default function Home({ initialTab = "Home" }) {
                       {user.firstName}!
                     </h1>
 
-                    <p className="mt-3 max-w-sm text-sm leading-relaxed text-indigo-50/90">
+                    <p className="mt-3 max-w-md text-sm leading-relaxed text-indigo-50/90">
                       Grow in faith, stay connected, and be part of what God is
                       doing in our community.
                     </p>
 
-                    <button
-                      onClick={() => navigate("Services")}
-                      className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-indigo-800 transition hover:bg-indigo-50"
-                    >
-                      Explore services
-                      <ArrowRight size={16} />
-                    </button>
+                    <div className="mt-6 flex flex-wrap justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => navigate("Services")}
+                        className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-indigo-800 shadow-sm transition hover:bg-indigo-50"
+                      >
+                        Explore services
+                        <ArrowRight size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate("Devotions")}
+                        className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-sm font-bold text-white transition hover:bg-white/20"
+                      >
+                        Daily devotion
+                        <BookOpen size={15} />
+                      </button>
+                    </div>
                   </div>
+                </section>
+
+                <section>
+                  <SectionHeading
+                    title="Birthday celebrations"
+                    subtitle="Celebrate with members whose birthdays are today"
+                  />
+                  {canManageContent && (
+                    <button
+                      type="button"
+                      onClick={() => openBirthdayEditor()}
+                      className="mb-4 inline-flex h-10 items-center gap-2 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800"
+                    >
+                      <Plus size={16} />
+                      Add birthday
+                    </button>
+                  )}
+                  {activeBirthdays.length > 0 ? (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {activeBirthdays.map((birthday) => (
+                        <BirthdayPostCard
+                          key={birthday.id}
+                          birthday={birthday}
+                          likePending={pendingBirthdayLikes.has(birthday.id)}
+                          onLike={toggleBirthdayLike}
+                          onCommentCountChange={updateBirthdayCommentCount}
+                          canManage={canManageContent}
+                          onEdit={(post) => openBirthdayEditor(post, "post")}
+                          onRemove={(post) => removeBirthday(post, "post")}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 text-sm text-slate-500 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] dark:text-slate-400">
+                      No birthday celebrations are active today. Add your date of birth in Settings to take part.
+                    </div>
+                  )}
+                  {birthdays.length > 0 && (
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      {birthdays.map((birthday) => (
+                        <BirthdayPostCard
+                          key={birthday.id}
+                          birthday={birthday}
+                          legacyRecord
+                          canManage={canManageContent}
+                          onEdit={(post) => openBirthdayEditor(post, "record")}
+                          onRemove={(post) => removeBirthday(post, "record")}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </section>
 
                 {/* QUICK ACTIONS */}
@@ -314,40 +1239,40 @@ export default function Home({ initialTab = "Home" }) {
                 </section>
 
                 {/* MEMBER SUMMARY */}
-                <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <div className="rounded-[24px] bg-white p-4 dark:bg-slate-900">
+                <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+                  <div className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
                     <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                       <Users size={20} />
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Department
                     </p>
-                    <p className="mt-1 font-bold text-slate-900 dark:text-white">
-                      {user.department}
+                    <p className="mt-1 truncate text-base font-extrabold text-slate-900 dark:text-white">
+                      {user.department || "Not set"}
                     </p>
                   </div>
 
-                  <div className="rounded-[24px] bg-white p-4 dark:bg-slate-900">
+                  <div className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
                     <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                       <Music2 size={20} />
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Ministry
                     </p>
-                    <p className="mt-1 font-bold text-slate-900 dark:text-white">
-                      {user.ministry}
+                    <p className="mt-1 truncate text-base font-extrabold text-slate-900 dark:text-white">
+                      {user.ministry || "Member"}
                     </p>
                   </div>
 
-                  <div className="col-span-2 rounded-[24px] bg-white p-4 dark:bg-slate-900 sm:col-span-1">
-                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                  <div className="col-span-2 rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] sm:col-span-1">
+                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200">
                       <BookOpen size={20} />
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Academic year
                     </p>
-                    <p className="mt-1 font-bold text-slate-900 dark:text-white">
-                      {user.year}
+                    <p className="mt-1 truncate text-base font-extrabold text-slate-900 dark:text-white">
+                      {user.year || "Not set"}
                     </p>
                   </div>
                 </section>
@@ -360,32 +1285,60 @@ export default function Home({ initialTab = "Home" }) {
                     action="See all"
                     onAction={() => navigate("Services")}
                   />
+                  {canManageContent && (
+                    <button
+                      type="button"
+                      onClick={() => openServiceEditor()}
+                      className="mb-4 inline-flex h-10 items-center gap-2 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800"
+                    >
+                      <Plus size={16} />
+                      Add service
+                    </button>
+                  )}
 
-                  {services.length > 0 ? (
+                  {loading ? (
+                    <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
+                      {[0, 1, 2].map((item) => (
+                        <div
+                          key={item}
+                          className="w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-[#e5e7eb]/80 bg-white p-4 dark:border-white/[0.08] dark:bg-[#14161f]"
+                        >
+                          <div className="skeleton h-36 rounded-2xl" />
+                          <div className="skeleton mt-4 h-4 w-2/3 rounded-md" />
+                          <div className="skeleton mt-2 h-3.5 w-full rounded-md" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : services.length > 0 ? (
                     <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
                       {services.slice(0, 6).map((service) => (
                         <ServiceCard
                           key={service.id}
                           service={service}
                           registered={registered.has(service.id)}
-                          liked={liked.includes(service.id)}
+                          liked={serviceEngagements[String(service.id)]?.liked ?? false}
+                          likePending={pendingLikes.has(String(service.id))}
+                          likeCount={serviceEngagements[String(service.id)]?.likeCount ?? 0}
+                          commentCount={serviceEngagements[String(service.id)]?.commentCount ?? 0}
                           onRegister={() => toggleRegistration(service.id)}
                           onLike={() => toggleLike(service.id)}
+                          onComments={() => setSelectedService(service)}
+                          onShare={() => shareService(service)}
                           onOpen={() => setSelectedService(service)}
+                          canManage={canManageContent}
+                          onEdit={() => openServiceEditor(service)}
+                          onDelete={() => removeService(service)}
                         />
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-[26px] bg-white p-8 text-center dark:bg-slate-900">
-                      <CalendarDays
-                        size={30}
-                        className="mx-auto text-slate-400"
-                      />
-                      <p className="mt-3 font-semibold text-slate-800 dark:text-white">
+                    <div className="rounded-[26px] border border-[#e5e7eb]/80 bg-white p-8 text-center shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
+                      <CalendarDays size={30} className="mx-auto text-indigo-400" />
+                      <p className="mt-3 font-bold text-slate-900 dark:text-white">
                         No upcoming services yet
                       </p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Check back later for new events.
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        Check back later for new gatherings and events.
                       </p>
                     </div>
                   )}
@@ -397,15 +1350,31 @@ export default function Home({ initialTab = "Home" }) {
             {activeTab === "Services" && (
               <motion.section
                 key="services"
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={pageTransition}
               >
                 <SectionHeading
                   title="Church services"
-                  subtitle="Upcoming gatherings and events"
+                  subtitle={
+                    query
+                      ? `Showing ${filteredServices.length} result${filteredServices.length === 1 ? "" : "s"} for "${search}"`
+                      : "Upcoming gatherings and events"
+                  }
+                  action={query ? "Clear search" : undefined}
+                  onAction={query ? () => setSearch("") : undefined}
                 />
+                {canManageContent && (
+                  <button
+                    type="button"
+                    onClick={() => openServiceEditor()}
+                    className="mb-4 inline-flex h-10 items-center gap-2 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800"
+                  >
+                    <Plus size={16} />
+                    Add service
+                  </button>
+                )}
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {filteredServices.map((service) => (
@@ -413,18 +1382,32 @@ export default function Home({ initialTab = "Home" }) {
                       key={service.id}
                       service={service}
                       registered={registered.has(service.id)}
-                      liked={liked.includes(service.id)}
+                      liked={serviceEngagements[String(service.id)]?.liked ?? false}
+                      likePending={pendingLikes.has(String(service.id))}
+                      likeCount={serviceEngagements[String(service.id)]?.likeCount ?? 0}
+                      commentCount={serviceEngagements[String(service.id)]?.commentCount ?? 0}
                       onRegister={() => toggleRegistration(service.id)}
                       onLike={() => toggleLike(service.id)}
+                      onComments={() => setSelectedService(service)}
+                      onShare={() => shareService(service)}
                       onOpen={() => setSelectedService(service)}
+                      canManage={canManageContent}
+                      onEdit={() => openServiceEditor(service)}
+                      onDelete={() => removeService(service)}
                     />
                   ))}
                 </div>
 
                 {filteredServices.length === 0 && (
-                  <p className="rounded-3xl bg-white p-8 text-center text-sm text-slate-500 dark:bg-slate-900">
-                    No matching services found.
-                  </p>
+                  <div className="rounded-[28px] border border-[#e5e7eb]/80 bg-white p-10 text-center shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
+                    <CalendarDays size={32} className="mx-auto text-indigo-400" />
+                    <p className="mt-3 font-bold text-slate-900 dark:text-white">
+                      No matching services found
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Try another search term or check back soon.
+                    </p>
+                  </div>
                 )}
               </motion.section>
             )}
@@ -433,48 +1416,52 @@ export default function Home({ initialTab = "Home" }) {
             {activeTab === "Announcements" && (
               <motion.section
                 key="announcements"
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={pageTransition}
+                className="space-y-6"
               >
                 <SectionHeading
                   title="Notifications"
                   subtitle="Announcements and updates from your church"
                 />
-                {birthdays.length > 0 && (
-                  <div className="mb-4 grid gap-4 sm:grid-cols-2">
-                    {birthdays.map((birthday) => (
-                      <article key={birthday.id} className="overflow-hidden rounded-[24px] bg-white shadow-sm dark:bg-slate-900">
-                        {birthday.poster && (
-                          <img src={birthday.poster} alt={`${birthday.title} birthday poster`} className="h-52 w-full object-cover" />
-                        )}
-                        <div className="p-5">
-                          <p className="text-xs font-bold uppercase tracking-wider text-rose-600">Birthday celebration</p>
-                          <h3 className="mt-1 text-lg font-extrabold dark:text-white">{birthday.title}</h3>
-                          {birthday.body && <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-300">{birthday.body}</p>}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
+
                 {convenerRegistrations.length > 0 && (
-                  <div className="mb-4 space-y-3">
-                    <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">Activity registrations</p>
+                  <div className="space-y-3">
+                    <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-300">
+                      Activity registrations
+                    </p>
                     {convenerRegistrations.map((registration) => (
-                      <article key={registration.id} className="rounded-[24px] bg-indigo-50 p-5 dark:bg-indigo-950/40">
-                        <p className="font-bold text-slate-900 dark:text-white">{registration.memberName}</p>
-                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Registered for <span className="font-bold">{registration.activityName}</span></p>
-                        <p className="mt-2 text-xs text-slate-400">{new Date(registration.createdAt).toLocaleString()}</p>
+                      <article
+                        key={registration.id}
+                        className="rounded-[24px] border border-indigo-100 bg-indigo-50/80 p-5 dark:border-indigo-800/50 dark:bg-indigo-950/40"
+                      >
+                        <p className="font-bold text-slate-900 dark:text-white">
+                          {registration.memberName}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                          Registered for{" "}
+                          <span className="font-bold text-indigo-800 dark:text-indigo-200">
+                            {registration.activityName}
+                          </span>
+                        </p>
+                        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                          {new Date(registration.createdAt).toLocaleString()}
+                        </p>
                       </article>
                     ))}
                   </div>
                 )}
-                {announcements.length > 0 ? (
+
+                {announcements.length > 0 && (
                   <div className="space-y-3">
                     {announcements.map((announcement) => (
-                      <article key={announcement.id} className="rounded-[24px] bg-white p-5 dark:bg-slate-900">
-                        <div className="flex items-start gap-3">
+                      <article
+                        key={announcement.id}
+                        className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]"
+                      >
+                        <div className="flex items-start gap-3.5">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                             <Megaphone size={19} />
                           </span>
@@ -483,7 +1470,7 @@ export default function Home({ initialTab = "Home" }) {
                               {announcement.title || "Church update"}
                             </h3>
                             {announcement.body && (
-                              <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                              <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                                 {announcement.body}
                               </p>
                             )}
@@ -497,39 +1484,80 @@ export default function Home({ initialTab = "Home" }) {
                       </article>
                     ))}
                   </div>
-                ) : (
-                  <div className="rounded-[28px] bg-white p-8 text-center dark:bg-slate-900">
-                    <Megaphone size={34} className="mx-auto text-indigo-600" />
-                    <h3 className="mt-3 font-bold text-slate-900 dark:text-white">Stay tuned</h3>
-                    <p className="mt-1 text-sm text-slate-500">Notifications will appear here when published.</p>
-                  </div>
                 )}
               </motion.section>
             )}
 
+            {/* DEVOTIONS */}
             {activeTab === "Devotions" && (
               <motion.section
-                key={activeTab}
-                initial={{ opacity: 0, y: 12 }}
+                key="devotions"
+                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={pageTransition}
+                className="space-y-6"
               >
                 <SectionHeading
-                  title={activeTab}
-                  subtitle="A space for our church community"
+                  title="Daily devotions"
+                  subtitle="Pause, reflect, and pray with scripture"
+                  action="Back home"
+                  onAction={() => navigate("Home")}
                 />
 
-                <div className="rounded-[28px] bg-white p-8 text-center dark:bg-slate-900">
-                  <BookOpen size={34} className="mx-auto text-amber-500" />
-
-                  <p className="mt-3 font-bold text-slate-900 dark:text-white">
-                    Coming soon
-                  </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    This section is ready for its content.
-                  </p>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {dailyDevotions.map((item, index) => (
+                    <button
+                      key={item.reference}
+                      type="button"
+                      onClick={() => setActiveDevotion(index)}
+                      className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
+                        activeDevotion === index
+                          ? "bg-indigo-700 text-white shadow-sm dark:bg-indigo-600"
+                          : "border border-[#e5e7eb] bg-white text-slate-600 hover:bg-[#f3f4f6] dark:border-white/10 dark:bg-[#14161f] dark:text-slate-300 dark:hover:bg-white/10"
+                      }`}
+                    >
+                      {item.theme}
+                    </button>
+                  ))}
                 </div>
+
+                <article className="overflow-hidden rounded-[28px] border border-[#e5e7eb]/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
+                  <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 text-white sm:p-8">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-100">
+                      <BookOpen size={13} />
+                      {currentDevotion.reference}
+                    </span>
+                    <h3 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                      {currentDevotion.title}
+                    </h3>
+                    <blockquote className="mt-4 flex gap-3 rounded-2xl bg-white/10 p-4 text-sm leading-relaxed text-indigo-50 backdrop-blur sm:text-base">
+                      <Quote size={18} className="mt-0.5 shrink-0 text-indigo-200" />
+                      <span>&ldquo;{currentDevotion.excerpt}&rdquo;</span>
+                    </blockquote>
+                  </div>
+
+                  <div className="space-y-6 p-6 sm:p-8">
+                    <div>
+                      <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-300">
+                        Reflection
+                      </p>
+                      <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">
+                        {currentDevotion.reflection}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-5 dark:border-indigo-500/20 dark:bg-indigo-500/10">
+                      <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.16em] text-indigo-700 dark:text-indigo-300">
+                        <Heart size={14} />
+                        Prayer focus
+                      </p>
+                      <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-slate-800 dark:text-slate-100">
+                        {currentDevotion.prayer}
+                      </p>
+                    </div>
+                  </div>
+                </article>
               </motion.section>
             )}
           </AnimatePresence>
@@ -539,6 +1567,247 @@ export default function Home({ initialTab = "Home" }) {
       <Navibar activeTab={activeTab} onNavigate={navigate} />
       <BirthdayModal />
 
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deleteSaving) setDeleteTarget(null);
+        }}
+        title="Confirm removal"
+      >
+        {deleteTarget && (
+          <div>
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-100">
+              <AlertTriangle size={20} className="mt-0.5 shrink-0" />
+              <p className="text-sm leading-relaxed">
+                Remove{" "}
+                <strong>
+                  {deleteTarget.kind === "service"
+                    ? deleteTarget.item.title
+                    : deleteTarget.kind === "post"
+                      ? deleteTarget.item.memberName
+                      : deleteTarget.item.title}
+                </strong>
+                ? This cannot be undone.
+              </p>
+            </div>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={deleteSaving}
+                onClick={() => setDeleteTarget(null)}
+                className="h-10 rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-700 disabled:opacity-50 dark:border-white/10 dark:text-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteSaving}
+                onClick={confirmDelete}
+                className="h-10 rounded-full bg-rose-600 px-4 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {deleteSaving ? "Removing..." : "Remove"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={serviceEditorOpen}
+        onClose={() => setServiceEditorOpen(false)}
+        title={serviceEditingId ? "Edit service" : "Create service"}
+      >
+        <form onSubmit={saveService} className="space-y-4">
+          <label className="block text-sm font-semibold">
+            Service title
+            <input
+              autoFocus
+              data-autofocus
+              required
+              maxLength={160}
+              value={serviceForm.title}
+              onChange={(event) =>
+                setServiceForm((current) => ({ ...current, title: event.target.value }))
+              }
+              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm font-semibold">
+              Date
+              <input
+                type="date"
+                required
+                value={serviceForm.date}
+                onChange={(event) =>
+                  setServiceForm((current) => ({ ...current, date: event.target.value }))
+                }
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Time
+              <input
+                type="time"
+                value={serviceForm.time}
+                onChange={(event) =>
+                  setServiceForm((current) => ({ ...current, time: event.target.value }))
+                }
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+              />
+            </label>
+          </div>
+          <label className="block text-sm font-semibold">
+            Location
+            <input
+              maxLength={180}
+              value={serviceForm.location}
+              onChange={(event) =>
+                setServiceForm((current) => ({ ...current, location: event.target.value }))
+              }
+              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+            />
+          </label>
+          <label className="block text-sm font-semibold">
+            Description
+            <textarea
+              rows={3}
+              maxLength={2000}
+              value={serviceForm.description}
+              onChange={(event) =>
+                setServiceForm((current) => ({
+                  ...current,
+                  description: event.target.value,
+                }))
+              }
+              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+            />
+          </label>
+          <label className="block text-sm font-semibold">
+            Poster (optional, max 800KB)
+            <input
+              type="file"
+              accept="image/*"
+              onChange={uploadServicePoster}
+              className="mt-1.5 block w-full text-sm"
+            />
+          </label>
+          {serviceForm.poster && (
+            <div className="flex items-center justify-between gap-3">
+              <img
+                src={serviceForm.poster}
+                alt="Service poster preview"
+                className="h-20 rounded-xl object-cover"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setServiceForm((current) => ({ ...current, poster: "" }))
+                }
+                className="text-sm font-bold text-rose-600"
+              >
+                Remove poster
+              </button>
+            </div>
+          )}
+          <button
+            type="submit"
+            disabled={serviceSaving}
+            className="h-11 w-full rounded-full bg-indigo-700 text-sm font-bold text-white disabled:opacity-50"
+          >
+            {serviceSaving ? "Saving..." : serviceEditingId ? "Save changes" : "Create service"}
+          </button>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(birthdayEditor)}
+        onClose={() => setBirthdayEditor(null)}
+        title={
+          birthdayEditor?.kind === "post"
+            ? "Edit birthday post"
+            : birthdayEditor?.id
+              ? "Edit birthday"
+              : "Add birthday"
+        }
+      >
+        {birthdayEditor && (
+          <form onSubmit={saveBirthday} className="space-y-4">
+            {birthdayEditor.kind !== "post" && (
+              <label className="block text-sm font-semibold">
+                Birthday person's name
+                <input
+                  autoFocus
+                  data-autofocus
+                  required
+                  maxLength={160}
+                  value={birthdayEditor.title}
+                  onChange={(event) =>
+                    setBirthdayEditor((current) => ({
+                      ...current,
+                      title: event.target.value,
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                />
+              </label>
+            )}
+            <label className="block text-sm font-semibold">
+              Birthday message
+              <textarea
+                autoFocus={birthdayEditor.kind === "post"}
+                data-autofocus={birthdayEditor.kind === "post" ? "" : undefined}
+                required
+                rows={4}
+                maxLength={birthdayEditor.kind === "post" ? 280 : 1000}
+                value={birthdayEditor.body}
+                onChange={(event) =>
+                  setBirthdayEditor((current) => ({
+                    ...current,
+                    body: event.target.value,
+                  }))
+                }
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Birthday poster (optional, max 800KB)
+              <input
+                type="file"
+                accept="image/*"
+                onChange={uploadBirthdayPoster}
+                className="mt-1.5 block w-full text-sm"
+              />
+            </label>
+            {birthdayEditor.poster && (
+              <div className="flex items-center justify-between gap-3">
+                <img
+                  src={birthdayEditor.poster}
+                  alt="Birthday poster preview"
+                  className="h-20 rounded-xl object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBirthdayEditor((current) => ({ ...current, poster: "" }))
+                  }
+                  className="text-sm font-bold text-rose-600"
+                >
+                  Remove poster
+                </button>
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={birthdaySaving}
+              className="h-11 w-full rounded-full bg-indigo-700 text-sm font-bold text-white disabled:opacity-50"
+            >
+              {birthdaySaving ? "Saving..." : "Save birthday"}
+            </button>
+          </form>
+        )}
+      </Modal>
+
       <MenuPanel
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -547,7 +1816,21 @@ export default function Home({ initialTab = "Home" }) {
         onProfile={() => navigate("Profile")}
         items={[
           ...tabs,
-          { label: "Settings", icon: Settings, href: "/member/settings" },
+          { label: "Devotions", icon: BookOpen },
+          ...(currentRole === "secretary"
+            ? [
+                { label: "Notices", icon: Megaphone, href: "/secretary/notices" },
+                { label: "Minutes", icon: BookOpen, href: "/secretary/minutes" },
+                { label: "Records", icon: Users, href: "/secretary/records" },
+                { label: "Department", icon: Users, href: "/secretary/department" },
+                { label: "Cell", icon: Users, href: "/secretary/cell" },
+              ]
+            : []),
+          {
+            label: "Settings",
+            icon: Settings,
+            href: `${roleSettings.basePath}/settings`,
+          },
         ]}
         onNavigate={(item) => {
           setMenuOpen(false);
@@ -559,8 +1842,9 @@ export default function Home({ initialTab = "Home" }) {
       {/* SERVICE DETAILS MODAL */}
       <AnimatePresence>
         {selectedService && (
-          <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/50 backdrop-blur-sm sm:items-center sm:p-5">
+          <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#0c0d12]/60 backdrop-blur-sm sm:items-center sm:p-5">
             <motion.button
+              type="button"
               aria-label="Close service details"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -570,11 +1854,14 @@ export default function Home({ initialTab = "Home" }) {
             />
 
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={selectedService.title}
               initial={{ y: 80, opacity: 0, scale: 0.98 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: 80, opacity: 0, scale: 0.98 }}
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[30px] bg-white dark:bg-slate-900 sm:rounded-[30px]"
+              className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[30px] border border-[#e5e7eb] bg-white shadow-2xl dark:border-white/10 dark:bg-[#14161f] sm:rounded-[30px]"
             >
               <div className="relative h-52 bg-indigo-100 dark:bg-slate-800">
                 {selectedService.poster ? (
@@ -584,14 +1871,24 @@ export default function Home({ initialTab = "Home" }) {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center bg-gradient-to-br from-indigo-700 to-violet-500">
+                  <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-800 to-indigo-950">
                     <CalendarDays size={45} className="text-white" />
                   </div>
                 )}
 
                 <button
+                  type="button"
+                  onClick={() => shareService(selectedService)}
+                  className="absolute right-16 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white"
+                  aria-label={`Share ${selectedService.title}`}
+                >
+                  <Share2 size={18} />
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setSelectedService(null)}
-                  className="absolute right-4 top-4 rounded-full bg-white/90 p-2 text-slate-800 backdrop-blur"
+                  className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white"
                   aria-label="Close"
                 >
                   <X size={20} />
@@ -599,38 +1896,108 @@ export default function Home({ initialTab = "Home" }) {
               </div>
 
               <div className="p-6">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+                <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                   {selectedService.category || "Church event"}
                 </span>
 
-                <h2 className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
+                <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {selectedService.title}
                 </h2>
 
-                <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  {selectedService.description}
-                </p>
+                {selectedService.description && (
+                  <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {selectedService.description}
+                  </p>
+                )}
 
-                <div className="mt-5 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+                <div className="mt-5 space-y-3 rounded-2xl border border-[#e5e7eb]/70 bg-[#f8f9fb] p-4 text-sm text-slate-700 dark:border-white/[0.08] dark:bg-slate-900/70 dark:text-slate-200">
                   <p className="flex items-center gap-3">
-                    <CalendarDays size={18} className="text-indigo-600" />
+                    <CalendarDays size={17} className="shrink-0 text-indigo-600 dark:text-indigo-400" />
                     {formatDate(selectedService.date)}
                   </p>
 
                   <p className="flex items-center gap-3">
-                    <Clock3 size={18} className="text-indigo-600" />
+                    <Clock3 size={17} className="shrink-0 text-indigo-600 dark:text-indigo-400" />
                     {selectedService.time || "Time TBD"}
                   </p>
 
                   <p className="flex items-center gap-3">
-                    <MapPin size={18} className="text-indigo-600" />
+                    <MapPin size={17} className="shrink-0 text-indigo-600 dark:text-indigo-400" />
                     {selectedService.location || selectedService.venue || "Location TBD"}
                   </p>
                 </div>
 
+                <section className="mt-6">
+                  <h3 className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white">
+                    <MessageCircle size={18} />
+                    Comments ({serviceEngagements[String(selectedService.id)]?.commentCount ?? 0})
+                  </h3>
+
+                  <form onSubmit={submitServiceComment} className="mt-3">
+                    <label className="sr-only" htmlFor="service-comment">
+                      Add a comment
+                    </label>
+                    <textarea
+                      id="service-comment"
+                      value={commentDraft}
+                      onChange={(event) => setCommentDraft(event.target.value)}
+                      maxLength={1000}
+                      rows={3}
+                      placeholder="Share a comment about this service..."
+                      className="w-full resize-y rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    />
+                    <div className="mt-2 flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={!commentDraft.trim() || commentSubmitting}
+                        className="inline-flex h-10 items-center gap-2 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Send size={15} />
+                        {commentSubmitting ? "Posting..." : "Post comment"}
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="mt-4 space-y-3">
+                    {commentsLoading ? (
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        Loading comments...
+                      </p>
+                    ) : serviceComments.length > 0 ? (
+                      serviceComments.map((comment) => (
+                        <article
+                          key={comment.id}
+                          className="rounded-2xl bg-[#f8f9fb] p-3.5 dark:bg-slate-900/70"
+                        >
+                          <div className="flex items-baseline justify-between gap-3">
+                            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                              {comment.memberName}
+                            </p>
+                            <time className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">
+                              {new Date(comment.createdAt).toLocaleDateString()}
+                            </time>
+                          </div>
+                          <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                            {comment.body}
+                          </p>
+                        </article>
+                      ))
+                    ) : (
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        No comments yet. Start the conversation.
+                      </p>
+                    )}
+                  </div>
+                </section>
+
                 <button
+                  type="button"
                   onClick={() => toggleRegistration(selectedService.id)}
-                  className="mt-7 w-full rounded-full bg-indigo-700 py-3.5 font-bold text-white transition hover:bg-indigo-800"
+                  className={`mt-6 h-12 w-full rounded-full text-sm font-extrabold transition ${
+                    registered.has(selectedService.id)
+                      ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-200"
+                      : "bg-indigo-700 text-white hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                  }`}
                 >
                   {registered.has(selectedService.id)
                     ? "Cancel registration"
@@ -638,6 +2005,251 @@ export default function Home({ initialTab = "Home" }) {
                 </button>
               </div>
             </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {registrationService && (
+          <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#0c0d12]/60 p-0 backdrop-blur-sm sm:items-center sm:p-5">
+            <motion.button
+              type="button"
+              aria-label="Close activity registration"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setRegistrationService(null)}
+              className="absolute inset-0"
+            />
+
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="activity-registration-title"
+              initial={{ y: 80, opacity: 0, scale: 0.98 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 80, opacity: 0, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[30px] border border-[#e5e7eb] bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#14161f] sm:rounded-[30px]"
+            >
+              <button
+                type="button"
+                onClick={() => setRegistrationService(null)}
+                className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+                aria-label="Close"
+              >
+                <X size={20} />
+              </button>
+
+              <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                Activity showcase
+              </p>
+              <h2
+                id="activity-registration-title"
+                className="mt-2 pr-10 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white"
+              >
+                Register for {registrationService.title}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                Enter the name you want displayed and the activity you plan to showcase during this service.
+              </p>
+
+              <form onSubmit={submitActivityRegistration} className="mt-6 space-y-4">
+                <div>
+                  <label
+                    htmlFor="registration-username"
+                    className="text-sm font-bold text-slate-700 dark:text-slate-200"
+                  >
+                    Username
+                  </label>
+                  <input
+                    id="registration-username"
+                    value={registrationUsername}
+                    onChange={(event) => setRegistrationUsername(event.target.value)}
+                    maxLength={120}
+                    required
+                    autoComplete="name"
+                    className="mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="registration-activity"
+                    className="text-sm font-bold text-slate-700 dark:text-slate-200"
+                  >
+                    Activity to showcase
+                  </label>
+                  <input
+                    id="registration-activity"
+                    value={registrationActivity}
+                    onChange={(event) => setRegistrationActivity(event.target.value)}
+                    maxLength={150}
+                    required
+                    placeholder="e.g. spoken word, dance, drama"
+                    className="mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  />
+                </div>
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setRegistrationService(null)}
+                    className="h-12 flex-1 rounded-full border border-[#e5e7eb] text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={registrationSubmitting}
+                    className="h-12 flex-1 rounded-full bg-indigo-700 text-sm font-extrabold text-white hover:bg-indigo-800 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {registrationSubmitting ? "Registering..." : "Confirm registration"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {sharingService && (
+          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0c0d12]/60 p-0 backdrop-blur-sm sm:items-center sm:p-5">
+            <motion.button
+              type="button"
+              aria-label="Close sharing options"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSharingService(null)}
+              className="absolute inset-0"
+            />
+            <motion.section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="share-service-title"
+              initial={{ y: 80, opacity: 0, scale: 0.98 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 80, opacity: 0, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[30px] border border-[#e5e7eb] bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#14161f] sm:rounded-[30px]"
+            >
+              <button
+                type="button"
+                onClick={() => setSharingService(null)}
+                className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+                aria-label="Close"
+              >
+                <X size={20} />
+              </button>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                Share service
+              </p>
+              <h2
+                id="share-service-title"
+                className="mt-2 pr-10 text-2xl font-extrabold text-slate-900 dark:text-white"
+              >
+                {sharingService.title}
+              </h2>
+              {sharingService.poster && (
+                <div className="mt-4 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-900">
+                  <img
+                    src={sharingService.poster}
+                    alt={`${sharingService.title} poster`}
+                    className="max-h-64 w-full object-contain"
+                  />
+                </div>
+              )}
+              {sharePreparing && (
+                <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+                  Preparing poster...
+                </p>
+              )}
+              {sharePosterError && (
+                <p role="status" className="mt-3 text-sm text-rose-600 dark:text-rose-300">
+                  Poster could not be prepared for direct sharing. You can still download it or share the service link.
+                </p>
+              )}
+
+              {Capacitor.isNativePlatform() ? (
+                <button
+                  type="button"
+                  onClick={() => shareServiceNatively(sharingService)}
+                  disabled={sharePreparing}
+                  className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-indigo-700 px-5 text-sm font-extrabold text-white hover:bg-indigo-800 disabled:cursor-wait disabled:opacity-60"
+                >
+                  <Share2 size={17} />
+                  {sharingService.poster ? "Share poster" : "Share service"}
+                </button>
+              ) : (
+                <div className="mt-5 grid grid-cols-2 gap-2">
+                  {sharingService.poster && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={copyPoster}
+                        disabled={sharePreparing}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-indigo-700 px-3 text-sm font-bold text-white hover:bg-indigo-800 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        <Share2 size={16} />
+                        Copy poster
+                      </button>
+                      <button
+                        type="button"
+                        onClick={downloadPoster}
+                        disabled={sharePreparing}
+                        className="h-11 rounded-full border border-indigo-200 px-3 text-sm font-bold text-indigo-700 hover:bg-indigo-50 disabled:opacity-60 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-950/50"
+                      >
+                        Download poster
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={copyServiceLink}
+                    className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#e5e7eb] px-3 text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                  >
+                    Copy service link
+                  </button>
+                </div>
+              )}
+
+              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Or share the service link
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`${sharingText}\n${sharingUrl?.toString() || ""}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  WhatsApp
+                </a>
+                <a
+                  href={`https://t.me/share/url?url=${encodedSharingUrl}&text=${encodedSharingText}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  Telegram
+                </a>
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodedSharingUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  Facebook
+                </a>
+                <a
+                  href={`mailto:?subject=${encodeURIComponent(sharingService.title)}&body=${encodeURIComponent(`${sharingText}\n${sharingUrl?.toString() || ""}`)}`}
+                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  Email
+                </a>
+              </div>
+
+            </motion.section>
           </div>
         )}
       </AnimatePresence>

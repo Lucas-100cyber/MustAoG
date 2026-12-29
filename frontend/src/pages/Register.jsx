@@ -96,10 +96,12 @@ export default function Register() {
   ];
 
   const inputClass =
-    "w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white";
+    "w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white dark:focus:bg-slate-900";
+  const cardClass =
+    "rounded-[28px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] sm:p-6";
 
   return (
-    <div className="min-h-screen bg-[#f7f7fc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
+    <div className="min-h-screen bg-[#f8f9fb] text-slate-900 transition-colors dark:bg-slate-950 dark:text-white">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
         <Link to="/" className="flex items-center gap-3">
           <img src={logo} alt="" className="h-10 w-10 rounded-full object-cover" />
@@ -112,12 +114,12 @@ export default function Register() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-full p-2.5 text-slate-600 hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-slate-800"
             aria-label="Toggle theme"
           >
             {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
+          <Link to="/" className="rounded-full p-2.5 text-slate-600 hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Back to landing page">
             <ArrowLeft size={20} />
           </Link>
         </div>
@@ -144,12 +146,12 @@ export default function Register() {
           onSubmit={handleSubmit}
           className="space-y-5"
         >
-          <section className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-6">
-            <h2 className="mb-5 font-bold">Personal information</h2>
+          <section className={cardClass}>
+            <h2 className="mb-5 text-lg font-extrabold tracking-tight">Personal information</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {fields.map(({ label, name, icon: Icon, type, placeholder, autoComplete }) => (
                 <div key={name} className={name === "fullName" ? "sm:col-span-2" : ""}>
-                  <label htmlFor={name} className="mb-2 block text-sm font-bold">{label}</label>
+                  <label htmlFor={name} className="mb-1.5 block text-sm font-bold">{label}</label>
                   <div className="relative">
                     <Icon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
@@ -169,15 +171,15 @@ export default function Register() {
             </div>
           </section>
 
-          <section className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-6">
-            <h2 className="mb-5 font-bold">Academic information</h2>
+          <section className={cardClass}>
+            <h2 className="mb-5 text-lg font-extrabold tracking-tight">Academic information</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
                 ["Student ID", "studentId", GraduationCap, "Enter your student ID"],
                 ["Programme", "programme", GraduationCap, "e.g. Computer Science"],
               ].map(([label, name, Icon, placeholder]) => (
                 <div key={name}>
-                  <label htmlFor={name} className="mb-2 block text-sm font-bold">{label}</label>
+                  <label htmlFor={name} className="mb-1.5 block text-sm font-bold">{label}</label>
                   <div className="relative">
                     <Icon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input id={name} name={name} value={formData[name]} onChange={handleChange} placeholder={placeholder} required className={inputClass} />
@@ -185,7 +187,7 @@ export default function Register() {
                 </div>
               ))}
               <div>
-                <label htmlFor="department" className="mb-2 block text-sm font-bold">Department</label>
+                <label htmlFor="department" className="mb-1.5 block text-sm font-bold">Department</label>
                 <div className="relative">
                   <Building2 size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                   <select id="department" name="department" value={formData.department} onChange={handleChange} required className={`${inputClass} appearance-none pr-4`}>
@@ -195,8 +197,8 @@ export default function Register() {
                 </div>
               </div>
               <div>
-                <label htmlFor="yearOfStudy" className="mb-2 block text-sm font-bold">Year of study</label>
-                <select id="yearOfStudy" name="yearOfStudy" value={formData.yearOfStudy} onChange={handleChange} required className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] px-4 py-3.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800">
+                <label htmlFor="yearOfStudy" className="mb-1.5 block text-sm font-bold">Year of study</label>
+                <select id="yearOfStudy" name="yearOfStudy" value={formData.yearOfStudy} onChange={handleChange} required className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900">
                   <option value="">Select year</option>
                   {["First Year", "Second Year", "Third Year", "Fourth Year", "Fifth Year", "Other"].map((year) => <option key={year}>{year}</option>)}
                 </select>
@@ -204,11 +206,11 @@ export default function Register() {
             </div>
           </section>
 
-          <section className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-6">
-            <h2 className="mb-5 font-bold">Church information</h2>
+          <section className={cardClass}>
+            <h2 className="mb-5 text-lg font-extrabold tracking-tight">Church information</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="cellGroup" className="mb-2 block text-sm font-bold">Cell group</label>
+                <label htmlFor="cellGroup" className="mb-1.5 block text-sm font-bold">Cell group</label>
                 <div className="relative">
                   <Users size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                   <select id="cellGroup" name="cellGroup" value={formData.cellGroup} onChange={handleChange} required className={`${inputClass} appearance-none pr-4`}>
@@ -218,21 +220,21 @@ export default function Register() {
                 </div>
               </div>
               <div>
-                <label htmlFor="ministry" className="mb-2 block text-sm font-bold">Ministry <span className="font-normal text-slate-400">(optional)</span></label>
-                <input id="ministry" name="ministry" value={formData.ministry} onChange={handleChange} placeholder="Enter your ministry" className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] px-4 py-3.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800" />
+                <label htmlFor="ministry" className="mb-1.5 block text-sm font-bold">Ministry <span className="font-normal text-slate-400">(optional)</span></label>
+                <input id="ministry" name="ministry" value={formData.ministry} onChange={handleChange} placeholder="Enter your ministry" className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900" />
               </div>
             </div>
           </section>
 
-          <section className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-6">
-            <h2 className="mb-5 font-bold">Account security</h2>
+          <section className={cardClass}>
+            <h2 className="mb-5 text-lg font-extrabold tracking-tight">Account security</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
                 ["password", "Password", showPassword, setShowPassword],
                 ["confirmPassword", "Confirm password", showConfirmPassword, setShowConfirmPassword],
               ].map(([name, label, visible, setVisible]) => (
                 <div key={name}>
-                  <label htmlFor={name} className="mb-2 block text-sm font-bold">{label}</label>
+                  <label htmlFor={name} className="mb-1.5 block text-sm font-bold">{label}</label>
                   <div className="relative">
                     <LockKeyhole size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
@@ -244,7 +246,7 @@ export default function Register() {
                       onChange={handleChange}
                       placeholder={name === "password" ? "Create a password" : "Confirm your password"}
                       required
-                      className="w-full rounded-2xl border border-[#e4e1f4] bg-[#f8f7ff] py-3.5 pl-11 pr-12 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
+                      className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] py-3.5 pl-11 pr-12 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
                     />
                     <button type="button" onClick={() => setVisible((current) => !current)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" aria-label={visible ? "Hide password" : "Show password"}>
                       {visible ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -256,7 +258,7 @@ export default function Register() {
             <p className="mt-2 text-xs text-slate-400">Use at least 8 characters.</p>
           </section>
 
-          {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40">{error}</p>}
+          {error && <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-600 dark:bg-rose-950/40">{error}</p>}
           {success && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300">
               <span>{success}</span>

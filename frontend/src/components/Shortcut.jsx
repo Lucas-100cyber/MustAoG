@@ -3,17 +3,18 @@ import { motion } from "framer-motion";
 function Shortcut({ icon: Icon, label, color, onClick }) {
   return (
     <motion.button
+      type="button"
       whileTap={{ scale: 0.94 }}
       onClick={onClick}
-      className="group flex min-w-0 flex-col items-center gap-2"
+      className="group flex min-w-0 flex-col items-center gap-2.5"
     >
       <div
-        className={`flex h-14 w-14 items-center justify-center rounded-[22px] ${color} transition-transform duration-200 group-hover:-translate-y-1`}
+        className={`flex h-14 w-14 items-center justify-center rounded-[20px] ${color} shadow-sm ring-1 ring-inset ring-black/[0.04] transition-transform duration-200 group-hover:-translate-y-0.5 dark:ring-white/[0.06]`}
       >
-        <Icon size={23} strokeWidth={1.8} />
+        <Icon size={22} strokeWidth={2} />
       </div>
 
-      <span className="text-center text-xs font-semibold text-slate-600 dark:text-slate-300">
+      <span className="text-center text-xs font-semibold tracking-tight text-slate-700 dark:text-slate-200">
         {label}
       </span>
     </motion.button>

@@ -1,14 +1,38 @@
 import { motion } from "framer-motion";
-import { Heart, CalendarDays, Clock3, MapPin } from "lucide-react";
+import {
+  Heart,
+  CalendarDays,
+  Clock3,
+  MapPin,
+  MessageCircle,
+  Pencil,
+  Share2,
+  Trash2,
+} from "lucide-react";
 
-export default function ServiceCard({ service, registered, liked, onRegister, onLike, onOpen }) {
+export default function ServiceCard({
+  service,
+  registered,
+  liked,
+  likePending,
+  likeCount,
+  commentCount,
+  onRegister,
+  onLike,
+  onComments,
+  onShare,
+  onOpen,
+  canManage = false,
+  onEdit,
+  onDelete,
+}) {
   return (
     <motion.article
       layout
       whileTap={{ scale: 0.98 }}
-      className="ui-card w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-[#e4e1f4]/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      className="ui-card w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-[#e5e7eb]/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
-      <button onClick={onOpen} className="block w-full text-left">
+      <button type="button" onClick={onOpen} className="block w-full text-left">
         <div className="relative h-40 overflow-hidden bg-indigo-100 dark:bg-slate-800">
           {service.poster ? (
             <img
@@ -17,7 +41,7 @@ export default function ServiceCard({ service, registered, liked, onRegister, on
               className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
             />
           ) : (
-            <div className="flex h-full items-center justify-center bg-gradient-to-br from-indigo-700 to-violet-500">
+            <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-800 to-indigo-950">
               <CalendarDays size={42} className="text-white/80" />
             </div>
           )}
@@ -57,22 +81,46 @@ export default function ServiceCard({ service, registered, liked, onRegister, on
         </div>
       </button>
 
-      <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+      <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
         <button
+          type="button"
           onClick={onLike}
-          className={`flex items-center gap-1.5 text-sm font-semibold ${
+          disabled={likePending}
+          aria-pressed={liked}
+          aria-label={`${liked ? "Unlike" : "Like"} ${service.title}`}
+          className={`flex items-center gap-1.5 text-sm font-semibold disabled:opacity-50 ${
             liked
               ? "text-rose-500"
               : "text-slate-500 dark:text-slate-400"
           }`}
         >
           <Heart size={17} fill={liked ? "currentColor" : "none"} />
-          {service.likes || 0}
+          {likeCount}
         </button>
 
         <button
+          type="button"
+          onClick={onComments}
+          aria-label={`Comments on ${service.title}`}
+          className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400"
+        >
+          <MessageCircle size={17} />
+          {commentCount}
+        </button>
+
+        <button
+          type="button"
+          onClick={onShare}
+          aria-label={`Share ${service.title}`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10"
+        >
+          <Share2 size={17} />
+        </button>
+
+        <button
+          type="button"
           onClick={onRegister}
-          className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+          className={`ml-auto rounded-full px-3 py-2 text-xs font-bold transition ${
             registered
               ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
               : "bg-indigo-700 text-white hover:bg-indigo-800"
@@ -80,6 +128,26 @@ export default function ServiceCard({ service, registered, liked, onRegister, on
         >
           {registered ? "Registered" : "Register"}
         </button>
+        {canManage && (
+          <>
+            <button
+              type="button"
+              onClick={onEdit}
+              aria-label={`Edit ${service.title}`}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-indigo-600 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950/60"
+            >
+              <Pencil size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label={`Remove ${service.title}`}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+            >
+              <Trash2 size={16} />
+            </button>
+          </>
+        )}
       </div>
     </motion.article>
   );

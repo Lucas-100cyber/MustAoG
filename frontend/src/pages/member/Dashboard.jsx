@@ -20,6 +20,7 @@ export default function Dashboard() {
   const shouldReduceMotion = useReducedMotion();
   const { user: authenticatedUser, setUser } = useAuth();
   const [phone, setPhone] = useState(authenticatedUser?.phone || "");
+  const [phoneStatus, setPhoneStatus] = useState({ state: "idle", message: "" });
 
   useEffect(() => {
     setPhone(authenticatedUser?.phone || "");
@@ -76,7 +77,7 @@ export default function Dashboard() {
     : { duration: 0.25, ease: "easeOut" };
 
   return (
-    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f7f7fc] dark:bg-slate-950">
+    <div className="min-h-screen pb-28 transition-colors duration-300 bg-[#f8f9fb] dark:bg-slate-950">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header
           portalLabel="MEMBER DASHBOARD"
@@ -84,7 +85,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => navigate("/member/profile")}
-              className="rounded-full p-2 text-slate-700 hover:bg-[#f0effa] dark:text-white dark:hover:bg-slate-800"
+              className="rounded-full p-2 text-slate-700 hover:bg-[#f3f4f6] dark:text-white dark:hover:bg-slate-800"
               aria-label="Back to profile"
             >
               <ChevronLeft size={22} />
@@ -96,7 +97,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => navigate("/member/settings")}
-                className="rounded-full p-2.5 text-slate-600 hover:bg-[#f0effa] dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-full p-2.5 text-slate-600 hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label="Open settings"
               >
                 <Settings size={20} />
@@ -113,9 +114,8 @@ export default function Dashboard() {
             transition={pageTransition}
             className="space-y-6"
           >
-            <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-600 p-6 text-white shadow-lg shadow-indigo-900/10 sm:p-9">
-              <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[35px] border-white/10" />
-              <div className="relative z-10 flex items-center gap-4">
+            <section className="page-hero">
+              <div className="relative z-10 flex flex-col items-center gap-4">
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-white/20 bg-white/15">
                   <UserRound size={30} />
                 </div>
@@ -133,7 +133,7 @@ export default function Dashboard() {
               <motion.section
                 key={title}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.995 }}
-                className="rounded-[28px] bg-white p-5 shadow-sm dark:bg-slate-900"
+                className="rounded-[28px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] sm:p-6"
               >
                 <div className="mb-5 flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
@@ -158,23 +158,44 @@ export default function Dashboard() {
                         {label}
                       </label>
                       {label === "Phone number" ? (
-                        <input
-                          id="member-phone"
-                          value={phone}
-                          onChange={(event) => setPhone(event.target.value)}
-                          onBlur={async () => {
-                            try {
-                              const updated = await updateCurrentUser({ phone });
-                              setUser(updated);
-                            } catch (error) {
-                              alert(error.message);
-                            }
-                          }}
-                          className="mt-1 w-full bg-transparent text-sm font-semibold text-slate-900 outline-none dark:text-white"
-                        />
+                        <div>
+                          <input
+                            id="member-phone"
+                            value={phone}
+                            onChange={(event) => {
+                              setPhone(event.target.value);
+                              setPhoneStatus({ state: "idle", message: "" });
+                            }}
+                            onBlur={async () => {
+                              if (phone === (authenticatedUser?.phone || "")) return;
+                              setPhoneStatus({ state: "saving", message: "Saving..." });
+                              try {
+                                const updated = await updateCurrentUser({ phone });
+                                setUser(updated);
+                                setPhoneStatus({ state: "saved", message: "Phone number saved." });
+                              } catch (error) {
+                                setPhoneStatus({ state: "error", message: error.message });
+                              }
+                            }}
+                            placeholder="Add your phone number"
+                            className="mt-1.5 w-full rounded-xl border border-[#e5e7eb] bg-[#f8f9fb] px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                          />
+                          {phoneStatus.message && (
+                            <p
+                              role="status"
+                              className={`mt-1.5 text-xs font-semibold ${
+                                phoneStatus.state === "error"
+                                  ? "text-rose-600 dark:text-rose-300"
+                                  : "text-indigo-700 dark:text-indigo-300"
+                              }`}
+                            >
+                              {phoneStatus.message}
+                            </p>
+                          )}
+                        </div>
                       ) : (
                         <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                          {value}
+                          {value || "Not set"}
                         </p>
                       )}
                     </div>
