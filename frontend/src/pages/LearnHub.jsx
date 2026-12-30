@@ -650,7 +650,7 @@ export default function LearnHub() {
   }
 
   return (
-    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
+    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 lg:pb-10 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header />
         <main className="space-y-8 px-4 pb-10 pt-6 sm:px-6 lg:px-10">

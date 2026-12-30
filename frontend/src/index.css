@@ -111,6 +111,16 @@ html[data-theme="dark"] {
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+
+  .embedded-tool-bottom-space {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@media (pointer: coarse) {
+  .embedded-tool-bottom-space {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 28px);
+  }
 }
 
 /* =========================================

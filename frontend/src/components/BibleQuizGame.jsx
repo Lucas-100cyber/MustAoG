@@ -309,32 +309,32 @@ export default function BibleQuizGame({ onExit }) {
       : "bg-emerald-500";
 
   return (
-    <div className="fixed inset-0 z-[70] flex w-full flex-col overflow-hidden bg-[#f6f7f9] text-slate-800 transition-colors dark:bg-[#10131a] dark:text-slate-100">
+    <div className="fixed inset-0 z-[70] flex w-full flex-col overflow-hidden bg-[var(--app-bg)] text-[var(--app-text)] transition-colors">
       {screen === "start" && (
         <section className="flex min-h-[100dvh] flex-col justify-between px-5 py-7 text-center sm:px-7 lg:px-12 lg:py-9">
           <button
             type="button"
             onClick={quitGame}
-            className="absolute left-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100"
+            className="absolute left-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full text-[var(--app-muted)] transition hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-white/10 dark:hover:text-white"
             aria-label="Exit Bible quiz"
           >
             <ArrowLeft size={22} />
           </button>
           <div>
-            <span className="inline-flex rounded-full bg-rose-100 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-rose-600">
+            <span className="inline-flex rounded-full bg-rose-100 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
               Bible Game Center
             </span>
             <div className="mx-auto mt-5 flex h-24 w-24 items-center justify-center rounded-[26px] bg-rose-500 text-5xl shadow-[0_8px_0_#c83e38,0_16px_24px_rgba(234,82,75,.3)]">
               📖
             </div>
-            <h1 className="mt-5 text-3xl font-black tracking-tight text-slate-800">Rapid Bible Quiz</h1>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
+            <h1 className="mt-5 text-3xl font-black tracking-tight text-[var(--app-text)]">Rapid Bible Quiz</h1>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[var(--app-muted)]">
               Test your scripture knowledge as fast as you can before time runs out!
             </p>
           </div>
 
-          <div className="rounded-[20px] border-2 border-slate-200 bg-white p-4 text-left">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="rounded-[20px] border-2 border-[var(--app-border)] bg-[var(--app-surface)] p-4 text-left">
+            <div className="flex items-center justify-between border-b border-[var(--app-border)] pb-3">
               <span className="text-sm font-black">Testament</span>
               <div className="flex gap-1.5">
                 {[
@@ -348,8 +348,8 @@ export default function BibleQuizGame({ onExit }) {
                     onClick={() => setCategory(value)}
                     className={`rounded-xl border-2 px-3 py-1.5 text-xs font-black ${
                       category === value
-                        ? "border-sky-500 bg-sky-50 text-sky-600"
-                        : "border-slate-200 bg-white text-slate-400"
+                        ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
+                        : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-muted)] hover:text-[var(--app-text)]"
                     }`}
                   >
                     {label}
@@ -369,32 +369,32 @@ export default function BibleQuizGame({ onExit }) {
             >
               Start Challenge
             </button>
-            <p className="mt-4 text-sm font-bold text-slate-400">
-              Best Score: <span className="text-slate-700">{bestScore}</span>
+            <p className="mt-4 text-sm font-bold text-[var(--app-muted)]">
+              Best Score: <span className="text-[var(--app-text)]">{bestScore}</span>
             </p>
           </div>
         </section>
       )}
 
       {screen === "game" && currentQuestion && (
-        <section className="flex min-h-[100dvh] flex-col bg-[#f6f7f9]">
-          <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
+        <section className="flex min-h-[100dvh] flex-col bg-[var(--app-bg)]">
+          <div className="flex items-center gap-3 border-b border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3">
             <button
               type="button"
               onClick={() => {
                 pausedRef.current = true;
                 setPaused(true);
               }}
-              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-sky-300 hover:text-sky-600"
+              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 dark:hover:border-indigo-500/50 dark:hover:text-indigo-300"
               aria-label="Pause Bible quiz"
             >
               <Pause size={18} fill="currentColor" />
             </button>
             <div className="flex-1">
-              <div className="h-3.5 overflow-hidden rounded-full bg-slate-200">
+              <div className="h-3.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
                 <div className={`h-full rounded-full transition-all duration-100 ${timerColor}`} style={{ width: `${timerPercent}%` }} />
               </div>
-              <div className="mt-1 flex justify-between text-xs font-black text-slate-400">
+              <div className="mt-1 flex justify-between text-xs font-black text-[var(--app-muted)]">
                 <span>{Math.ceil(timeLeft)}s</span>
                 <span className={multiplier > 1 ? "text-rose-500" : ""}>{multiplier}x</span>
               </div>
@@ -408,12 +408,12 @@ export default function BibleQuizGame({ onExit }) {
                 <Heart
                   key={index}
                   size={21}
-                  className={index < lives ? "fill-rose-500 text-rose-500" : "text-slate-300"}
+                  className={index < lives ? "fill-rose-500 text-rose-500" : "text-slate-300 dark:text-slate-600"}
                 />
               ))}
             </div>
             {streak >= 3 && (
-              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-700">
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                 🔥 {streak} Streak!
               </span>
             )}
@@ -425,12 +425,12 @@ export default function BibleQuizGame({ onExit }) {
               initial={{ y: 18, scale: 0.96, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1 }}
               transition={{ type: "spring", stiffness: 300, damping: 24 }}
-              className="relative w-full rounded-[28px] border-2 border-slate-200 bg-white px-5 pb-7 pt-12 text-center shadow-[0_8px_24px_rgba(0,0,0,.06)] lg:px-8"
+              className="relative w-full rounded-[28px] border-2 border-[var(--app-border)] bg-[var(--app-surface)] px-5 pb-7 pt-12 text-center shadow-[0_8px_24px_rgba(0,0,0,.06)] lg:px-8"
             >
               <button
                 type="button"
                 onClick={speakQuestion}
-                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-slate-200 text-sky-500"
+                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[var(--app-border)] text-indigo-600 dark:text-indigo-300"
                 aria-label="Read question aloud"
               >
                 <Volume2 size={18} />
@@ -447,9 +447,9 @@ export default function BibleQuizGame({ onExit }) {
                 </motion.p>
               )}
               </AnimatePresence>
-              <p className="text-xl font-black leading-snug text-slate-800 lg:text-2xl">{currentQuestion.q}</p>
+              <p className="text-xl font-black leading-snug text-[var(--app-text)] lg:text-2xl">{currentQuestion.q}</p>
               {showRef && (
-                <span className="mt-4 inline-flex rounded-xl bg-sky-50 px-3 py-1 text-xs font-black text-sky-600">
+                <span className="mt-4 inline-flex rounded-xl bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                   {currentQuestion.ref}
                 </span>
               )}
@@ -473,12 +473,12 @@ export default function BibleQuizGame({ onExit }) {
                         ? { x: [0, -8, 8, -5, 5, 0] }
                         : {}
                   }
-                  className={`min-h-16 rounded-[18px] border-2 px-3 py-3 text-sm font-black shadow-[0_4px_0_#e5e8ec] sm:min-h-20 lg:text-base ${
+                  className={`min-h-16 rounded-[18px] border-2 px-3 py-3 text-sm font-black shadow-[0_4px_0_#e5e8ec] dark:shadow-[0_4px_0_rgba(0,0,0,0.35)] sm:min-h-20 lg:text-base ${
                     state === "correct"
                       ? "border-emerald-600 bg-emerald-500 text-white shadow-[0_4px_0_#46a302]"
                       : state === "wrong"
                         ? "border-rose-700 bg-rose-500 text-white shadow-[0_4px_0_#c83e38]"
-                        : "border-slate-200 bg-white text-slate-800"
+                        : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)]"
                   }`}
                 >
                   {choice}
@@ -548,12 +548,12 @@ export default function BibleQuizGame({ onExit }) {
         <section className="flex min-h-[100dvh] flex-col justify-between px-5 py-8 text-center lg:px-10">
           <div>
             <Trophy size={72} className="mx-auto text-amber-500" strokeWidth={1.8} />
-            <h2 className="mt-3 text-2xl font-black text-slate-800">
+            <h2 className="mt-3 text-2xl font-black text-[var(--app-text)]">
               {score > 0 && score >= bestScore ? "New Record!" : resultReason}
             </h2>
-            <p className="mt-2 text-sm text-slate-500">Well done, good and faithful player!</p>
+            <p className="mt-2 text-sm text-[var(--app-muted)]">Well done, good and faithful player!</p>
             <p className="mt-5 text-6xl font-black leading-none text-rose-500">{score}</p>
-            <p className="mt-2 text-xs font-black uppercase text-slate-400">Points</p>
+            <p className="mt-2 text-xs font-black uppercase text-[var(--app-muted)]">Points</p>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
@@ -574,7 +574,7 @@ export default function BibleQuizGame({ onExit }) {
             <button
               type="button"
               onClick={typeof onExit === "function" ? onExit : () => setScreen("start")}
-              className="mt-3 h-12 w-full rounded-[18px] border-2 border-slate-200 bg-[#f6f7f9] text-sm font-black"
+              className="mt-3 h-12 w-full rounded-[18px] border-2 border-[var(--app-border)] bg-[var(--app-surface)] text-sm font-black text-[var(--app-text)]"
             >
               Back to Menu
             </button>
@@ -587,14 +587,14 @@ export default function BibleQuizGame({ onExit }) {
 
 function ToggleRow({ label, checked, onChange }) {
   return (
-    <div className="flex items-center justify-between border-b border-slate-100 py-3 last:border-b-0">
+    <div className="flex items-center justify-between border-b border-[var(--app-border)] py-3 last:border-b-0">
       <span className="text-sm font-black">{label}</span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-7 w-12 rounded-full transition ${checked ? "bg-emerald-500" : "bg-slate-300"}`}
+        className={`relative h-7 w-12 rounded-full transition ${checked ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"}`}
       >
         <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition ${checked ? "left-5" : "left-0.5"}`} />
       </button>
@@ -604,9 +604,9 @@ function ToggleRow({ label, checked, onChange }) {
 
 function ResultStat({ value, label }) {
   return (
-    <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 px-2 py-4">
-      <p className="text-xl font-black text-slate-800">{value}</p>
-      <p className="mt-1 text-[10px] font-black uppercase text-slate-400">{label}</p>
+    <div className="rounded-2xl border-2 border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-4">
+      <p className="text-xl font-black text-[var(--app-text)]">{value}</p>
+      <p className="mt-1 text-[10px] font-black uppercase text-[var(--app-muted)]">{label}</p>
     </div>
   );
 }

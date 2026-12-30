@@ -146,7 +146,7 @@ export default function SecretarySectionPage({
   const inputClass = "ui-input mt-1.5 w-full px-4 py-3 text-sm";
 
   return (
-    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
+    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 lg:pb-10 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header title={title} backPath="/secretary" />
 

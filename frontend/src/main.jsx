@@ -18,6 +18,7 @@ import CellAdminOversight from "./pages/cell/CellAdmin.jsx"
 import ChurchLeadership from "./pages/church-admin/Leadership.jsx"
 import LearnHub from "./pages/LearnHub.jsx"
 import MoreHub, { GroupChatsPage, NotebookPage } from "./pages/MoreHub.jsx"
+import EmbeddedTool from "./pages/EmbeddedTool.jsx"
 import { RoleProfile, RoleSettings } from "./pages/RoleAccountPages.jsx"
 import { AuthProvider } from "./context/AuthProvider.jsx"
 import ProtectedRoute from "./components/ProtectedRoute.jsx"
@@ -45,6 +46,24 @@ createRoot(document.getElementById('root')).render(
             <Route path="/more" element={<MoreHub />} />
             <Route path="/notebook" element={<NotebookPage />} />
             <Route path="/group-chats" element={<GroupChatsPage />} />
+            <Route
+              path="/tools/hymnbook"
+              element={
+                <EmbeddedTool
+                  title="Hymnbook"
+                  url="https://hymne-app.vercel.app"
+                />
+              }
+            />
+            <Route
+              path="/tools/bible-gateway"
+              element={
+                <EmbeddedTool
+                  title="Bible Gateway"
+                  url="https://www.biblegateway.com/"
+                />
+              }
+            />
           </Route>
           <Route element={<ProtectedRoute roles={["member"]} />}>
             <Route path="/member" element={<Navigate to="/member/home" replace />} />

@@ -369,7 +369,7 @@ export default function Settings({
     : { duration: 0.25, ease: "easeOut" };
 
   return (
-    <div className="app-shell min-h-screen pb-28 transition-colors duration-300 bg-[#f8f9fb] dark:bg-slate-950">
+    <div className="app-shell min-h-screen pb-28 lg:pb-10 transition-colors duration-300 bg-[#f8f9fb] dark:bg-slate-950">
       <div className="mx-auto min-h-screen max-w-7xl">
         <Header
           title="Settings"

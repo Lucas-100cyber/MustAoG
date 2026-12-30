@@ -5,6 +5,7 @@ import { ArrowLeft, Inbox, Settings, UserRound } from "lucide-react";
 import useAuth from "../context/useAuth.js";
 import logo from "../assets/logo.jpeg";
 import LogoutButton from "./LogoutButton.jsx";
+import Sidebar from "./Sidebar.jsx";
 import { getRolePaths } from "../lib/rolePaths.js";
 import { getProfilePhotoSource } from "../lib/profilePhoto.js";
 
@@ -39,9 +40,11 @@ export default function Header({ className = "", title = "", backPath = "" }) {
   }, [profileMenuOpen]);
 
   return (
-    <header
-      className={`app-navbar sticky top-3 z-40 mx-3 mt-3 flex items-center justify-between rounded-full border px-3 py-2 transition-colors sm:mx-6 sm:px-5 lg:mx-8 ${className}`}
-    >
+    <>
+      <Sidebar title={title} backPath={backPath} />
+      <header
+        className={`app-navbar sticky top-3 z-40 mx-3 mt-3 flex items-center justify-between rounded-full border px-3 py-2 transition-colors sm:mx-6 sm:px-5 lg:hidden ${className}`}
+      >
       {title ? (
         <div className="flex min-w-0 items-center gap-2">
           <button
@@ -131,6 +134,7 @@ export default function Header({ className = "", title = "", backPath = "" }) {
           </div>
         )}
       </div>
-    </header>
+      </header>
+    </>
   );
 }

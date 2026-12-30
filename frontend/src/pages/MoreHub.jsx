@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   BookMarked,
@@ -15,13 +15,13 @@ import {
   Network,
   NotebookPen,
   Phone,
-  Plus,
   Send,
   Users,
 } from "lucide-react";
 import Header from "../components/Header.jsx";
 import Modal from "../components/Modal.jsx";
 import Navibar from "../components/Navibar.jsx";
+import NotesApp from "../components/NotesApp.jsx";
 import PageHeading from "../components/PageHeading.jsx";
 import SectionHeading from "../components/SectionHeading.jsx";
 import useAuth from "../context/useAuth.js";
@@ -39,133 +39,6 @@ import { mustagEmail, mustagPhone, mustagWhatsApp } from "../lib/mustagLinks.js"
 const cardClass = "ui-card rounded-[26px] border p-5 sm:p-6";
 const buttonClass =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50";
-function localKey(userId) {
-  return `mustag:notebook:${userId || "guest"}`;
-}
-
-function readNotes(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return { value: [], error: "" };
-    const value = JSON.parse(raw);
-    if (!Array.isArray(value)) throw new Error("Saved notebook data has an invalid format.");
-    return { value, error: "" };
-  } catch (error) {
-    return {
-      value: [],
-      error: error.message || "Notebook entries could not be loaded.",
-    };
-  }
-}
-
-function Notebook() {
-  const { user } = useAuth();
-  const [notes, setNotes] = useState(() => readNotes(localKey(user?.id)));
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [storageError, setStorageError] = useState("");
-
-  useEffect(() => {
-    if (notes.error || storageError) return;
-    try {
-      localStorage.setItem(localKey(user?.id), JSON.stringify(notes.value));
-    } catch (error) {
-      setStorageError(error.message || "Notebook entries could not be saved.");
-    }
-  }, [notes.error, notes.value, storageError, user?.id]);
-
-  const addNote = (event) => {
-    event.preventDefault();
-    if (!title.trim() || !body.trim()) return;
-    setNotes((current) => ({
-      ...current,
-      value: [
-        {
-          id: `${Date.now()}`,
-          title: title.trim(),
-          body: body.trim(),
-          createdAt: new Date().toISOString(),
-        },
-        ...current.value,
-      ],
-    }));
-    setTitle("");
-    setBody("");
-  };
-
-  return (
-    <section id="notebook" className={cardClass}>
-      <SectionHeading
-        title="Notebook"
-        subtitle="Save study notes and ideas on this device."
-      />
-      {(notes.error || storageError) && (
-        <p role="alert" className="mt-3 text-sm font-semibold text-rose-700 dark:text-rose-300">
-          {notes.error || storageError}
-        </p>
-      )}
-      <form onSubmit={addNote} className="mt-4 space-y-3">
-        <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-          Note title
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            maxLength={120}
-            required
-            className="ui-input mt-1.5 min-h-11 w-full px-3 text-sm font-normal"
-          />
-        </label>
-        <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-          Note
-          <textarea
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            maxLength={5000}
-            rows={4}
-            required
-            className="ui-input mt-1.5 w-full resize-y px-3 py-2 text-sm font-normal"
-          />
-        </label>
-        <button type="submit" disabled={!title.trim() || !body.trim()} className={buttonClass}>
-          <Plus size={16} /> Save note
-        </button>
-      </form>
-      <div className="mt-5 space-y-3">
-        {notes.value.map((note) => (
-          <article key={note.id} className="rounded-2xl bg-slate-50 p-4 dark:bg-white/[0.04]">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white">{note.title}</h3>
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  {note.body}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setNotes((current) => ({
-                  ...current,
-                  value: current.value.filter((item) => item.id !== note.id),
-                }))}
-                className="text-xs font-bold text-rose-600 hover:underline dark:text-rose-300"
-              >
-                Remove
-              </button>
-            </div>
-          </article>
-        ))}
-        {notes.value.length === 0 && !notes.error && (
-          <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500 dark:bg-white/[0.04] dark:text-slate-400">
-            Your notebook is empty.
-          </p>
-        )}
-      </div>
-      <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-        Notebook entries stay in this browser on this device.
-      </p>
-    </section>
-  );
-}
-
 function GroupChat() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -426,22 +299,19 @@ function MoreSection({ id, title, children }) {
 }
 
 export function NotebookPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   return (
-    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
-      <div className="mx-auto min-h-screen max-w-5xl">
-        <Header title="Notebook" backPath="/more" />
-        <main className="px-4 pb-10 pt-6 sm:px-6 lg:px-10">
-          <Notebook />
-        </main>
-      </div>
-      <Navibar />
-    </div>
+    <NotesApp
+      storageKey={`mustag:notebook:${user?.id || "guest"}`}
+      onExit={() => navigate("/more")}
+    />
   );
 }
 
 export function GroupChatsPage() {
   return (
-    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
+    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 lg:pb-10 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-5xl">
         <Header title="Group chats" backPath="/more" />
         <main className="px-4 pb-10 pt-6 sm:px-6 lg:px-10">
@@ -570,7 +440,7 @@ export default function MoreHub() {
   };
 
   return (
-    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
+    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 lg:pb-10 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-5xl">
         <Header />
         <main className="space-y-8 px-4 pb-10 pt-6 sm:px-6 lg:px-10">
@@ -585,8 +455,7 @@ export default function MoreHub() {
               label="Hymnbook"
               description="Browse hymns and worship resources."
               icon={BookOpen}
-              href="https://hymne-app.vercel.app"
-              external
+              to="/tools/hymnbook"
             />
             <MoreRow
               label="Notebook"
@@ -598,8 +467,7 @@ export default function MoreHub() {
               label="Bible Gateway"
               description="Read and search Scripture."
               icon={BookMarked}
-              href="https://www.biblegateway.com/"
-              external
+              to="/tools/bible-gateway"
             />
           </MoreSection>
 

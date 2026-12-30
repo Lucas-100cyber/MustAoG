@@ -48,7 +48,7 @@ export default function Navibar() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2 lg:hidden"
     >
       <div className="nav-dock pointer-events-auto mx-auto flex max-w-md items-center justify-around gap-1 rounded-[26px] border p-1.5">
         {navItems.map(({ label, icon: Icon, href, group }) => {
