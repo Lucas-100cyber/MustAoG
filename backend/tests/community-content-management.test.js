@@ -48,10 +48,17 @@ test("community managers can manage shared content while members cannot", async 
   let birthdayPostId;
 
   try {
+    const today = dateKey(getDateParts());
     const [service] = await pool.execute(
       `INSERT INTO role_records (section, created_by_role, payload)
        VALUES ('services', 'secretary', ?)`,
-      [JSON.stringify({ title: "Original service" })],
+      [
+        JSON.stringify({
+          title: "Original service",
+          date: today,
+          semester: "Community test semester",
+        }),
+      ],
     );
     serviceId = String(service.insertId);
     const [birthdayRecord] = await pool.execute(
@@ -61,7 +68,6 @@ test("community managers can manage shared content while members cannot", async 
     );
     birthdayRecordId = String(birthdayRecord.insertId);
 
-    const today = dateKey(getDateParts());
     const [birthdayPost] = await pool.execute(
       `INSERT INTO birthday_posts
          (user_id, birthday_date, member_name, photo, caption)
@@ -83,7 +89,13 @@ test("community managers can manage shared content while members cannot", async 
 
     const updatedService = await managerSession
       .patch(`/api/v1/records/services/${serviceId}`)
-      .send({ payload: { title: "Updated service" } });
+      .send({
+        payload: {
+          title: "Updated service",
+          date: today,
+          semester: "Community test semester",
+        },
+      });
     assert.equal(updatedService.status, 200);
     assert.equal(updatedService.body.data.title, "Updated service");
 

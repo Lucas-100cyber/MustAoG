@@ -1,185 +1,136 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Moon, Search, Sun } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Inbox, Settings, UserRound } from "lucide-react";
 
-import useTheme from "../hooks/useTheme";
-import useUnreadNotifications from "../hooks/useUnreadNotifications";
+import useAuth from "../context/useAuth.js";
 import logo from "../assets/logo.jpeg";
+import LogoutButton from "./LogoutButton.jsx";
+import { getRolePaths } from "../lib/rolePaths.js";
+import { getProfilePhotoSource } from "../lib/profilePhoto.js";
 
-import MenuButton from "./MenuButton.jsx";
-import MenuPanel from "./MenuPanel.jsx";
-
-export default function Header({
-  portalLabel = "MEMBER PORTAL",
-  onMenu,
-  menuOpen: controlledMenuOpen = false,
-  leading,
-  actions,
-  className = "",
-  showSearch = false,
-  searchOpen = false,
-  search = "",
-  onSearchToggle,
-  onSearchChange,
-  onNotifications,
-  showNotifications = true,
-}) {
+export default function Header({ className = "", title = "", backPath = "" }) {
   const navigate = useNavigate();
-  const [localMenuOpen, setLocalMenuOpen] = useState(false);
-  const menuOpen = onMenu ? controlledMenuOpen : localMenuOpen;
-  const { unreadCount, markRead } = useUnreadNotifications();
-  const { theme, toggleTheme } = useTheme();
+  const { user } = useAuth();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const paths = getRolePaths(user?.role);
+  const profilePhoto = getProfilePhotoSource(user?.profilePhoto);
+  const initials = String(user?.fullName || "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
-  const handleMenuToggle = useCallback(() => {
-    if (onMenu) {
-      onMenu(!menuOpen);
-      return;
-    }
-    setLocalMenuOpen((open) => !open);
-  }, [menuOpen, onMenu]);
-
-  const handleMenuClose = useCallback(() => {
-    if (onMenu) {
-      onMenu(false);
-      return;
-    }
-    setLocalMenuOpen(false);
-  }, [onMenu]);
-
-  const handleNavigate = useCallback(
-    (item) => {
-      setLocalMenuOpen(false);
-
-      if (typeof item === "object" && item.href) {
-        navigate(item.href);
-      }
-    },
-    [navigate]
-  );
-
-  const handleProfile = useCallback(() => {
-    setLocalMenuOpen(false);
-    navigate("/member/profile");
-  }, [navigate]);
-
-  const handleNotifications = () => {
-    markRead();
-
-    if (onNotifications) {
-      onNotifications();
-    } else {
-      navigate("/member/notifications");
-    }
-  };
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (!menuRef.current?.contains(event.target)) setProfileMenuOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [profileMenuOpen]);
 
   return (
-    <>
-      <header
-        className={`app-navbar sticky top-3 ${menuOpen ? "z-[80]" : "z-40"} mx-3 mt-3 rounded-full border px-3 py-2 text-white shadow-xl shadow-indigo-950/15 backdrop-blur-2xl transition-colors sm:mx-6 sm:px-5 lg:mx-8 ${className}`}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {leading || (
-              <MenuButton
-                onClick={handleMenuToggle}
-                open={menuOpen}
-                className="rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
-              />
-            )}
-            <Link to="/" className="flex items-center gap-2.5 rounded-xl" aria-label="MUST Assemblies of God home">
-              <img src={logo} alt="" className="h-10 w-10 rounded-full border border-white/15 object-cover shadow-sm" />
-              <span>
-                <span className="block text-sm font-extrabold tracking-tight">
-                  MUST <span className="font-black text-indigo-300">AoG</span>
-                </span>
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/55">
-                  {portalLabel}
-                </span>
-              </span>
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-1">
-            {showSearch && (
-              <button
-                type="button"
-                onClick={onSearchToggle}
-                aria-label="Search"
-                className="rounded-full p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white"
-              >
-                <Search size={20} />
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="rounded-full p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white"
-            >
-              {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
-            </button>
-
-            {showNotifications && (
-              <button
-                type="button"
-                onClick={handleNotifications}
-                aria-label={`${unreadCount} unread notifications`}
-                className="relative rounded-full p-2.5 text-white/75 transition hover:bg-white/10 hover:text-white"
-              >
-                <Bell size={20} />
-                {unreadCount > 0 && (
-                  <span                   className="absolute -right-0.5 -top-0.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white ring-2 ring-[#0c0d12]">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </button>
-            )}
-
-            {actions}
-          </div>
+    <header
+      className={`app-navbar sticky top-3 z-40 mx-3 mt-3 flex items-center justify-between rounded-full border px-3 py-2 transition-colors sm:mx-6 sm:px-5 lg:mx-8 ${className}`}
+    >
+      {title ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => (backPath ? navigate(backPath) : navigate(-1))}
+            aria-label="Go back"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
+          >
+            <ArrowLeft size={19} strokeWidth={1.9} />
+          </button>
+          <span className="truncate text-base font-extrabold tracking-tight">
+            {title}
+          </span>
         </div>
-
-        <AnimatePresence>
-          {searchOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="overflow-hidden"
-            >
-              <div className="relative mt-3">
-                <Search
-                  size={18}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  value={search}
-                  onChange={(event) => onSearchChange?.(event.target.value)}
-                  placeholder="Search services..."
-                  className="w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] py-3 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
-
-      {!onMenu && (
-        <MenuPanel
-          open={menuOpen}
-          onClose={handleMenuClose}
-          activeItem="Dashboard"
-          onProfile={handleProfile}
-          items={[
-            { label: "Dashboard", href: "/superadmin" },
-            { label: "Settings", href: "/member/settings" },
-          ]}
-          onNavigate={handleNavigate}
-        />
+      ) : (
+        <Link
+          to="/"
+          className="group flex items-center gap-2.5 rounded-xl"
+          aria-label="MustAG home"
+        >
+          <img
+            src={logo}
+            alt=""
+            className="h-10 w-10 rounded-full border border-slate-200 object-cover shadow-sm transition-transform duration-300 group-hover:scale-105 dark:border-white/15"
+          />
+          <span className="text-sm font-extrabold tracking-tight">MustAG</span>
+        </Link>
       )}
-    </>
+
+      <div ref={menuRef} className="relative">
+        <button
+          type="button"
+          aria-label="Open profile menu"
+          aria-expanded={profileMenuOpen}
+          onClick={() => setProfileMenuOpen((open) => !open)}
+          className="flex items-center justify-center rounded-full p-0.5 transition hover:bg-indigo-50 dark:hover:bg-white/10"
+        >
+          {profilePhoto ? (
+            <img
+              src={profilePhoto}
+              alt=""
+              className="h-10 w-10 rounded-full border border-slate-200 object-cover dark:border-white/15"
+            />
+          ) : (
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-sm font-extrabold text-white shadow-sm ring-2 ring-white/70 dark:ring-white/10">
+              {initials || <UserRound size={19} />}
+            </span>
+          )}
+        </button>
+
+        {profileMenuOpen && (
+          <div
+            role="menu"
+            aria-label="Profile options"
+            className="menu-surface absolute right-0 top-12 z-[90] w-64 overflow-hidden rounded-2xl border p-2"
+          >
+            <div className="border-b border-slate-100 px-3 py-2.5 dark:border-white/10">
+              <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                {user?.fullName || "Your account"}
+              </p>
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                {user?.email || ""}
+              </p>
+            </div>
+            {[
+              ["Profile", paths.profile, UserRound],
+              ["Settings", paths.settings, Settings],
+              ["Inbox", paths.inbox, Inbox],
+            ].map(([label, href, Icon]) => (
+              <button
+                key={label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  navigate(href);
+                }}
+                className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-800 dark:text-slate-200 dark:hover:bg-white/[0.07] dark:hover:text-white"
+              >
+                <Icon size={17} strokeWidth={1.9} />
+                {label}
+              </button>
+            ))}
+            <div className="mt-1 border-t border-slate-100 pt-1 dark:border-white/10">
+              <LogoutButton className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:text-rose-300 dark:hover:bg-rose-500/10" />
+            </div>
+          </div>
+        )}
+      </div>
+    </header>
   );
 }

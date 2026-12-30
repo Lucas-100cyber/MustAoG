@@ -2,6 +2,7 @@ import app from "./app.js";
 import pool from "./db/pool.js";
 import { migrateDatabase } from "./db/migrate.js";
 import { startBirthdayScheduler } from "./services/birthdayScheduler.js";
+import { startRecordArchiveScheduler } from "./services/recordArchiveScheduler.js";
 import { logPushConfiguration } from "./services/pushDelivery.js";
 import dotenv from "dotenv";
 dotenv.config({ path: new URL("../.env", import.meta.url) });
@@ -17,8 +18,9 @@ try {
   await migrateDatabase();
   logPushConfiguration();
   startBirthdayScheduler();
+  startRecordArchiveScheduler();
   app.listen(port, () => {
-    console.log(`MUST AoG API listening on port ${port}.`);
+    console.log(`MustAG API listening on port ${port}.`);
   });
 } catch (error) {
   console.error("API startup failed. Check the MySQL configuration and database.", error);

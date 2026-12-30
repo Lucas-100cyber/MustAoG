@@ -1,73 +1,93 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Bell,
-  Building2,
+  BookOpen,
+  Archive,
   CalendarDays,
-  ChevronRight,
   Clock3,
   FileText,
-  LayoutDashboard,
+  Home,
   MapPin,
   Megaphone,
-  Moon,
   Plus,
   Settings,
-  Sun,
   Trash2,
-  UserRound,
   Users,
+  Sparkles,
 } from "lucide-react";
 
 import Header from "./Header.jsx";
-import MenuPanel from "./MenuPanel.jsx";
 import Modal from "./Modal.jsx";
 import Button from "./Button.jsx";
-import LogoutButton from "./LogoutButton.jsx";
+import Navibar from "./Navibar.jsx";
+import PageHeading from "./PageHeading.jsx";
+import SectionHeading from "./SectionHeading.jsx";
+import Shortcut from "./Shortcut.jsx";
+import ServiceArchive from "./ServiceArchive.jsx";
+import HomeBelowSections from "./HomeBelowSections.jsx";
 import useAuth from "../context/useAuth.js";
-import useTheme from "../hooks/useTheme.js";
+import useUnreadNotifications from "../hooks/useUnreadNotifications.js";
+import useDailyDevotionUnread from "../hooks/useDailyDevotionUnread.js";
+import { getProfileProgress } from "../lib/profileStatus.js";
+import timeBasedGreeting from "../utils/greeting.js";
 import {
   createRecord,
   deleteRecord,
-  getCommunityOverview,
   getRecords,
 } from "../lib/authApi.js";
 
 export default function RoleWorkspace({
-  eyebrow = "Overview",
+  eyebrow = "Workspace",
   title,
   description,
   portalLabel,
   basePath,
-  metricLabels = ["Members", "Services", "Announcements"],
   privateSection = "profile",
   privateTabLabel = "Notes",
   privateEmptyText = "No internal notes posted yet.",
+  leadershipPath,
 }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
+  const { unreadCount, markRead } = useUnreadNotifications();
+  const {
+    unreadCount: devotionUnreadCount,
+    markRead: markDevotionRead,
+  } = useDailyDevotionUnread();
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [search, setSearch] = useState("");
+  const routeTab = (() => {
+    const requestedTab = searchParams.get("tab")?.toLowerCase();
+    return ["services", "announcements"].includes(requestedTab)
+      ? requestedTab
+      : "home";
+  })();
+  const navigationKey = `${location.key}:${location.pathname}:${location.search}`;
+  const [tabSelection, setTabSelection] = useState(() => ({
+    navigationKey,
+    tab: routeTab,
+  }));
+  const activeTab =
+    tabSelection.navigationKey === navigationKey ? tabSelection.tab : routeTab;
+  const setActiveTab = (tab) => setTabSelection({ navigationKey, tab });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [community, setCommunity] = useState({
-    memberCount: 0,
-    serviceCount: 0,
-    departments: [],
-    cells: [],
-  });
   const [services, setServices] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [notes, setNotes] = useState([]);
 
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [serviceArchiveView, setServiceArchiveView] = useState(false);
   const [serviceForm, setServiceForm] = useState({
     title: "",
     date: "",
     time: "",
     location: "",
+    semester: "",
     description: "",
   });
   const [serviceError, setServiceError] = useState("");
@@ -81,24 +101,12 @@ export default function RoleWorkspace({
     let active = true;
     setLoading(true);
     Promise.all([
-      getCommunityOverview().catch(() => ({
-        memberCount: 0,
-        serviceCount: 0,
-        departments: [],
-        cells: [],
-      })),
       getRecords("services").catch(() => []),
       getRecords("announcements").catch(() => []),
       getRecords(privateSection).catch(() => []),
     ])
-      .then(([overview, serviceRows, announcementRows, noteRows]) => {
+      .then(([serviceRows, announcementRows, noteRows]) => {
         if (!active) return;
-        setCommunity({
-          memberCount: Number(overview?.memberCount || 0),
-          serviceCount: Number(overview?.serviceCount || 0),
-          departments: Array.isArray(overview?.departments) ? overview.departments : [],
-          cells: Array.isArray(overview?.cells) ? overview.cells : [],
-        });
         setServices(Array.isArray(serviceRows) ? serviceRows : []);
         setAnnouncements(Array.isArray(announcementRows) ? announcementRows : []);
         setNotes(Array.isArray(noteRows) ? noteRows : []);
@@ -111,28 +119,68 @@ export default function RoleWorkspace({
     };
   }, [privateSection]);
 
+  useEffect(() => {
+    if (activeTab === "announcements") markRead();
+  }, [activeTab, markRead]);
+
   const tabs = useMemo(
     () => [
-      { id: "overview", label: "Overview", icon: LayoutDashboard },
+      { id: "home", label: "Home", icon: Home },
       { id: "services", label: "Services", icon: CalendarDays },
       { id: "announcements", label: "Announcements", icon: Megaphone },
       { id: "notes", label: privateTabLabel, icon: FileText },
-      { id: "settings", label: "Settings", icon: Settings },
     ],
     [privateTabLabel]
   );
 
-  const metrics = [
-    [metricLabels[0], community.memberCount, Users],
-    [metricLabels[1], services.length, CalendarDays],
-    [metricLabels[2], announcements.length, Bell],
+  const profileProgress = getProfileProgress(user);
+  const profilePendingCount = user
+    ? profileProgress.totalSteps - profileProgress.completedSteps
+    : 0;
+  const homeActions = [
+    { label: "Services", icon: CalendarDays, tab: "services", badge: loading ? 0 : services.length, color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300" },
+    { label: "Updates", icon: Megaphone, tab: "announcements", badge: unreadCount, badgeLabel: "unread", color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200" },
+    { label: "Devotions", icon: BookOpen, href: "/learn", badge: devotionUnreadCount, color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300" },
+    { label: "Settings", icon: Settings, href: `${basePath}/settings`, badge: profilePendingCount, badgeLabel: "to complete", color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200" },
   ];
+  const firstName = user?.fullName?.split(" ")[0] || "Administrator";
+  const roleLabel = user?.role?.replace(/-/g, " ") || "Administrator";
+  const isChurchWideRole = ["secretary", "church-admin", "superadmin"].includes(user?.role);
+  const normalizedSearch = search.trim().toLowerCase();
+  const visibleServices = services
+    .filter((service) =>
+      !normalizedSearch ||
+      [service.title, service.description, service.location, service.venue]
+        .filter(Boolean)
+        .some((value) => value.toLowerCase().includes(normalizedSearch)),
+    )
+    .sort((left, right) =>
+      `${left.date || "9999"} ${left.time || ""}`.localeCompare(
+        `${right.date || "9999"} ${right.time || ""}`,
+      ),
+    );
+  const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label || title;
+  const handleHomeAction = (action) => {
+    if (action.label === "Devotions") markDevotionRead();
+    if (action.href) {
+      navigate(action.href);
+    } else if (action.tab === "leadership" && leadershipPath) {
+      navigate(leadershipPath);
+    } else if (action.tab === "new-service") {
+      setActiveTab("services");
+      setServiceModalOpen(true);
+    } else if (action.tab === "settings") {
+      navigate(`${basePath}/settings`);
+    } else {
+      setActiveTab(action.tab);
+    }
+  };
 
   const handleCreateService = async (event) => {
     event.preventDefault();
     setServiceError("");
-    if (!serviceForm.title.trim() || !serviceForm.date) {
-      setServiceError("Add both a title and date.");
+    if (!serviceForm.title.trim() || !serviceForm.date || !serviceForm.semester.trim()) {
+      setServiceError("Add a title, date, and semester.");
       return;
     }
     setSavingService(true);
@@ -142,12 +190,20 @@ export default function RoleWorkspace({
         date: serviceForm.date,
         time: serviceForm.time,
         location: serviceForm.location.trim(),
+        semester: serviceForm.semester.trim(),
         description: serviceForm.description.trim(),
         convenerId: user?.id || "",
         convenerName: user?.fullName || "",
       });
       setServices((current) => [saved, ...current]);
-      setServiceForm({ title: "", date: "", time: "", location: "", description: "" });
+      setServiceForm({
+        title: "",
+        date: "",
+        time: "",
+        location: "",
+        semester: "",
+        description: "",
+      });
       setServiceModalOpen(false);
     } catch (submitError) {
       setServiceError(submitError.message);
@@ -198,98 +254,50 @@ export default function RoleWorkspace({
     }
   };
 
-  const cardClass =
-    "rounded-[24px] border border-[#e5e7eb]/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]";
+  const cardClass = "ui-card rounded-[24px] border";
 
-  const inputClass =
-    "mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm font-normal text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white";
+  const inputClass = "ui-input mt-1.5 w-full px-4 py-3 text-sm";
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-14 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
+    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
-        <Header
-          portalLabel={portalLabel}
-          onMenu={setMenuOpen}
-          menuOpen={menuOpen}
-          showNotifications={false}
-          actions={
-            <>
-              <button
-                type="button"
-                onClick={() => setActiveTab("settings")}
-                className="rounded-full p-2.5 text-slate-600 transition hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Open workspace settings"
-              >
-                <Settings size={20} />
-              </button>
-              <LogoutButton
-                className="rounded-full p-2.5 text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:text-rose-300 dark:hover:bg-rose-950/40"
-                label=""
-                ariaLabel="Log out"
-              />
-            </>
-          }
-        />
+        <Header />
 
-        <main className="px-4 pt-6 sm:px-6 lg:px-10">
+        <main className="px-4 pb-8 pt-6 sm:px-6 lg:px-10">
           <motion.div
             initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.25 }}
-            className="space-y-6"
+            className="space-y-8"
           >
-            {/* HERO */}
-            <section className="page-hero">
-              <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center gap-5">
+            {activeTab === "home" ? (
+              <PageHeading
+                eyebrow={eyebrow}
+                title={`${timeBasedGreeting()}, ${firstName}!`}
+                description={description}
+                icon={Sparkles}
+              />
+            ) : (
+              <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6`}>
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-100/90">
-                    {eyebrow}
+                  <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-300">
+                    {portalLabel}
                   </p>
-                  <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                    {title}
+                  <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {activeTabLabel}
                   </h1>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-indigo-50/90">
-                    {description}
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    {activeTab === "services"
+                      ? "Plan and review upcoming gatherings."
+                      : activeTab === "announcements"
+                        ? "Stay up to date with community notices."
+                        : activeTab === "notes"
+                          ? `Keep your ${privateTabLabel.toLowerCase()} organized.`
+                          : "Manage your workspace and preferences."}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("services");
-                    setServiceModalOpen(true);
-                  }}
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-indigo-800 shadow-sm transition hover:bg-indigo-50"
-                >
-                  <Plus size={17} />
-                  Add service
-                </button>
-              </div>
-            </section>
-
-            {/* TABS */}
-            <nav
-              aria-label="Workspace sections"
-              className="flex gap-2 overflow-x-auto pb-1"
-            >
-              {tabs.map(({ id, label, icon: Icon }) => {
-                const active = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setActiveTab(id)}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${
-                      active
-                        ? "bg-indigo-700 text-white shadow-sm dark:bg-indigo-600"
-                        : "border border-[#e5e7eb] bg-white text-slate-600 hover:bg-[#f3f4f6] hover:text-slate-900 dark:border-white/10 dark:bg-[#14161f] dark:text-slate-300 dark:hover:bg-white/10"
-                    }`}
-                  >
-                    <Icon size={16} />
-                    {label}
-                  </button>
-                );
-              })}
-            </nav>
+              </section>
+            )}
 
             {error && (
               <p
@@ -300,119 +308,136 @@ export default function RoleWorkspace({
               </p>
             )}
 
-            {/* OVERVIEW */}
-            {activeTab === "overview" && (
-              <div className="space-y-6">
-                <section className="grid gap-4 sm:grid-cols-3">
-                  {metrics.map(([label, value, Icon]) => (
-                    <div key={label} className={`${cardClass} p-6`}>
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
-                            {label}
-                          </p>
-                          <p className="mt-2 text-4xl font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-white">
-                            {loading ? "—" : value}
-                          </p>
-                        </div>
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                          <Icon size={21} />
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </section>
-
-                <section className="grid gap-5 lg:grid-cols-2">
-                  <div className={`${cardClass} p-6`}>
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-lg font-extrabold tracking-tight">Departments</h2>
-                      <Building2 size={18} className="text-indigo-500" />
-                    </div>
-                    {community.departments.length === 0 ? (
-                      <p className="text-sm text-slate-500 dark:text-slate-400">
-                        No department statistics available yet.
-                      </p>
-                    ) : (
-                      <div className="divide-y divide-[#e5e7eb]/70 dark:divide-white/[0.08]">
-                        {community.departments.map((dept) => (
-                          <div
-                            key={dept.name}
-                            className="flex items-center justify-between py-3 text-sm"
-                          >
-                            <span className="font-semibold text-slate-800 dark:text-slate-100">
-                              {dept.name}
-                            </span>
-                            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold tabular-nums text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                              {dept.memberCount} members
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className={`${cardClass} p-6`}>
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-lg font-extrabold tracking-tight">Community cells</h2>
-                      <Users size={18} className="text-indigo-500" />
-                    </div>
-                    {community.cells.length === 0 ? (
-                      <p className="text-sm text-slate-500 dark:text-slate-400">
-                        No cell statistics available yet.
-                      </p>
-                    ) : (
-                      <div className="divide-y divide-[#e5e7eb]/70 dark:divide-white/[0.08]">
-                        {community.cells.map((cell) => (
-                          <div
-                            key={cell.name}
-                            className="flex items-center justify-between py-3 text-sm"
-                          >
-                            <span className="font-semibold text-slate-800 dark:text-slate-100">
-                              {cell.name}
-                            </span>
-                            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold tabular-nums text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                              {cell.memberCount} members
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+            {activeTab === "home" && (
+              <div className="space-y-8">
+                <section>
+                  <SectionHeading
+                    title="Quick access"
+                    subtitle="Services, updates, devotions, and settings"
+                  />
+                  <div className="grid grid-cols-4 gap-3 sm:flex sm:flex-wrap sm:items-start sm:gap-10 lg:gap-14">
+                    {homeActions.map((action) => (
+                      <Shortcut
+                        key={action.label}
+                        label={action.label}
+                        icon={action.icon}
+                        badge={action.badge}
+                        badgeLabel={action.badgeLabel}
+                        color={action.color}
+                        onClick={() => handleHomeAction(action)}
+                      />
+                    ))}
                   </div>
                 </section>
 
-                <section className={`${cardClass} p-6`}>
-                  <div className="mb-4 flex items-center justify-between gap-4">
-                    <h2 className="text-lg font-extrabold tracking-tight">Recent notices</h2>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("announcements")}
-                      className="inline-flex items-center gap-1 text-sm font-bold text-indigo-700 hover:text-indigo-800 dark:text-indigo-300"
-                    >
-                      View all <ChevronRight size={16} />
-                    </button>
-                  </div>
-                  {announcements.length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      No announcements published yet.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-[#e5e7eb]/70 dark:divide-white/[0.08]">
-                      {announcements.slice(0, 4).map((item) => (
-                        <div key={item.id} className="py-3.5 first:pt-0 last:pb-0">
-                          <p className="font-bold text-slate-900 dark:text-white">
-                            {item.title}
-                          </p>
-                          {item.body && (
-                            <p className="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
-                              {item.body}
-                            </p>
-                          )}
-                        </div>
+                <section>
+                  <SectionHeading
+                    title="Coming up"
+                    subtitle="Published gatherings and upcoming services"
+                  />
+                  {loading ? (
+                    <div className="flex gap-4 overflow-hidden">
+                      {[0, 1, 2].map((item) => (
+                        <div key={item} className="skeleton h-64 w-[min(78vw,280px)] shrink-0 rounded-[26px]" />
                       ))}
+                    </div>
+                  ) : visibleServices.length > 0 ? (
+                    <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
+                      {visibleServices.slice(0, 6).map((service) => (
+                        <article
+                          key={service.id}
+                          className="ui-card w-[min(78vw,280px)] shrink-0 overflow-hidden ui-card rounded-[26px] border"
+                        >
+                          <div className="h-40 overflow-hidden bg-gradient-to-br from-slate-800 to-indigo-950">
+                            {service.poster ? (
+                              <img
+                                src={service.poster}
+                                alt={service.title}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center">
+                                <CalendarDays size={42} className="text-white/80" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="p-4">
+                            <h3 className="line-clamp-1 font-bold text-slate-900 dark:text-white">
+                              {service.title}
+                            </h3>
+                            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                              {service.description || "Details to be announced."}
+                            </p>
+                            <p className="mt-4 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                              <CalendarDays size={14} className="text-indigo-500" />
+                              {service.date || "Date TBD"}
+                              {service.time ? ` · ${service.time}` : ""}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                              {service.semester || "Semester not recorded"}
+                            </p>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className={`${cardClass} p-8 text-center`}>
+                      <CalendarDays size={30} className="mx-auto text-indigo-400" />
+                      <p className="mt-3 font-bold">
+                        {normalizedSearch ? "No services match your search" : "No upcoming services yet"}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        {normalizedSearch
+                          ? "Try another title, location, or description."
+                          : "Schedule a gathering to keep your community informed."}
+                      </p>
                     </div>
                   )}
                 </section>
+
+                <section className={`grid gap-5 ${isChurchWideRole ? "" : "lg:grid-cols-2"}`}>
+                  {!isChurchWideRole && (
+                    <div className={`${cardClass} p-5 sm:p-6`}>
+                      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                        <Users size={20} />
+                      </div>
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Workspace focus</p>
+                      <h2 className="mt-1 text-lg font-extrabold text-slate-900 dark:text-white">
+                        {title}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                        Your {roleLabel} workspace brings services, community updates, and role notes together in one place.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className={`${cardClass} p-5 sm:p-6`}>
+                    <div className="mb-4 flex items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-lg font-extrabold tracking-tight">Recent notices</h2>
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Latest fellowship updates</p>
+                      </div>
+                    </div>
+                    {announcements.length === 0 ? (
+                      <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-white/[0.04] dark:text-slate-400">
+                        No announcements published yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[#e5e7eb]/70 dark:divide-white/[0.08]">
+                        {announcements.slice(0, 3).map((item) => (
+                          <article key={item.id} className="py-3.5 first:pt-0 last:pb-0">
+                            <h3 className="font-bold text-slate-900 dark:text-white">{item.title}</h3>
+                            {item.body && (
+                              <p className="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">{item.body}</p>
+                            )}
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                <HomeBelowSections />
               </div>
             )}
 
@@ -426,23 +451,70 @@ export default function RoleWorkspace({
                       Schedule and manage community events
                     </p>
                   </div>
-                  <Button onClick={() => setServiceModalOpen(true)}>
-                    <Plus size={16} />
-                    New service
-                  </Button>
+                  {["secretary", "church-admin", "superadmin"].includes(user?.role) && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setServiceArchiveView(false)}
+                        aria-pressed={!serviceArchiveView}
+                        className={`rounded-full px-3.5 py-2 text-sm font-bold ${
+                          !serviceArchiveView
+                            ? "bg-indigo-700 text-white"
+                            : "border border-slate-200 text-slate-600 dark:border-white/10 dark:text-slate-300"
+                        }`}
+                      >
+                        Upcoming
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setServiceArchiveView(true)}
+                        aria-pressed={serviceArchiveView}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold ${
+                          serviceArchiveView
+                            ? "bg-indigo-700 text-white"
+                            : "border border-slate-200 text-slate-600 dark:border-white/10 dark:text-slate-300"
+                        }`}
+                      >
+                        <Archive size={15} />
+                        Archive
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {services.length === 0 ? (
+                <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+                  Search services
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search title, location, or details"
+                    className={inputClass}
+                  />
+                </label>
+
+                {serviceArchiveView ? (
+                  <ServiceArchive />
+                ) : (
+                <>
+                <Button onClick={() => setServiceModalOpen(true)}>
+                  <Plus size={16} />
+                  New service
+                </Button>
+                {visibleServices.length === 0 ? (
                   <div className={`${cardClass} p-10 text-center`}>
                     <CalendarDays size={32} className="mx-auto text-indigo-400" />
-                    <p className="mt-3 font-bold">No services scheduled yet</p>
+                    <p className="mt-3 font-bold">
+                      {normalizedSearch ? "No services match your search" : "No services scheduled yet"}
+                    </p>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      Create your first gathering to keep everyone informed.
+                      {normalizedSearch
+                        ? "Try another title, location, or description."
+                        : "Create your first gathering to keep everyone informed."}
                     </p>
                   </div>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
-                    {services.map((service) => (
+                    {visibleServices.map((service) => (
                       <article key={service.id} className={`${cardClass} flex flex-col p-5`}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -481,6 +553,8 @@ export default function RoleWorkspace({
                       </article>
                     ))}
                   </div>
+                )}
+                </>
                 )}
               </section>
             )}
@@ -612,95 +686,11 @@ export default function RoleWorkspace({
               </section>
             )}
 
-            {/* SETTINGS & ACCOUNT */}
-            {activeTab === "settings" && (
-              <section className="grid gap-5 lg:grid-cols-2">
-                <div className={`${cardClass} p-6`}>
-                  <div className="flex items-center gap-4">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                      <UserRound size={26} />
-                    </span>
-                    <div className="min-w-0">
-                      <h2 className="truncate text-lg font-extrabold">
-                        {user?.fullName || "Administrator"}
-                      </h2>
-                      <p className="truncate text-sm text-slate-500 dark:text-slate-400">
-                        {user?.email || portalLabel}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#e5e7eb]/70 pt-5 text-sm dark:border-white/[0.08]">
-                    <div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Role</p>
-                      <p className="mt-0.5 font-bold capitalize">
-                        {user?.role?.replace(/-/g, " ") || "Leader"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Department</p>
-                      <p className="mt-0.5 font-bold">{user?.department || "All"}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className={`${cardClass} space-y-4 p-6`}>
-                  <h2 className="text-lg font-extrabold tracking-tight">Preferences</h2>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={theme === "dark"}
-                    onClick={toggleTheme}
-                    className="flex w-full items-center justify-between rounded-2xl border border-[#e5e7eb]/80 bg-[#f8f9fb] p-4 text-left transition hover:border-indigo-200 dark:border-white/10 dark:bg-slate-900"
-                  >
-                    <span className="flex items-center gap-3">
-                      {theme === "dark" ? (
-                        <Sun size={19} className="text-indigo-300" />
-                      ) : (
-                        <Moon size={19} className="text-indigo-700" />
-                      )}
-                      <span>
-                        <span className="block text-sm font-bold">Theme</span>
-                        <span className="block text-xs text-slate-500 dark:text-slate-400">
-                          Currently using {theme} mode
-                        </span>
-                      </span>
-                    </span>
-                    <span
-                      className={`relative h-7 w-12 rounded-full transition-colors ${
-                        theme === "dark" ? "bg-indigo-600" : "bg-slate-200"
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                          theme === "dark" ? "translate-x-6" : "translate-x-1"
-                        }`}
-                      />
-                    </span>
-                  </button>
-                  <LogoutButton className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-rose-200 px-5 text-sm font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/50 dark:text-rose-300 dark:hover:bg-rose-950/40" />
-                </div>
-              </section>
-            )}
           </motion.div>
         </main>
       </div>
 
-      <MenuPanel
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        title="MUST AoG"
-        subtitle={portalLabel}
-        activeItem={tabs.find((tab) => tab.id === activeTab)?.label}
-        onProfile={() => {
-          setMenuOpen(false);
-          setActiveTab("settings");
-        }}
-        items={tabs.map((tab) => ({ label: tab.label, icon: tab.icon, id: tab.id, href: basePath }))}
-        onNavigate={(item) => {
-          setMenuOpen(false);
-          if (item.id) setActiveTab(item.id);
-        }}
-      />
+      <Navibar />
 
       <Modal
         isOpen={serviceModalOpen}
@@ -746,6 +736,19 @@ export default function RoleWorkspace({
               />
             </label>
           </div>
+          <label className="block text-sm font-bold">
+            Semester
+            <input
+              required
+              maxLength={80}
+              value={serviceForm.semester}
+              onChange={(event) =>
+                setServiceForm((current) => ({ ...current, semester: event.target.value }))
+              }
+              placeholder="e.g. Semester 1 2027"
+              className={inputClass}
+            />
+          </label>
           <label className="block text-sm font-bold">
             Location
             <input

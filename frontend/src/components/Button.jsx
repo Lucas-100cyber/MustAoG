@@ -9,21 +9,21 @@ export default function Button({
 }) {
   const variantStyles = {
     primary:
-      "bg-indigo-700 text-white hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500",
+      "border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[0_10px_28px_-12px_rgba(81,71,229,0.75)] hover:from-indigo-500 hover:to-indigo-600 hover:shadow-[0_14px_34px_-12px_rgba(81,71,229,0.65)] dark:border-indigo-400/20 dark:from-indigo-500 dark:to-indigo-700",
     secondary:
-      "bg-white text-indigo-950 border border-[#e5e7eb] hover:bg-[#f3f4f6] dark:bg-slate-900 dark:text-indigo-100 dark:border-white/10 dark:hover:bg-slate-800",
+      "border border-slate-200 bg-white text-slate-800 shadow-sm hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-800 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-100 dark:hover:border-indigo-400/30 dark:hover:bg-white/[0.09]",
     success:
-      "bg-indigo-700 text-white hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500",
+      "border border-emerald-500/20 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[0_10px_28px_-12px_rgba(16,185,129,0.65)] hover:from-emerald-500 hover:to-teal-500",
     danger:
-      "bg-rose-50 text-rose-700 border border-rose-100 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/40 dark:hover:bg-rose-950/60",
+      "border border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60",
     warning:
-      "bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:border-white/10 dark:hover:bg-slate-700",
+      "border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100 dark:hover:bg-amber-300/15",
     outline:
-      "bg-transparent border border-indigo-200 text-indigo-900 hover:bg-indigo-50 dark:border-indigo-400/30 dark:text-indigo-200 dark:hover:bg-indigo-950/50",
+      "border border-indigo-200 bg-transparent text-indigo-800 hover:border-indigo-300 hover:bg-indigo-50 dark:border-indigo-400/30 dark:text-indigo-200 dark:hover:bg-indigo-950/50",
     ghost:
-      "bg-transparent text-indigo-800 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-white/10",
+      "bg-transparent text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-white/10",
     light:
-      "bg-indigo-50 text-indigo-900 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950",
+      "border border-indigo-100 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/20 dark:bg-indigo-500/10 dark:text-indigo-200 dark:hover:bg-indigo-500/20",
   };
 
   const sizeStyles = {
@@ -38,9 +38,9 @@ export default function Button({
       type={type}
       disabled={disabled}
       className={`
-        inline-flex items-center justify-center gap-2
-        rounded-full font-bold shadow-sm transition-colors
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2
+        inline-flex items-center justify-center gap-2 rounded-full font-bold
+        transition-all duration-200 focus-visible:outline-none focus-visible:ring-2
+        focus-visible:ring-indigo-400 focus-visible:ring-offset-2
         dark:focus-visible:ring-offset-slate-950
         disabled:cursor-not-allowed disabled:opacity-50
         ${variantStyles[variant] || variantStyles.primary}

@@ -190,7 +190,7 @@ export default function BirthdayPushSetup() {
   };
 
   return (
-    <section className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
+    <section className="ui-card rounded-[24px] border p-5">
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
           {enabled ? <Bell size={20} /> : <BellOff size={20} />}

@@ -180,7 +180,7 @@ export default function BirthdayPostCard({
   return (
     <article
       id={`birthday-${birthday.id}`}
-      className="overflow-hidden rounded-[26px] border border-[#e5e7eb]/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]"
+      className="overflow-hidden ui-card rounded-[26px] border"
     >
       {photo && (
         <img
@@ -324,7 +324,7 @@ export default function BirthdayPostCard({
                 maxLength={1000}
                 rows={2}
                 placeholder="Write a birthday message..."
-                className="min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                className="ui-input min-w-0 flex-1 resize-y px-3 py-2.5 text-sm"
               />
               <button
                 type="submit"

@@ -1,38 +1,33 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Building2,
   CalendarDays,
-  Camera,
   ChevronLeft,
   ChevronRight,
   Clock3,
   Heart,
   MapPin,
   Menu,
-  Moon,
   Play,
-  Share2,
-  Sun,
   Users,
   X,
-  Settings,
   Plus,
   Minus,
   Pause,
 } from "lucide-react";
-import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
-import {faFacebook, faInstagram, faTiktok, faWhatsapp, faYoutube} from "@fortawesome/free-brands-svg-icons"
 import logo from "../assets/logo.jpeg";
 import fellowshipImage from "../assets/images/IMG-20260320-WA0005.jpg";
 import worshipImage from "../assets/images/community.jpg";
 import communityImage from "../assets/images/IMG-20260314-WA0007.jpg";
 import { getCommunityOverview, getRecords } from "../lib/authApi.js";
-import useTheme from "../hooks/useTheme.js";
 import { H1, H2, H3, P } from "../components/FontSize.jsx";
 import Card from "../components/Card.jsx"
+import StayConnectedCard from "../components/StayConnectedCard.jsx";
+import useAuth from "../context/useAuth.js";
+import { getRolePaths } from "../lib/rolePaths.js";
 
 function ScheduleStrip({ location, days, time }) {
   const details = [
@@ -43,10 +38,15 @@ function ScheduleStrip({ location, days, time }) {
 
   return (
     <div className="mt-auto pt-5">
-      <div className="grid gap-2 rounded-2xl border border-indigo-400/20 bg-[#1c1f2b]/90 px-4 py-3.5 text-sm text-indigo-100">
+      <div className="grid gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3.5 text-sm text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200">
         {details.map(([Icon, value]) => (
           <div key={value} className="flex items-center gap-2.5">
-            <Icon size={16} className="shrink-0 text-indigo-300" aria-hidden="true" />
+            <Icon
+              size={16}
+              strokeWidth={1.9}
+              className="shrink-0 text-indigo-600 dark:text-indigo-300"
+              aria-hidden="true"
+            />
             <span className="truncate">{value}</span>
           </div>
         ))}
@@ -61,7 +61,7 @@ const highlightSlides = [
     title: "Worship, teaching, fellowship.",
     detail: "Gather in faith every Sunday.",
     image: worshipImage,
-    alt: "Students gathered for a MUST AoG service",
+    alt: "Students gathered for a MustAG service",
   },
   {
     label: "MIDWEEK PRAYER",
@@ -75,14 +75,15 @@ const highlightSlides = [
     title: "Make room for community.",
     detail: "See announcements for this term.",
     image: fellowshipImage,
-    alt: "Students sharing fellowship at MUST AoG",
+    alt: "Students sharing fellowship at MustAG",
   },
 ];
 
 export default function Landing() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isLoading } = useAuth();
   const shouldReduceMotion = useReducedMotion();
-  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [servicesExpanded, setServicesExpanded] = useState(true);
   const [openQuestion, setOpenQuestion] = useState(null);
@@ -97,6 +98,15 @@ export default function Landing() {
     departments: [],
     cells: [],
   });
+  const homePath = getRolePaths(user?.role).home;
+  const primaryActionHref = user ? homePath : "/register";
+  const primaryActionLabel = isLoading
+    ? "Checking session..."
+    : user
+      ? "Return home"
+      : "Get started";
+  const secondaryActionHref = user ? homePath : "/login";
+  const secondaryActionLabel = user ? "Return home" : "Member login";
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -108,6 +118,16 @@ export default function Landing() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (location.hash) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({
+        behavior: "auto",
+      });
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [location.hash, location.pathname, shouldReduceMotion]);
 
   useEffect(() => {
     let active = true;
@@ -161,7 +181,7 @@ export default function Landing() {
   const scrollToSection = (id) => {
     setMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({
-      behavior: shouldReduceMotion ? "auto" : "smooth",
+      behavior: "auto",
     });
   };
 
@@ -174,7 +194,7 @@ export default function Landing() {
 
   const faqItems = [
     [
-      "Who can attend MUST AoG gatherings?",
+      "Who can attend MustAG gatherings?",
       "We are a campus fellowship for students at MUST, and visitors are welcome to join a gathering.",
     ],
     [
@@ -204,53 +224,24 @@ export default function Landing() {
   const hasCommunityStats = communityStats.some(([value]) => value > 0);
 
   return (
-    <div className="landing-page min-h-screen bg-[#0c0d12] text-slate-100 dark:bg-[#0c0d12] dark:text-white">
-      <header className={`sticky top-3 ${menuOpen ? "z-[60]" : "z-40"} mx-3 rounded-full border border-white/10 bg-[#0c0d12]/90 text-white shadow-xl shadow-indigo-950/15 backdrop-blur-2xl sm:mx-6 lg:mx-8 lg:max-w-7xl xl:mx-auto`}>
+    <div className="landing-page app-shell min-h-screen bg-[#f8f9fb] text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
+      <header className={`app-navbar sticky top-3 ${menuOpen ? "z-[60]" : "z-40"} mx-auto w-[calc(100%-1.5rem)] max-w-7xl rounded-full border text-slate-900 dark:text-white`}>
         <div className="relative mx-auto flex max-w-7xl items-center justify-between px-3 py-2 sm:px-5 lg:px-7">
-          <Link to="/" className="flex items-center gap-2.5 rounded-xl" aria-label="MUST Assemblies of God home">
-            <img src={logo} alt="" className="h-10 w-10 rounded-full border border-white/15 object-cover shadow-sm" />
+          <Link to="/" className="flex items-center gap-2.5 rounded-xl" aria-label="MustAG home">
+            <img src={logo} alt="" className="h-10 w-10 rounded-full border border-slate-200 object-cover shadow-sm dark:border-white/15" />
             <span>
-              <span className="block text-sm font-extrabold tracking-tight">
-                MUST <span className="font-black text-indigo-300">AoG</span>
-              </span>
-              <span className="block text-[10px] font-semibold tracking-[0.12em] text-white/55">
+              <span className="block text-sm font-extrabold tracking-tight">MustAG</span>
+              <span className="block text-[10px] font-semibold tracking-[0.12em] text-slate-500 dark:text-white/55">
                 CAMPUS FELLOWSHIP
               </span>
             </span>
           </Link>
-          
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-            {navLinks.map(([label, id]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => scrollToSection(id)}
-                className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
 
           <div className="flex items-center gap-2">
-            <Link
-              to="/login"
-              className="inline-flex h-9 items-center rounded-full bg-indigo-600 px-4 text-xs font-bold text-white shadow-lg shadow-indigo-950/25 transition hover:bg-indigo-500 sm:h-10 sm:px-5 sm:text-sm"
-            >
-              Sign in
-            </Link>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="hidden h-10 w-10 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white md:flex"
-              aria-label={`Switch portal to ${theme === "dark" ? "light" : "dark"} mode`}
-            >
-              {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
-            </button>
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10 md:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
             >
               {menuOpen ? <X size={21} /> : <Menu size={21} />}
@@ -265,23 +256,24 @@ export default function Landing() {
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={pageTransition}
-            className="neon-mist relative overflow-hidden rounded-[32px] border border-indigo-200/10 bg-[#0c0d12] text-white shadow-2xl shadow-indigo-950/25 sm:rounded-[40px]"
+            className="neon-mist relative overflow-hidden rounded-[32px] border border-white/10 bg-gradient-to-br from-[#0a0d1b] via-[#10142b] to-[#1b1742] text-white shadow-[0_34px_90px_-36px_rgba(18,16,60,0.8)] sm:rounded-[40px]"
           >
-            <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-indigo-500/10 blur-[110px]" />
-            <div className="pointer-events-none absolute -bottom-32 left-[28%] h-72 w-72 rounded-full bg-indigo-500/[0.07] blur-[110px]" />
-            <div className="relative z-10 grid min-h-[460px] grid-cols-1 items-center gap-10 p-6 sm:p-10 lg:min-h-[560px] lg:grid-cols-[1.05fr_0.95fr] lg:p-14">
+            <div className="hero-mesh pointer-events-none absolute inset-0 z-[1] opacity-70" />
+            <div className="pointer-events-none absolute -right-20 -top-20 z-[1] h-80 w-80 rounded-full bg-indigo-500/20 blur-[110px]" />
+            <div className="pointer-events-none absolute -bottom-32 left-[28%] z-[1] h-72 w-72 rounded-full bg-sky-400/10 blur-[110px]" />
+            <div className="relative z-10 grid min-h-[460px] grid-cols-1 items-center gap-10 p-6 py-10 sm:p-10 sm:py-12 lg:min-h-[560px] lg:grid-cols-[1.05fr_0.95fr] lg:p-14">
               <div className="mx-auto flex max-w-3xl flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
                 <span className="mb-6 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-indigo-200/15 bg-white/[0.04] px-4 py-2 text-[10px] font-bold tracking-[0.08em] text-indigo-100/85 backdrop-blur sm:text-xs sm:tracking-[0.12em]">
                   <Heart size={14} className="text-indigo-300" fill="currentColor" />
-                  MUST AoG · CAMPUS FELLOWSHIP
+                  MustAG · CAMPUS FELLOWSHIP
                 </span>
-                <h1 className="text-5xl font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+                <h1 className="text-balance text-[clamp(2.15rem,10vw,4.4rem)] font-extrabold leading-[0.98] tracking-[-0.05em] sm:text-6xl lg:text-7xl">
                   Grow in faith.
                   <span className="mt-1 block bg-gradient-to-r from-white via-indigo-100 to-indigo-300 bg-clip-text text-transparent">
                     Find your people.
                   </span>
                 </h1>
-                <p className="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
+                <p className="mt-6 max-w-xl text-balance text-base leading-7 text-slate-300 sm:text-lg">
                   A campus fellowship for worship, friendship, and meaningful
                   service. Come as you are; grow with us.
                 </p>
@@ -301,16 +293,20 @@ export default function Landing() {
                 </div>
                 <div className="mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap lg:justify-start">
                   <Link
-                    to="/register"
-                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-indigo-600 px-7 text-sm font-extrabold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-500"
+                    to={primaryActionHref}
+                    aria-disabled={isLoading}
+                    onClick={(event) => {
+                      if (isLoading) event.preventDefault();
+                    }}
+                    className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-indigo-300/30 bg-gradient-to-br from-indigo-500 to-indigo-700 px-7 text-sm font-extrabold text-white shadow-[0_16px_40px_-16px_rgba(123,132,255,0.9)] transition hover:-translate-y-0.5 hover:from-indigo-500 hover:to-indigo-600 ${isLoading ? "cursor-wait opacity-75" : ""}`}
                   >
-                    Get started
+                    {primaryActionLabel}
                     <ArrowRight size={17} />
                   </Link>
                   <button
                     type="button"
                     onClick={() => scrollToSection("activities")}
-                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.05] px-6 text-sm font-bold text-white/90 transition hover:border-white/25 hover:bg-white/10"
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.06] px-6 text-sm font-bold text-white/90 backdrop-blur transition hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/10"
                   >
                     Upcoming services
                     <ChevronRight size={17} />
@@ -470,18 +466,18 @@ export default function Landing() {
         >
           <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
-              <H1 color="!text-indigo-300">About Our Community</H1>
-              <H2 color="text-white">A family growing together in faith.</H2>
-              <P className="!text-slate-300">
+              <H1 color="!text-indigo-700 dark:!text-indigo-300">About Our Community</H1>
+              <H2 color="text-slate-900 dark:text-white">A family growing together in faith.</H2>
+              <P className="!text-slate-600 dark:!text-slate-300">
                 We are a Christ-centered student community committed to worship,
-                discipleship, and meaningful service. Through gatherings, cells,
-                and ministry teams, there is a place for every person to
+                discipleship,                 and meaningful service. Through gatherings, cells,
+                and church teams, there is a place for every person to
                 connect.
               </P>
               <button
                 type="button"
                 onClick={() => scrollToSection("community")}
-                className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-5 text-sm font-bold text-indigo-100 transition hover:border-indigo-400/40 hover:bg-white/10"
+                className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-bold text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/15 dark:bg-white/[0.05] dark:text-indigo-100 dark:hover:border-indigo-400/40 dark:hover:bg-white/10"
               >
                 Explore departments & cells
                 <ArrowRight
@@ -510,7 +506,7 @@ export default function Landing() {
               </div>
             ) : communityStatus === "error" ? (
               <div
-                className="ui-card rounded-[24px] p-6 text-sm text-slate-300"
+                className="ui-card rounded-[24px] p-6 text-sm text-slate-600 dark:text-slate-300"
                 role="status"
               >
                 Community statistics are unavailable right now.
@@ -527,17 +523,17 @@ export default function Landing() {
                       duration: shouldReduceMotion ? 0 : 0.35,
                       delay: shouldReduceMotion ? 0 : index * 0.06,
                     }}
-                    className={`relative rounded-[24px] border p-6 ${
+                    className={`relative overflow-hidden rounded-[24px] border p-6 ${
                       index === 0
-                        ? "border-indigo-400/30 bg-gradient-to-br from-slate-900 to-indigo-950 text-white shadow-lg shadow-indigo-950/30"
-                        : "ui-card border-white/10 bg-[#14161f] text-slate-100"
+                        ? "border-indigo-400/25 bg-gradient-to-br from-[#121529] to-[#272161] text-white shadow-[0_22px_48px_-24px_rgba(35,29,105,0.75)]"
+                        : "ui-card border text-slate-900 dark:text-slate-100"
                     }`}
                   >
                     <Icon
                       size={20}
                       aria-hidden="true"
                       className={`absolute right-5 top-5 ${
-                        index === 0 ? "text-white/45" : "text-indigo-300/45"
+                        index === 0 ? "text-white/45" : "text-indigo-500/60 dark:text-indigo-300/45"
                       }`}
                     />
                     <p className="text-4xl font-extrabold tabular-nums tracking-tight">
@@ -545,7 +541,7 @@ export default function Landing() {
                     </p>
                     <p
                       className={`mt-1.5 text-sm font-medium ${
-                        index === 0 ? "text-indigo-100" : "text-slate-400"
+                        index === 0 ? "text-indigo-100" : "text-slate-600 dark:text-slate-400"
                       }`}
                     >
                       {label}
@@ -554,7 +550,7 @@ export default function Landing() {
                 ))}
               </div>
             ) : (
-              <div className="ui-card rounded-[24px] p-6 text-sm text-slate-300">
+              <div className="ui-card rounded-[24px] p-6 text-sm text-slate-600 dark:text-slate-300">
                 Community statistics will appear here as we grow together.
               </div>
             )}
@@ -563,8 +559,8 @@ export default function Landing() {
           <div className="mt-14">
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
-                <H1 color="!text-indigo-300">Our Services</H1>
-                <p className="mt-1.5 text-sm text-slate-400">
+                <H1 color="!text-indigo-700 dark:!text-indigo-300">Our Services</H1>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
                   Gather, grow, and serve together throughout the week.
                 </p>
               </div>
@@ -574,7 +570,7 @@ export default function Landing() {
                 aria-label={servicesExpanded ? "Collapse our services" : "Expand our services"}
                 aria-controls="our-services-content"
                 aria-expanded={servicesExpanded}
-                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 text-xs font-bold text-indigo-200 transition hover:bg-white/10"
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-indigo-200 dark:hover:bg-white/10"
               >
                 {servicesExpanded ? (
                   <>
@@ -611,27 +607,27 @@ export default function Landing() {
                       className="flex"
                     >
                       <Card variant="outlined" padding="lg" className="flex w-full flex-col">
-                        <H3 color="text-white">Sunday services</H3>
-                        <P className="!mt-2 !text-sm !text-slate-300">
+                        <H3 color="text-slate-900 dark:text-white">Sunday services</H3>
+                        <P className="!mt-2 !text-sm !text-slate-600 dark:!text-slate-300">
                           Each Sunday gathering includes three main parts:
                         </P>
 
-                        <ul className="mt-4 space-y-3 text-sm text-slate-300">
+                        <ul className="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
                           <li className="border-l-2 border-indigo-400/70 pl-3">
-                            <span className="block font-bold text-white">Intercession</span>
-                            <span className="text-slate-400">
+                            <span className="block font-bold text-slate-900 dark:text-white">Intercession</span>
+                            <span className="text-slate-500 dark:text-slate-400">
                               Prayer for our church, leaders, campus, and nations.
                             </span>
                           </li>
                           <li className="border-l-2 border-indigo-400/70 pl-3">
-                            <span className="block font-bold text-white">School of the Bible</span>
-                            <span className="text-slate-400">
+                            <span className="block font-bold text-slate-900 dark:text-white">School of the Bible</span>
+                            <span className="text-slate-500 dark:text-slate-400">
                               Practical, scripture-centered teaching for daily life.
                             </span>
                           </li>
                           <li className="border-l-2 border-indigo-400/70 pl-3">
-                            <span className="block font-bold text-white">Main service</span>
-                            <span className="text-slate-400">
+                            <span className="block font-bold text-slate-900 dark:text-white">Main service</span>
+                            <span className="text-slate-500 dark:text-slate-400">
                               Worship, preaching, prayer, and welcoming fellowship.
                             </span>
                           </li>
@@ -656,8 +652,8 @@ export default function Landing() {
                       className="flex"
                     >
                       <Card variant="outlined" padding="lg" className="flex w-full flex-col">
-                        <H3 color="text-white">Midnight Prayers</H3>
-                        <P className="!mt-2 !text-sm !text-slate-300">
+                        <H3 color="text-slate-900 dark:text-white">Midnight Prayers</H3>
+                        <P className="!mt-2 !text-sm !text-slate-600 dark:!text-slate-300">
                           Dedicated nights of prayer and spiritual watchfulness
                           as we seek God for breakthrough, direction, protection,
                           and revival.
@@ -681,8 +677,8 @@ export default function Landing() {
                       className="flex"
                     >
                       <Card variant="outlined" padding="lg" className="flex w-full flex-col">
-                        <H3 color="text-white">Friday Programs</H3>
-                        <P className="!mt-2 !text-sm !text-slate-300">
+                        <H3 color="text-slate-900 dark:text-white">Friday Programs</H3>
+                        <P className="!mt-2 !text-sm !text-slate-600 dark:!text-slate-300">
                           Designed to help you unwind after a full week of
                           classes, Friday gatherings bring students together for
                           games, fellowship, prayer, and worship.
@@ -708,7 +704,7 @@ export default function Landing() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
             <div className="mb-7 flex items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-300">
+                <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-300">
                   What's new
                 </p>
                 <h2 className="mt-2 text-3xl font-extrabold tracking-tight">
@@ -718,7 +714,7 @@ export default function Landing() {
               <button
                 type="button"
                 onClick={() => navigate("/login")}
-                className="hidden items-center gap-1 text-sm font-bold text-indigo-300 sm:flex"
+                className="hidden items-center gap-1 text-sm font-bold text-indigo-700 dark:text-indigo-300 sm:flex"
               >
                 View all <ChevronRight size={16} />
               </button>
@@ -733,7 +729,7 @@ export default function Landing() {
                   {[0, 1, 2].map((item) => (
                     <div
                       key={item}
-                      className="ui-card w-[280px] shrink-0 rounded-[26px] p-5 sm:w-auto"
+                      className="ui-card w-[min(78vw,280px)] shrink-0 rounded-[26px] p-5 sm:w-auto"
                       aria-hidden="true"
                     >
                       <div className="skeleton h-40 rounded-2xl" />
@@ -777,7 +773,7 @@ export default function Landing() {
                   }}
                   whileHover={shouldReduceMotion ? {} : { y: -5 }}
                   whileTap={shouldReduceMotion ? {} : { scale: 0.985 }}
-                  className="ui-card w-[280px] shrink-0 overflow-hidden rounded-[26px] border border-[#e5e7eb]/70 bg-white text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
+                  className="ui-card w-[min(78vw,280px)] shrink-0 overflow-hidden rounded-[26px] border text-slate-900 dark:text-slate-100 sm:w-auto"
                 >
                   <div className="h-40 overflow-hidden bg-indigo-100 dark:bg-slate-800">
                     {service.poster ? (
@@ -795,8 +791,8 @@ export default function Landing() {
                     )}
                   </div>
                   <div className="p-5">
-                    <span className="rounded-full bg-indigo-950 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-indigo-300">
-                      {service.category}
+                    <span className="inline-flex rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-500/10 dark:text-indigo-300">
+                      {service.category || "Fellowship"}
                     </span>
                     <h3 className="mt-3 font-bold">{service.title}</h3>
                     <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
@@ -819,7 +815,7 @@ export default function Landing() {
                     <button
                       type="button"
                       onClick={() => navigate("/login")}
-                      className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-indigo-300"
+                      className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-indigo-700 dark:text-indigo-300"
                     >
                       View details <ArrowRight size={16} />
                     </button>
@@ -835,7 +831,7 @@ export default function Landing() {
           id="community"
         >
           <div className="mb-7">
-            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-300">
+            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-300">
               Find your place
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight">
@@ -844,11 +840,11 @@ export default function Landing() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <div className="rounded-[28px] border border-white/10 bg-[#14161f] p-6 text-slate-100">
-              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-white">Departments</h3>
+            <div className="ui-card rounded-[28px] border p-6 text-slate-900 dark:text-slate-100">
+              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Departments</h3>
               <div className="space-y-3">
                 {community.departments.length === 0 ? (
-                  <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-sm text-slate-400">
+                  <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
                     Departments will appear here once published.
                   </p>
                 ) : (
@@ -857,20 +853,20 @@ export default function Landing() {
                       key={name}
                       type="button"
                       onClick={() => navigate("/login")}
-                      className="group flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-left transition hover:border-indigo-400/40 hover:bg-white/[0.07]"
+                      className="group flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-left transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-indigo-400/40 dark:hover:bg-white/[0.07]"
                     >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                         <Users size={20} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold text-white">{name}</span>
-                        <span className="mt-0.5 block text-xs tabular-nums text-slate-400">
+                        <span className="block truncate font-bold text-slate-900 dark:text-white">{name}</span>
+                        <span className="mt-0.5 block text-xs tabular-nums text-slate-500 dark:text-slate-400">
                           {memberCount} members
                         </span>
                       </span>
                       <ChevronRight
                         size={18}
-                        className="shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-indigo-200"
+                        className="shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-200"
                       />
                     </button>
                   ))
@@ -878,11 +874,11 @@ export default function Landing() {
               </div>
             </div>
 
-            <div className="rounded-[28px] border border-white/10 bg-[#14161f] p-6 text-slate-100">
-              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-white">Community cells</h3>
+            <div className="ui-card rounded-[28px] border p-6 text-slate-900 dark:text-slate-100">
+              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Community cells</h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {community.cells.length === 0 ? (
-                  <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-sm text-slate-400">
+                  <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
                     Community cells will appear here once published.
                   </p>
                 ) : (
@@ -891,15 +887,15 @@ export default function Landing() {
                       key={cell.name}
                       type="button"
                       onClick={() => navigate("/login")}
-                      className="group flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition hover:border-indigo-400/40 hover:bg-white/[0.07]"
+                      className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-indigo-400/40 dark:hover:bg-white/[0.07]"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate font-bold text-white">{cell.name}</span>
-                        <span className="mt-0.5 block text-xs text-slate-400">
+                        <span className="block truncate font-bold text-slate-900 dark:text-white">{cell.name}</span>
+                        <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                           Community cell
                         </span>
                       </span>
-                      <span className="ml-3 rounded-full bg-indigo-500/15 px-3 py-1 text-sm font-extrabold tabular-nums text-indigo-200">
+                      <span className="ml-3 rounded-full bg-indigo-100 px-3 py-1 text-sm font-extrabold tabular-nums text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
                         {cell.memberCount}
                       </span>
                     </button>
@@ -911,43 +907,7 @@ export default function Landing() {
         </section>
 
         <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
-          <div className="relative overflow-hidden rounded-[30px] border border-white/10 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-7 text-white sm:p-10">
-            <div className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full border-[32px] border-white/10" />
-            <div className="relative z-10 flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-              <div>
-                <p className="text-sm font-medium text-indigo-100">
-                  Stay connected
-                </p>
-                <h2 className="mt-1 text-3xl font-extrabold">
-                  Follow our community
-                </h2>
-                <p className="mt-2 max-w-xl text-sm text-indigo-100">
-                  Updates, testimonies and upcoming moments shared across our
-                  channels.
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {[
-                  ['WhatsApp', faWhatsapp],
-                  ["Facebook", faFacebook],
-                  ["Instagram", faInstagram],
-                  ["YouTube", faYoutube],
-                  ['Tiktok', faTiktok]
-                ].map(([label, Icon]) => (
-                  <motion.button
-                    key={label}
-                    type="button"
-                    aria-label={`Follow us on ${label}`}
-                    whileHover={shouldReduceMotion ? {} : { scale: 1.08 }}
-                    whileTap={shouldReduceMotion ? {} : { scale: 0.94 }}
-                    className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 transition hover:bg-white/25"
-                  >
-                    <FontAwesomeIcon icon={Icon} className="h-[22px] w-[22px]" />
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-          </div>
+          <StayConnectedCard />
         </section>
 
         <section
@@ -955,14 +915,14 @@ export default function Landing() {
           id="faq"
         >
           <div className="mb-7">
-            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-300">
+            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-300">
               Good to know
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight">
               Common questions
             </h2>
           </div>
-          <div className="max-w-3xl divide-y divide-white/10 border-y border-white/10">
+          <div className="max-w-3xl divide-y divide-slate-200 border-y border-slate-200 dark:divide-white/10 dark:border-white/10">
             {faqItems.map(([question, answer], index) => {
               const isOpen = openQuestion === index;
               const answerId = `faq-answer-${index}`;
@@ -987,10 +947,10 @@ export default function Landing() {
                         current === index ? null : index,
                       )
                     }
-                    className="flex min-h-16 w-full items-center justify-between gap-5 py-5 text-left text-base font-bold text-white transition hover:text-indigo-200"
+                    className="flex min-h-16 w-full items-center justify-between gap-5 py-5 text-left text-base font-bold text-slate-900 transition hover:text-indigo-700 dark:text-white dark:hover:text-indigo-200"
                   >
                     {question}
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-indigo-200">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-indigo-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-indigo-200">
                       {isOpen ? <Minus size={18} /> : <Plus size={18} />}
                     </span>
                   </button>
@@ -1007,7 +967,7 @@ export default function Landing() {
                         }}
                         className="overflow-hidden"
                       >
-                        <p className="pb-5 pr-14 text-sm leading-7 text-slate-300">
+                        <p className="pb-5 pr-14 text-sm leading-7 text-slate-600 dark:text-slate-300">
                           {answer}
                         </p>
                       </motion.div>
@@ -1020,7 +980,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 bg-transparent">
+      <footer className="border-t border-slate-200 bg-transparent dark:border-white/10">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-7 px-4 py-8 sm:px-6 md:grid-cols-3 lg:px-10">
           <div className="col-span-2 md:col-span-1">
             <div className="flex items-center gap-3">
@@ -1031,7 +991,7 @@ export default function Landing() {
               />
               <p className="font-extrabold">MUST Assemblies of God</p>
             </div>
-            <p className="mt-3 max-w-sm text-sm leading-6 text-slate-300">
+            <p className="mt-3 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-300">
               A place to worship, find family and grow in purpose on campus.
             </p>
           </div>
@@ -1043,7 +1003,7 @@ export default function Landing() {
                   key={id}
                   type="button"
                   onClick={() => scrollToSection(id)}
-                  className="flex min-h-10 items-center text-sm text-slate-400 hover:text-indigo-300"
+                  className="flex min-h-10 items-center text-sm text-slate-600 hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-300"
                 >
                   {label}
                 </button>
@@ -1052,19 +1012,24 @@ export default function Landing() {
           </div>
           <div>
             <p className="font-bold">Visit & connect</p>
-            <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-slate-300">
+            <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
               <MapPin size={16} className="mt-1 shrink-0" />
               Malawi University of Science and Technology
             </p>
             <Link
-              to="/login"
-              className="mt-2 inline-flex min-h-10 items-center gap-2 text-sm font-bold text-indigo-300"
+              to={secondaryActionHref}
+              aria-disabled={isLoading}
+              onClick={(event) => {
+                if (isLoading) event.preventDefault();
+              }}
+              className={`mt-2 inline-flex min-h-10 items-center gap-2 text-sm font-bold text-indigo-700 dark:text-indigo-300 ${isLoading ? "cursor-wait opacity-75" : ""}`}
             >
-              Member login <ArrowRight size={15} />
+              {isLoading ? "Checking session..." : secondaryActionLabel}
+              <ArrowRight size={15} />
             </Link>
           </div>
         </div>
-        <div className="border-t border-white/10 py-5 text-center text-xs text-slate-400">
+        <div className="border-t border-slate-200 py-5 text-center text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
           © {new Date().getFullYear()} MUST Assemblies of God
         </div>
       </footer>
@@ -1095,17 +1060,9 @@ export default function Landing() {
               className="menu-surface fixed top-20 left-4 right-4 z-50 mx-auto flex max-h-[calc(100dvh-6rem)] max-w-7xl flex-col overflow-y-auto rounded-[28px] border p-5 shadow-2xl sm:top-[5.5rem] sm:left-6 sm:right-6 sm:p-8 lg:left-8 lg:right-8"
             >
               <div className="flex items-center justify-between px-4">
-                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-300">
-                  Explore MUST AoG
+                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-300">
+                  Explore MustAG
                 </p>
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
-                  aria-label="Toggle theme"
-                >
-                  {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
-                </button>
               </div>
               <nav className="mt-3" aria-label="Menu">
                 {navLinks.map(([label, id]) => (
@@ -1113,28 +1070,34 @@ export default function Landing() {
                     key={id}
                     type="button"
                     onClick={() => scrollToSection(id)}
-                    className="flex min-h-12 w-full items-center justify-between rounded-xl px-4 py-3 text-left text-lg font-bold text-white/90 transition hover:bg-white/[0.07] hover:text-white"
+                    className="flex min-h-12 w-full items-center justify-between rounded-xl px-4 py-3 text-left text-lg font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:text-white/90 dark:hover:bg-white/[0.07] dark:hover:text-white"
                   >
                     {label}
-                    <ChevronRight size={18} className="text-indigo-300/60" />
+                    <ChevronRight size={18} className="text-indigo-500/70 dark:text-indigo-300/60" />
                   </button>
                 ))}
               </nav>
               <div className="mt-5 grid gap-3">
                 <Link
-                  to="/register"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex h-12 w-full items-center justify-center rounded-full bg-indigo-600 px-5 text-sm font-extrabold text-white shadow-lg shadow-indigo-950/30 transition hover:bg-indigo-500"
+                  to={primaryActionHref}
+                  aria-disabled={isLoading}
+                  onClick={(event) => {
+                    if (isLoading) event.preventDefault();
+                    setMenuOpen(false);
+                  }}
+                  className={`flex h-12 w-full items-center justify-center rounded-full bg-indigo-600 px-5 text-sm font-extrabold text-white shadow-lg shadow-indigo-950/30 transition hover:bg-indigo-500 ${isLoading ? "cursor-wait opacity-75" : ""}`}
                 >
-                  Get started
+                  {primaryActionLabel}
                 </Link>
-                <Link
-                  to="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex h-12 w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-sm font-bold text-white/90 transition hover:bg-white/10"
-                >
-                  Member login
-                </Link>
+                {!user && !isLoading && (
+                  <Link
+                    to="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex h-12 w-full items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-white/90 dark:hover:bg-white/10"
+                  >
+                    Member login
+                  </Link>
+                )}
               </div>
             </motion.aside>
           </>

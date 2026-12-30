@@ -1,23 +1,20 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
-  Building2,
   Cake,
   CalendarDays,
   ChevronRight,
-  Home,
   Megaphone,
-  Network,
   Pencil,
   Trash2,
-  UserRound,
 } from "lucide-react";
 
 import Navibar from "../../components/Navibar.jsx";
 import Header from "../../components/Header.jsx";
-import MenuPanel from "../../components/MenuPanel.jsx";
+import PageHeading from "../../components/PageHeading.jsx";
 import Button from "../../components/Button.jsx";
+import ServiceArchive from "../../components/ServiceArchive.jsx";
 import {
   createRecord,
   deleteRecord,
@@ -26,10 +23,15 @@ import {
   getUsers,
   updateRecord,
 } from "../../lib/authApi.js";
+import {
+  MAX_PHOTO_UPLOAD_BYTES,
+  MAX_PHOTO_UPLOAD_LABEL,
+} from "../../lib/uploadLimits.js";
+import { formatDepartments } from "../../lib/departments.js";
 
 const recordTypes = [
-  { key: "announcements", label: "Notifications", icon: Megaphone },
-  { key: "services", label: "Upcoming services", icon: CalendarDays },
+  { key: "announcements", label: "Announcements", icon: Megaphone },
+  { key: "services", label: "Services", icon: CalendarDays },
   { key: "birthdays", label: "Birthdays", icon: Cake },
 ];
 
@@ -39,6 +41,7 @@ const emptyForm = {
   date: "",
   time: "",
   location: "",
+  semester: "",
   description: "",
   poster: "",
   convenerId: "",
@@ -46,10 +49,13 @@ const emptyForm = {
 };
 
 export default function SecretaryNotices() {
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const reduceMotion = useReducedMotion();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [recordType, setRecordType] = useState("announcements");
+  const [recordType, setRecordType] = useState(() => {
+    const type = searchParams.get("type");
+    return recordTypes.some((item) => item.key === type) ? type : "announcements";
+  });
+  const [serviceArchiveView, setServiceArchiveView] = useState(false);
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -61,6 +67,13 @@ export default function SecretaryNotices() {
   const [userSearch, setUserSearch] = useState("");
   const [userLoadError, setUserLoadError] = useState("");
   const [form, setForm] = useState(emptyForm);
+
+  useEffect(() => {
+    const type = searchParams.get("type");
+    if (recordTypes.some((item) => item.key === type)) {
+      setRecordType(type);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;
@@ -131,19 +144,20 @@ export default function SecretaryNotices() {
       date: record.date || "",
       time: record.time || "",
       location: record.location || "",
+      semester: record.semester || "Unassigned",
       description: record.description || "",
       poster: record.poster || "",
       convenerId: record.convenerId || "",
       convenerName: record.convenerName || "",
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
   const handlePosterUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
-      setError("Select an image smaller than 800KB.");
+    if (!file.type.startsWith("image/") || file.size > MAX_PHOTO_UPLOAD_BYTES) {
+      setError(`Select an image smaller than ${MAX_PHOTO_UPLOAD_LABEL}.`);
       return;
     }
     const reader = new FileReader();
@@ -182,12 +196,13 @@ export default function SecretaryNotices() {
         date: form.date,
         time: form.time,
         location: form.location.trim(),
+        semester: form.semester.trim(),
         poster: form.poster,
         convenerId: form.convenerId,
         convenerName: form.convenerName,
       };
-      if (!payload.title || !payload.date) {
-        return setError("Add a service title and date.");
+      if (!payload.title || !payload.date || !payload.semester) {
+        return setError("Add a service title, date, and semester.");
       }
       if (!payload.convenerId) {
         return setError("Choose a convener for this service.");
@@ -226,37 +241,13 @@ export default function SecretaryNotices() {
     }
   };
 
-  const navItems = [
-    { label: "Home", icon: Home, href: "/secretary" },
-    { label: "Department", icon: Building2, href: "/secretary/department" },
-    { label: "Cell", icon: Network, href: "/secretary/cell" },
-    { label: "Profile", icon: UserRound, href: "/secretary/profile" },
-  ];
-
-  const menuItems = [
-    ["Home", "/secretary"],
-    ["Department", "/secretary/department"],
-    ["Cell", "/secretary/cell"],
-    ["Profile", "/secretary/profile"],
-    ["Minutes", "/secretary/minutes"],
-    ["Notices", "/secretary/notices"],
-    ["Records", "/secretary/records"],
-  ];
-
-  const cardClass =
-    "rounded-[28px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] sm:p-6";
-  const inputClass =
-    "mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm font-normal text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white";
+  const cardClass = "ui-card rounded-[28px] border p-5 sm:p-6";
+  const inputClass = "ui-input mt-1.5 w-full px-4 py-3 text-sm";
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
+    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
-        <Header
-          portalLabel="SECRETARY OFFICE"
-          onMenu={setMenuOpen}
-          menuOpen={menuOpen}
-          showNotifications={false}
-        />
+        <Header title="Notices" backPath="/secretary" />
 
         <main className="px-4 pt-6 sm:px-6 lg:px-10">
           <motion.div
@@ -264,19 +255,12 @@ export default function SecretaryNotices() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-6"
           >
-            <section className="page-hero">
-              <div className="relative z-10">
-                <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-100/90">
-                  Notices
-                </p>
-                <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  Publish community updates
-                </h1>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-indigo-50/90">
-                  Manage announcements, upcoming services, and birthday celebrations.
-                </p>
-              </div>
-            </section>
+            <PageHeading
+              eyebrow="Notices"
+              title="Publish community updates"
+              description="Manage announcements, upcoming services, and birthday celebrations."
+              icon={Megaphone}
+            />
 
             <div className="flex gap-2 overflow-x-auto pb-1">
               {recordTypes.map(({ key, label, icon: Icon }) => (
@@ -285,6 +269,8 @@ export default function SecretaryNotices() {
                   type="button"
                   onClick={() => {
                     setRecordType(key);
+                    setSearchParams({ type: key }, { replace: true });
+                    setServiceArchiveView(false);
                     setStatusMessage("");
                     resetForm();
                   }}
@@ -300,6 +286,33 @@ export default function SecretaryNotices() {
               ))}
             </div>
 
+            {recordType === "services" && (
+              <div className="flex gap-2">
+                {[
+                  ["upcoming", "Upcoming services"],
+                  ["archive", "Archive"],
+                ].map(([view, label]) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => setServiceArchiveView(view === "archive")}
+                    aria-pressed={serviceArchiveView === (view === "archive")}
+                    className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+                      serviceArchiveView === (view === "archive")
+                        ? "bg-indigo-700 text-white"
+                        : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-[#14161f] dark:text-slate-300 dark:hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {recordType === "services" && serviceArchiveView ? (
+              <ServiceArchive />
+            ) : (
+            <>
             {recordType === "birthdays" && (
               <section className="rounded-[28px] border border-slate-200 bg-slate-50 p-5 dark:border-white/[0.08] dark:bg-[#14161f] sm:p-6">
                 <div className="flex items-center justify-between gap-3">
@@ -346,7 +359,7 @@ export default function SecretaryNotices() {
                             {person.fullName}
                           </span>
                           <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
-                            {person.department || "Member"}
+                            {formatDepartments(person, "Member")}
                           </span>
                         </span>
                       </button>
@@ -425,7 +438,7 @@ export default function SecretaryNotices() {
                         type="file"
                         accept="image/*"
                         onChange={handlePosterUpload}
-                        className="mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                        className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
                       />
                       {form.poster && (
                         <img
@@ -481,6 +494,19 @@ export default function SecretaryNotices() {
                           setForm((current) => ({ ...current, location: event.target.value }))
                         }
                         placeholder="e.g. Main Hall"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-sm font-bold sm:col-span-2">
+                      Semester
+                      <input
+                        required
+                        maxLength={80}
+                        value={form.semester}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, semester: event.target.value }))
+                        }
+                        placeholder="e.g. Semester 1 2027"
                         className={inputClass}
                       />
                     </label>
@@ -554,7 +580,7 @@ export default function SecretaryNotices() {
                         type="file"
                         accept="image/*"
                         onChange={handlePosterUpload}
-                        className="mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                        className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
                       />
                       {form.poster && (
                         <img
@@ -660,25 +686,13 @@ export default function SecretaryNotices() {
                 </div>
               )}
             </section>
+            </>
+            )}
           </motion.div>
         </main>
       </div>
 
-      <MenuPanel
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        title="MUST AoG"
-        subtitle="SECRETARY OFFICE"
-        activeItem="Notices"
-        profilePhoto={null}
-        onProfile={() => navigate("/secretary/profile")}
-        items={menuItems.map(([label, href]) => ({ label, href }))}
-        onNavigate={(item) => {
-          setMenuOpen(false);
-          navigate(item.href);
-        }}
-      />
-      <Navibar items={navItems} />
+      <Navibar />
     </div>
   );
 }

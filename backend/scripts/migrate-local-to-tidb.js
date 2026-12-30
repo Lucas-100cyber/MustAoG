@@ -15,9 +15,13 @@ const tables = {
   users: [
     "id", "full_name", "email", "phone", "student_id",
     "department", "programme", "year_of_study", "cell_group",
-    "ministry", "date_of_birth", "birthday_photo",
+    "date_of_birth", "birthday_photo",
     "birthday_caption", "password_hash", "role", "status",
     "created_at", "updated_at",
+  ],
+
+  user_departments: [
+    "user_id", "department", "created_at",
   ],
 
   role_records: [

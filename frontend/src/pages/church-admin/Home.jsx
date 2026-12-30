@@ -4,14 +4,14 @@ export default function ChurchAdminHome() {
   return (
     <RoleWorkspace
       eyebrow="Church operations"
-      title="Church overview"
+      title="Church home"
       description="Monitor membership, coordinate services, and review announcements across the fellowship."
       portalLabel="CHURCH ADMINISTRATOR"
       basePath="/church-admin"
-      metricLabels={["Members", "Services", "Announcements"]}
       privateSection="profile"
       privateTabLabel="Admin notes"
       privateEmptyText="No administrative notes saved yet."
+      leadershipPath="/church-admin/leadership"
     />
   );
 }

@@ -1,6 +1,7 @@
 
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
+import { findActiveUserById } from "../models/userRepository.js";
 
 dotenv.config({ path: new URL("../../.env", import.meta.url) });
 
@@ -10,7 +11,7 @@ if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET must be configured.");
 }
 
-export function authenticate(request, response, next) {
+export async function authenticate(request, response, next) {
   const authHeader = request.headers.authorization;
 
   const bearerToken =
@@ -28,8 +29,9 @@ export function authenticate(request, response, next) {
     });
   }
 
+  let claims;
   try {
-    const claims = jwt.verify(token, process.env.JWT_SECRET, {
+    claims = jwt.verify(token, process.env.JWT_SECRET, {
       algorithms: ["HS256"],
     });
 
@@ -43,15 +45,26 @@ export function authenticate(request, response, next) {
       });
     }
 
-    request.user = {
-      id: claims.sub,
-      role: claims.role,
-    };
-
-    return next();
   } catch {
     return response.status(401).json({
       error: "Session expired. Please sign in again.",
     });
+  }
+
+  try {
+    const user = await findActiveUserById(claims.sub);
+    if (!user) {
+      return response.status(401).json({
+        error: "Session is no longer valid.",
+      });
+    }
+
+    request.user = {
+      id: user.id,
+      role: user.role,
+    };
+    return next();
+  } catch (error) {
+    return next(error);
   }
 }

@@ -2,9 +2,12 @@ import { roles } from "../constants/roles.js";
 import {
   createRecord,
   deleteRecord,
+  listArchivedRecords,
   listRecords,
+  listServiceSemesterLogs,
   updateRecord,
 } from "../models/recordRepository.js";
+import { getServiceDateKey } from "../services/recordLifecycle.js";
 
 const sections = new Set([
   "announcements",
@@ -21,6 +24,11 @@ const communityContentManagers = new Set([
   roles.SUPERADMIN,
   roles.PROGRAM_COORDINATOR,
   roles.SECRETARY,
+]);
+const archiveViewRoles = new Set([
+  roles.SECRETARY,
+  roles.CHURCH_ADMIN,
+  roles.SUPERADMIN,
 ]);
 const sectionWriters = {
   announcements: new Set([roles.SECRETARY]),
@@ -81,6 +89,11 @@ export async function postRecord(request, response) {
     return response.status(400).json({ error: "Payload must be an object." });
   }
 
+  if (section === "services") {
+    const error = validateServicePayload(payload);
+    if (error) return response.status(400).json({ error });
+  }
+
   const record = await createRecord(section, role, payload);
   return response.status(201).json({ data: record });
 }
@@ -97,6 +110,11 @@ export async function patchRecord(request, response) {
   }
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return response.status(400).json({ error: "Payload must be an object." });
+  }
+
+  if (section === "services") {
+    const error = validateServicePayload(payload);
+    if (error) return response.status(400).json({ error });
   }
 
   const record = await updateRecord(section, role, id, payload);
@@ -117,4 +135,52 @@ export async function deleteRecordController(request, response) {
   const deleted = await deleteRecord(section, role, id);
   if (!deleted) return response.status(404).json({ error: "Record not found." });
   return response.status(200).json({ data: { id: String(id) } });
+}
+
+function validateServicePayload(payload) {
+  if (
+    typeof payload.title !== "string" ||
+    !payload.title.trim() ||
+    payload.title.trim().length > 150
+  ) {
+    return "A service title of 150 characters or fewer is required.";
+  }
+  if (!getServiceDateKey(payload.date)) {
+    return "Enter a valid service date.";
+  }
+  if (
+    typeof payload.semester !== "string" ||
+    !payload.semester.trim() ||
+    payload.semester.trim().length > 80
+  ) {
+    return "Enter the semester for this service.";
+  }
+  return null;
+}
+
+export async function getArchivedRecords(request, response) {
+  const { section } = request.params;
+  if (!["announcements", "services"].includes(section)) {
+    return response.status(404).json({ error: "Unknown archive section." });
+  }
+
+  const canViewFullArchive = archiveViewRoles.has(request.user.role);
+  if (!canViewFullArchive && section !== "services") {
+    return response.status(403).json({ error: "Archive access is not available." });
+  }
+
+  const records = await listArchivedRecords(section, {
+    checkInOnly: !canViewFullArchive,
+  });
+  return response.status(200).json({ data: records });
+}
+
+export async function getServiceSemesterLogs(request, response) {
+  if (!archiveViewRoles.has(request.user.role)) {
+    return response.status(403).json({ error: "Service log access is not available." });
+  }
+  const semester =
+    typeof request.query.semester === "string" ? request.query.semester.trim() : "";
+  const logs = await listServiceSemesterLogs(semester);
+  return response.status(200).json({ data: logs });
 }

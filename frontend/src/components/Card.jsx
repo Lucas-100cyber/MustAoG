@@ -6,19 +6,21 @@ export default function Card({
   ...props
 }) {
   const variantStyles = {
-    error:"bg-red-500 w-[400px]  border-transparent text-white shadow-none mx-auto mt-[50%] ",
-    square : "rounded-none ",
+    error:
+      "mx-auto mt-10 w-full max-w-md border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-200",
+    square: "rounded-none border-slate-200 bg-white text-slate-900 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-100",
     default:
-      "bg-white border-[#e5e7eb] text-slate-900 min-h-40 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-100",
+      "border-[#e5e7eb] bg-white text-slate-900 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-100",
     light:
-      "bg-white border-[#e5e7eb] text-slate-900 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-100",
+      "border-[#e5e7eb] bg-white text-slate-900 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-100",
     secondary:
-      "bg-indigo-50 border-indigo-100 text-indigo-950 dark:border-indigo-400/20 dark:bg-indigo-950/50 dark:text-indigo-100",
+      "border-indigo-100 bg-indigo-50/80 text-indigo-950 dark:border-indigo-400/20 dark:bg-indigo-950/40 dark:text-indigo-100",
     outlined:
-      "bg-white border-[#e5e7eb] text-slate-900 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-100",
-    dark: "bg-gray-900 border-transparent text-white shadow-none",
+      "border-[#e5e7eb] bg-white text-slate-900 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-100",
+    dark: "border-transparent bg-slate-900 text-white shadow-none dark:bg-slate-950",
   };
-  const surfaceClass = variant === "error" || variant === "dark" ? "" : "ui-card";
+  const surfaceClass =
+    variant === "error" || variant === "dark" ? "" : "ui-card";
 
   const paddingStyles = {
     none: "p-0",
@@ -31,8 +33,7 @@ export default function Card({
   return (
     <div
       className={`
-        rounded-3xl
-        border
+        rounded-3xl border
         ${surfaceClass}
         ${variantStyles[variant] || variantStyles.default}
         ${paddingStyles[padding] || paddingStyles.md}

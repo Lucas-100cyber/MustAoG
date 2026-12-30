@@ -6,7 +6,7 @@ export default function ProtectedRoute({ roles }) {
 
   if (isLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f8f9fb] text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+      <main className="app-shell flex min-h-screen items-center justify-center text-sm text-slate-500 dark:text-slate-400">
         Loading account...
       </main>
     );

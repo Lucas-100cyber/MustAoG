@@ -7,3 +7,17 @@ export const roles = Object.freeze({
   PROGRAM_COORDINATOR: "program-coordinator",
   SECRETARY: "secretary",
 });
+
+export const churchLeadershipRoles = Object.freeze([
+  roles.CHURCH_ADMIN,
+  roles.CELL_ADMIN,
+  roles.DEPARTMENT_DIRECTOR,
+  roles.PROGRAM_COORDINATOR,
+  roles.SECRETARY,
+]);
+
+export const cellLeadershipPositions = Object.freeze([
+  "chair",
+  "secretary",
+  "treasurer",
+]);

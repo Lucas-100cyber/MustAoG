@@ -7,7 +7,7 @@ self.addEventListener("push", (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(payload.title || "MUST AoG", {
+    self.registration.showNotification(payload.title || "MustAG", {
       body: payload.body || "You have a new birthday update.",
       icon: "/favicon.svg",
       data: { url: payload.url || "/member/home" },

@@ -1,7 +1,9 @@
 import { Router } from "express";
 import {
   deleteRecordController,
+  getArchivedRecords,
   getRecords,
+  getServiceSemesterLogs,
   patchRecord,
   postRecord,
 } from "../controllers/recordController.js";
@@ -17,6 +19,8 @@ recordRoutes.get("/:section", (request, response, next) => {
 });
 
 recordRoutes.use(authenticate);
+recordRoutes.get("/:section/archive", getArchivedRecords);
+recordRoutes.get("/:section/semester-logs", getServiceSemesterLogs);
 recordRoutes.get("/:section", getRecords);
 recordRoutes.post("/:section", postRecord);
 recordRoutes.patch("/:section/:id", patchRecord);

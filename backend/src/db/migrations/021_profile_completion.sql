@@ -1,0 +1,7 @@
+ALTER TABLE users
+  MODIFY phone VARCHAR(32) NULL,
+  MODIFY student_id VARCHAR(64) NULL,
+  MODIFY department VARCHAR(100) NULL,
+  MODIFY programme VARCHAR(150) NULL,
+  MODIFY year_of_study VARCHAR(32) NULL,
+  DROP COLUMN ministry;

@@ -1,20 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
 import {
-  Building2,
   CalendarDays,
-  Home,
-  Network,
   Pencil,
   Trash2,
-  UserRound,
   Users,
 } from "lucide-react";
 
 import Navibar from "../../components/Navibar.jsx";
 import Header from "../../components/Header.jsx";
-import MenuPanel from "../../components/MenuPanel.jsx";
+import PageHeading from "../../components/PageHeading.jsx";
 import Button from "../../components/Button.jsx";
 import {
   createRecord,
@@ -32,9 +27,7 @@ export default function SecretarySectionPage({
   category,
   overviewType,
 }) {
-  const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [overviewItems, setOverviewItems] = useState([]);
@@ -135,36 +128,13 @@ export default function SecretarySectionPage({
     }
   };
 
-  const navItems = [
-    { label: "Home", icon: Home, href: "/secretary" },
-    { label: "Department", icon: Building2, href: "/secretary/department" },
-    { label: "Cell", icon: Network, href: "/secretary/cell" },
-    { label: "Profile", icon: UserRound, href: "/secretary/profile" },
-  ];
-  const menuItems = [
-    ["Home", "/secretary"],
-    ["Department", "/secretary/department"],
-    ["Cell", "/secretary/cell"],
-    ["Profile", "/secretary/profile"],
-    ["Minutes", "/secretary/minutes"],
-    ["Notices", "/secretary/notices"],
-    ["Records", "/secretary/records"],
-  ];
-
-  const cardClass =
-    "rounded-[28px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] sm:p-6";
-  const inputClass =
-    "mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm font-normal text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white";
+  const cardClass = "ui-card rounded-[28px] border p-5 sm:p-6";
+  const inputClass = "ui-input mt-1.5 w-full px-4 py-3 text-sm";
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
+    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
-        <Header
-          portalLabel="SECRETARY OFFICE"
-          onMenu={setMenuOpen}
-          menuOpen={menuOpen}
-          onNotifications={() => navigate("/secretary/notices")}
-        />
+        <Header title={title} backPath="/secretary" />
 
         <main className="px-4 pt-6 sm:px-6 lg:px-10">
           <motion.div
@@ -172,26 +142,18 @@ export default function SecretarySectionPage({
             animate={{ opacity: 1, y: 0 }}
             className="space-y-6"
           >
-            <section className="page-hero">
-              <div className="relative z-10">
-                <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-100/90">
-                  Secretary workspace
-                </p>
-                <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  {title}
-                </h1>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-indigo-50/90">
-                  {description}
-                </p>
-              </div>
-            </section>
+            <PageHeading
+              eyebrow="Secretary workspace"
+              title={title}
+              description={description}
+            />
 
             {overviewType && overviewItems.length > 0 && (
               <section className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {overviewItems.map((item) => (
                   <div
                     key={item.name}
-                    className="flex items-center justify-between rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]"
+                    className="flex items-center justify-between ui-card rounded-[24px] border p-5"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-bold text-slate-900 dark:text-white">
@@ -344,21 +306,7 @@ export default function SecretarySectionPage({
         </main>
       </div>
 
-      <MenuPanel
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        title="MUST AoG"
-        subtitle="SECRETARY OFFICE"
-        activeItem={resolvedActive}
-        profilePhoto={null}
-        onProfile={() => navigate("/secretary/profile")}
-        items={menuItems.map(([label, href]) => ({ label, href }))}
-        onNavigate={(item) => {
-          setMenuOpen(false);
-          navigate(item.href);
-        }}
-      />
-      <Navibar items={navItems} />
+      <Navibar />
     </div>
   );
 }

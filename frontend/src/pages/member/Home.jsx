@@ -1,16 +1,13 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import logo from "../../assets/logo.jpeg";
 import {
   AlertTriangle,
-  ArrowRight,
   BookOpen,
-  Cake,
-  CalendarCheck,
   CalendarDays,
   CheckCircle2,
   Clock3,
@@ -18,19 +15,17 @@ import {
   MapPin,
   Megaphone,
   MessageCircle,
-  Music2,
   Plus,
   Quote,
   Send,
   Share2,
   Settings,
-  UserRound,
-  Users,
   X,
 } from "lucide-react";
 import timeBasedGreeting from "../../utils/greeting.js";
 import Navibar from "../../components/Navibar.jsx";
 import useUnreadNotifications from "../../hooks/useUnreadNotifications.js";
+import useDailyDevotionUnread from "../../hooks/useDailyDevotionUnread.js";
 import BirthdayModal from "../../components/BirthdayModal.jsx";
 import BirthdayPostCard from "../../components/BirthdayPostCard.jsx";
 import useAuth from "../../context/useAuth.js";
@@ -44,6 +39,9 @@ import {
   createServiceComment,
   getConvenerActivityRegistrations,
   getMyActivityRegistrations,
+  getMyServiceAttendance,
+  checkInToService,
+  getArchivedRecords,
   getRecords,
   getServiceComments,
   getServiceEngagementSummaries,
@@ -54,25 +52,26 @@ import {
 } from "../../lib/authApi.js";
 import SectionHeading from "../../components/SectionHeading.jsx";
 import Shortcut from "../../components/Shortcut.jsx";
-import ServiceCard, { formatDate } from "../../components/ServiceCard.jsx";
-import MenuPanel from "../../components/MenuPanel.jsx";
+import ServiceCard from "../../components/ServiceCard.jsx";
+import { formatDate } from "../../lib/formatDate.js";
 import Header from "../../components/Header.jsx";
 import Modal from "../../components/Modal.jsx";
+import ServiceArchive from "../../components/ServiceArchive.jsx";
+import HomeBelowSections from "../../components/HomeBelowSections.jsx";
+import {
+  MAX_PHOTO_UPLOAD_BYTES,
+  MAX_PHOTO_UPLOAD_LABEL,
+} from "../../lib/uploadLimits.js";
+import { getProfileProgress } from "../../lib/profileStatus.js";
 
-const homeSettingsByRole = {
-  member: { basePath: "/member", portalLabel: "MEMBER PORTAL" },
-  "cell-admin": { basePath: "/cell-admin", portalLabel: "CELL ADMINISTRATOR" },
-  "church-admin": { basePath: "/church-admin", portalLabel: "CHURCH ADMINISTRATOR" },
-  "department-director": {
-    basePath: "/department-director",
-    portalLabel: "PROJECT & DEPARTMENT DIRECTOR",
-  },
-  superadmin: { basePath: "/superadmin", portalLabel: "ADMINISTRATION" },
-  "program-coordinator": {
-    basePath: "/program-coordinator",
-    portalLabel: "PROJECT COORDINATOR",
-  },
-  secretary: { basePath: "/secretary", portalLabel: "SECRETARY OFFICE" },
+const homeBasePathsByRole = {
+  member: "/member",
+  "cell-admin": "/cell-admin",
+  "church-admin": "/church-admin",
+  "department-director": "/department-director",
+  superadmin: "/superadmin",
+  "program-coordinator": "/program-coordinator",
+  secretary: "/secretary",
 };
 
 const communityContentManagers = new Set([
@@ -153,13 +152,37 @@ async function posterAsPng(file) {
 export default function Home({ initialTab = "Home" }) {
   const shouldReduceMotion = useReducedMotion();
   const routeTo = useNavigate();
-  const { user: authenticatedUser } = useAuth();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { user: authenticatedUser, applyActivityStats } = useAuth();
   const currentRole = authenticatedUser?.role || "member";
-  const roleSettings =
-    homeSettingsByRole[currentRole] || homeSettingsByRole.member;
+  const basePath = homeBasePathsByRole[currentRole] || homeBasePathsByRole.member;
   const canManageContent = communityContentManagers.has(currentRole);
+  const canViewFullServiceArchive = ["secretary", "church-admin", "superadmin"].includes(
+    currentRole,
+  );
 
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const routeTab = (() => {
+    if (initialTab !== "Home") return initialTab;
+    const requestedTab = searchParams.get("tab")?.toLowerCase();
+    return requestedTab === "services"
+      ? "Services"
+      : requestedTab === "announcements"
+        ? "Announcements"
+        : initialTab;
+  })();
+  const navigationKey = `${location.key}:${location.pathname}:${location.search}:${initialTab}`;
+  const [tabSelection, setTabSelection] = useState(() => ({
+    navigationKey,
+    tab: routeTab,
+  }));
+  const activeTab =
+    tabSelection.navigationKey === navigationKey ? tabSelection.tab : routeTab;
+  const setActiveTab = (tab) => setTabSelection({ navigationKey, tab });
+  const [serviceArchiveView, setServiceArchiveView] = useState(false);
+  const [archivedServices, setArchivedServices] = useState([]);
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  const [archiveError, setArchiveError] = useState("");
   const [selectedService, setSelectedService] = useState(null);
   const [sharingService, setSharingService] = useState(null);
   const [sharePosterFile, setSharePosterFile] = useState(null);
@@ -177,6 +200,7 @@ export default function Home({ initialTab = "Home" }) {
     date: "",
     time: "",
     location: "",
+    semester: "",
     description: "",
     poster: "",
     category: "",
@@ -187,8 +211,6 @@ export default function Home({ initialTab = "Home" }) {
   const [birthdaySaving, setBirthdaySaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [services, setServices] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
@@ -205,15 +227,18 @@ export default function Home({ initialTab = "Home" }) {
   const [commentDraft, setCommentDraft] = useState("");
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [activeDevotion, setActiveDevotion] = useState(0);
-  const { markRead } = useUnreadNotifications();
+  const { markRead, unreadCount } = useUnreadNotifications();
+  const {
+    unreadCount: devotionUnreadCount,
+    markRead: markDevotionRead,
+  } = useDailyDevotionUnread();
 
   const [registered, setRegistered] = useState(new Set());
+  const [attendedServices, setAttendedServices] = useState(new Set());
+  const [pendingAttendance, setPendingAttendance] = useState(new Set());
   const user = {
     firstName: authenticatedUser?.fullName?.split(" ")[0] || "Member",
     fullName: authenticatedUser?.fullName || "Member",
-    department: authenticatedUser?.department || "",
-    year: authenticatedUser?.yearOfStudy || "",
-    ministry: authenticatedUser?.ministry || "",
   };
   const sharingUrl = sharingService
     ? new URL(window.location.href)
@@ -297,15 +322,15 @@ export default function Home({ initialTab = "Home" }) {
     ])
       .then(([servicesRecords, announcementRecords, birthdayRecords]) => {
         if (!active) return;
-      const loadedServices = Array.isArray(servicesRecords) ? servicesRecords : [];
-      setServices(loadedServices);
+        const loadedServices = Array.isArray(servicesRecords) ? servicesRecords : [];
+        setServices(loadedServices);
         setAnnouncements(Array.isArray(announcementRecords) ? announcementRecords : []);
         setBirthdays(Array.isArray(birthdayRecords) ? birthdayRecords : []);
-      const sharedServiceId = new URLSearchParams(window.location.search).get("service");
-      const sharedService = loadedServices.find(
-        (service) => String(service.id) === sharedServiceId,
-      );
-      if (sharedService) setSelectedService(sharedService);
+        const sharedServiceId = new URLSearchParams(window.location.search).get("service");
+        const sharedService = loadedServices.find(
+          (service) => String(service.id) === sharedServiceId,
+        );
+        if (sharedService) setSelectedService(sharedService);
       })
       .catch(() => {
         if (active) {
@@ -353,7 +378,7 @@ export default function Home({ initialTab = "Home" }) {
     }
     const timer = window.setTimeout(() => {
       document.getElementById(`birthday-${birthdayId}`)?.scrollIntoView({
-        behavior: shouldReduceMotion ? "auto" : "smooth",
+        behavior: "auto",
         block: "center",
       });
     }, 100);
@@ -384,6 +409,68 @@ export default function Home({ initialTab = "Home" }) {
           setFeedback({
             type: "error",
             message: error.message || "Could not load service likes and comments.",
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [services]);
+
+  useEffect(() => {
+    if (
+      activeTab !== "Services" ||
+      !serviceArchiveView ||
+      canViewFullServiceArchive
+    ) {
+      return undefined;
+    }
+
+    let active = true;
+    setArchiveLoading(true);
+    getArchivedRecords("services")
+      .then(async (items) => {
+        if (!active) return;
+        const openServices = (Array.isArray(items) ? items : []).filter(
+          (service) => service.checkInOpen,
+        );
+        setArchivedServices(openServices);
+        const attendedIds = await getMyServiceAttendance(
+          openServices.map((service) => String(service.id)),
+        );
+        if (active) {
+          setAttendedServices((current) => new Set([...current, ...attendedIds]));
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setArchiveError(error.message || "Could not load recently archived services.");
+        }
+      })
+      .finally(() => {
+        if (active) setArchiveLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    activeTab,
+    serviceArchiveView,
+    canViewFullServiceArchive,
+  ]);
+
+  useEffect(() => {
+    if (services.length === 0) return undefined;
+    let active = true;
+    getMyServiceAttendance(services.map((service) => String(service.id)))
+      .then((serviceIds) => {
+        if (active) setAttendedServices(new Set(serviceIds));
+      })
+      .catch((error) => {
+        if (active) {
+          setFeedback({
+            type: "error",
+            message: error.message || "Could not load service attendance.",
           });
         }
       });
@@ -562,6 +649,29 @@ export default function Home({ initialTab = "Home" }) {
     }
   };
 
+  const checkIn = async (id) => {
+    const serviceId = String(id);
+    if (attendedServices.has(serviceId) || pendingAttendance.has(serviceId)) return;
+    setPendingAttendance((current) => new Set(current).add(serviceId));
+    try {
+      const result = await checkInToService(serviceId);
+      setAttendedServices((current) => new Set(current).add(serviceId));
+      if (result.stats) applyActivityStats(result.stats);
+      setFeedback({ type: "success", message: "Attendance recorded. You earned 5 XP." });
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        message: error.message || "Could not record attendance.",
+      });
+    } finally {
+      setPendingAttendance((current) => {
+        const next = new Set(current);
+        next.delete(serviceId);
+        return next;
+      });
+    }
+  };
+
   const toggleBirthdayLike = async (birthday) => {
     const postId = String(birthday.id);
     if (pendingBirthdayLikes.has(postId)) return;
@@ -630,6 +740,7 @@ export default function Home({ initialTab = "Home" }) {
       date: service?.date ? String(service.date).slice(0, 10) : "",
       time: service?.time || "",
       location: service?.location || service?.venue || "",
+      semester: service?.semester || "Unassigned",
       description: service?.description || "",
       poster: service?.poster || "",
       category: service?.category || "",
@@ -642,8 +753,8 @@ export default function Home({ initialTab = "Home" }) {
   const saveService = async (event) => {
     event.preventDefault();
     const title = serviceForm.title.trim();
-    if (!title || !serviceForm.date) {
-      setFeedback({ type: "error", message: "Add a service title and date." });
+    if (!title || !serviceForm.date || !serviceForm.semester.trim()) {
+      setFeedback({ type: "error", message: "Add a service title, date, and semester." });
       return;
     }
 
@@ -651,6 +762,7 @@ export default function Home({ initialTab = "Home" }) {
     const payload = {
       ...serviceForm,
       title,
+      semester: serviceForm.semester.trim(),
       description: serviceForm.description.trim(),
       location: serviceForm.location.trim(),
       convenerId: serviceForm.convenerId || String(authenticatedUser?.id || ""),
@@ -791,10 +903,10 @@ export default function Home({ initialTab = "Home" }) {
   const uploadBirthdayPoster = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
+    if (!file.type.startsWith("image/") || file.size > MAX_PHOTO_UPLOAD_BYTES) {
       setFeedback({
         type: "error",
-        message: "Select an image smaller than 800KB.",
+        message: `Select an image smaller than ${MAX_PHOTO_UPLOAD_LABEL}.`,
       });
       return;
     }
@@ -814,8 +926,11 @@ export default function Home({ initialTab = "Home" }) {
   const uploadServicePoster = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
-      setFeedback({ type: "error", message: "Select an image smaller than 800KB." });
+    if (!file.type.startsWith("image/") || file.size > MAX_PHOTO_UPLOAD_BYTES) {
+      setFeedback({
+        type: "error",
+        message: `Select an image smaller than ${MAX_PHOTO_UPLOAD_LABEL}.`,
+      });
       return;
     }
     const reader = new FileReader();
@@ -972,54 +1087,56 @@ export default function Home({ initialTab = "Home" }) {
 
   const navigate = (tab) => {
     if (tab === "Profile") {
-      setMenuOpen(false);
-      setSearchOpen(false);
-      routeTo(`${roleSettings.basePath}/profile`);
+      routeTo(`${basePath}/profile`);
       return;
     }
 
     setActiveTab(tab);
-    setMenuOpen(false);
-    setSearchOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
   useEffect(() => {
     if (activeTab === "Announcements") markRead();
   }, [activeTab, markRead]);
 
+  const profileProgress = getProfileProgress(authenticatedUser);
+  const profilePendingCount = authenticatedUser
+    ? profileProgress.totalSteps - profileProgress.completedSteps
+    : 0;
   const shortcuts = [
     {
       label: "Services",
-      icon: CalendarCheck,
+      icon: CalendarDays,
+      badge: services.length,
       color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
       action: () => navigate("Services"),
     },
     {
       label: "Updates",
       icon: Megaphone,
-      color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+      badge: unreadCount,
+      badgeLabel: "unread",
+      color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200",
       action: () => navigate("Announcements"),
     },
     {
       label: "Devotions",
       icon: BookOpen,
-      color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200",
-      action: () => navigate("Devotions"),
+      badge: devotionUnreadCount,
+      color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+      action: () => {
+        markDevotionRead();
+        routeTo("/learn");
+      },
     },
     {
-      label: "Birthdays",
-      icon: Cake,
+      label: "Settings",
+      icon: Settings,
+      badge: profilePendingCount,
+      badgeLabel: "to complete",
       color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200",
-      action: () => navigate("Home"),
+      action: () => routeTo(`${basePath}/settings`),
     },
-  ];
-
-  const tabs = [
-    { label: "Home", icon: UserRound },
-    { label: "Services", icon: CalendarDays },
-    { label: "Announcements", icon: Megaphone },
-    { label: "Profile", icon: UserRound },
   ];
 
   const pageTransition = shouldReduceMotion
@@ -1029,26 +1146,9 @@ export default function Home({ initialTab = "Home" }) {
   const currentDevotion = dailyDevotions[activeDevotion];
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors duration-300 dark:bg-[#0c0d12] dark:text-white">
+    <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 transition-colors duration-300 dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
-        <Header
-          onMenu={setMenuOpen}
-          menuOpen={menuOpen}
-          showSearch
-          searchOpen={searchOpen}
-          search={search}
-          onSearchToggle={() => setSearchOpen((value) => !value)}
-          onSearchChange={(value) => {
-            setSearch(value);
-            if (value.trim() && activeTab !== "Services") {
-              setActiveTab("Services");
-            }
-          }}
-          portalLabel={roleSettings.portalLabel}
-          onNotifications={() =>
-            routeTo(`${roleSettings.basePath}/notifications`)
-          }
-        />
+        <Header />
 
         <AnimatePresence>
           {feedback && (
@@ -1096,80 +1196,47 @@ export default function Home({ initialTab = "Home" }) {
                 className="space-y-8"
               >
                 {/* PERSONAL GREETING */}
-                <section className="page-hero">
-                  <div className="relative z-10 mx-auto max-w-xl">
-                    <motion.div
-                      initial="hidden"
-                      whileInView="visible"
-                      viewport={{ once: true, amount: 0.7 }}
-                      className="relative mx-auto mb-5 flex h-14 w-fit max-w-full min-w-[240px] items-center overflow-hidden rounded-full bg-white/15 pl-4 pr-16 backdrop-blur sm:h-16 sm:min-w-[280px]"
-                    >
-                      <motion.span
-                        variants={{
-                          hidden: { opacity: 0, width: 0 },
-                          visible: {
-                            opacity: 1,
-                            width: "auto",
-                            transition: {
-                              duration: shouldReduceMotion ? 0 : 1.0,
-                              delay: shouldReduceMotion ? 0 : 0.35,
-                              ease: "easeInOut",
-                            },
-                          },
-                        }}
-                        className="overflow-hidden whitespace-nowrap text-sm font-bold sm:text-base"
-                      >
-                        MUST AoG · On fire for Jesus
-                      </motion.span>
-
-                      <motion.img
-                        src={logo}
-                        alt="MUST AoG Logo"
-                        variants={{
-                          hidden: { x: shouldReduceMotion ? 0 : -160 },
-                          visible: {
-                            x: 0,
-                            transition: {
-                              duration: shouldReduceMotion ? 0 : 1.2,
-                              ease: [0.22, 1, 0.36, 1],
-                            },
-                          },
-                        }}
-                        className="absolute right-2 h-10 w-10 rounded-full object-cover ring-2 ring-white/25 sm:right-2.5 sm:h-11 sm:w-11"
-                      />
-                    </motion.div>
-
-                    <p className="text-sm font-medium text-indigo-100">
-                      {timeBasedGreeting()},
-                    </p>
-
-                    <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                      {user.firstName}!
-                    </h1>
-
-                    <p className="mt-3 max-w-md text-sm leading-relaxed text-indigo-50/90">
-                      Grow in faith, stay connected, and be part of what God is
-                      doing in our community.
-                    </p>
-
-                    <div className="mt-6 flex flex-wrap justify-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => navigate("Services")}
-                        className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-indigo-800 shadow-sm transition hover:bg-indigo-50"
-                      >
-                        Explore services
-                        <ArrowRight size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate("Devotions")}
-                        className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-sm font-bold text-white transition hover:bg-white/20"
-                      >
-                        Daily devotion
-                        <BookOpen size={15} />
-                      </button>
+                <section className="ui-card rounded-[28px] border p-5 sm:p-6">
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={logo}
+                      alt="MustAG Logo"
+                      className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover shadow-sm dark:border-white/15 sm:h-14 sm:w-14"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-300">
+                        MustAG · On fire for Jesus
+                      </p>
+                      <p className="mt-1.5 text-sm font-medium text-slate-500 dark:text-slate-400">
+                        {timeBasedGreeting()},
+                      </p>
+                      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                        {user.firstName}!
+                      </h1>
+                      <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                        Grow in faith, stay connected, and be part of what God is
+                        doing in our community.
+                      </p>
                     </div>
+                  </div>
+                </section>
+
+                <section>
+                  <SectionHeading
+                    title="Quick access"
+                    subtitle="Services, updates, devotions, and settings"
+                  />
+                  <div className="grid grid-cols-4 gap-3 sm:flex sm:flex-wrap sm:items-start sm:gap-10 lg:gap-14">
+                    {shortcuts.map((item) => (
+                      <Shortcut
+                        key={item.label}
+                        icon={item.icon}
+                        label={item.label}
+                        badge={item.badge}
+                        badgeLabel={item.badgeLabel}
+                        onClick={item.action}
+                      />
+                    ))}
                   </div>
                 </section>
 
@@ -1204,7 +1271,7 @@ export default function Home({ initialTab = "Home" }) {
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 text-sm text-slate-500 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] dark:text-slate-400">
+                    <div className="ui-card rounded-[24px] border p-5 text-sm text-slate-500 dark:text-slate-400">
                       No birthday celebrations are active today. Add your date of birth in Settings to take part.
                     </div>
                   )}
@@ -1224,84 +1291,19 @@ export default function Home({ initialTab = "Home" }) {
                   )}
                 </section>
 
-                {/* QUICK ACTIONS */}
-                <section>
-                  <SectionHeading
-                    title="Quick access"
-                    subtitle="Everything you need, one tap away"
-                  />
-
-                  <div className="grid grid-cols-4 gap-3 sm:flex sm:justify-between sm:gap-6">
-                    {shortcuts.map((item) => (
-                      <Shortcut key={item.label} {...item} onClick={item.action} />
-                    ))}
-                  </div>
-                </section>
-
-                {/* MEMBER SUMMARY */}
-                <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-                  <div className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
-                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                      <Users size={20} />
-                    </div>
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Department
-                    </p>
-                    <p className="mt-1 truncate text-base font-extrabold text-slate-900 dark:text-white">
-                      {user.department || "Not set"}
-                    </p>
-                  </div>
-
-                  <div className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
-                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                      <Music2 size={20} />
-                    </div>
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Ministry
-                    </p>
-                    <p className="mt-1 truncate text-base font-extrabold text-slate-900 dark:text-white">
-                      {user.ministry || "Member"}
-                    </p>
-                  </div>
-
-                  <div className="col-span-2 rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f] sm:col-span-1">
-                    <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200">
-                      <BookOpen size={20} />
-                    </div>
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Academic year
-                    </p>
-                    <p className="mt-1 truncate text-base font-extrabold text-slate-900 dark:text-white">
-                      {user.year || "Not set"}
-                    </p>
-                  </div>
-                </section>
-
                 {/* UPCOMING SERVICES */}
                 <section>
                   <SectionHeading
                     title="Coming up"
                     subtitle="Don't miss what is happening"
-                    action="See all"
-                    onAction={() => navigate("Services")}
                   />
-                  {canManageContent && (
-                    <button
-                      type="button"
-                      onClick={() => openServiceEditor()}
-                      className="mb-4 inline-flex h-10 items-center gap-2 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800"
-                    >
-                      <Plus size={16} />
-                      Add service
-                    </button>
-                  )}
 
                   {loading ? (
                     <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
                       {[0, 1, 2].map((item) => (
                         <div
                           key={item}
-                          className="w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-[#e5e7eb]/80 bg-white p-4 dark:border-white/[0.08] dark:bg-[#14161f]"
+                          className="ui-card w-[min(78vw,280px)] shrink-0 overflow-hidden rounded-[26px] border p-4"
                         >
                           <div className="skeleton h-36 rounded-2xl" />
                           <div className="skeleton mt-4 h-4 w-2/3 rounded-md" />
@@ -1316,6 +1318,10 @@ export default function Home({ initialTab = "Home" }) {
                           key={service.id}
                           service={service}
                           registered={registered.has(service.id)}
+                          checkInOpen={service.checkInOpen}
+                          attended={attendedServices.has(String(service.id))}
+                          attendancePending={pendingAttendance.has(String(service.id))}
+                          onCheckIn={() => checkIn(service.id)}
                           liked={serviceEngagements[String(service.id)]?.liked ?? false}
                           likePending={pendingLikes.has(String(service.id))}
                           likeCount={serviceEngagements[String(service.id)]?.likeCount ?? 0}
@@ -1332,7 +1338,7 @@ export default function Home({ initialTab = "Home" }) {
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-[26px] border border-[#e5e7eb]/80 bg-white p-8 text-center shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
+                    <div className="ui-card rounded-[26px] border p-8 text-center">
                       <CalendarDays size={30} className="mx-auto text-indigo-400" />
                       <p className="mt-3 font-bold text-slate-900 dark:text-white">
                         No upcoming services yet
@@ -1343,6 +1349,7 @@ export default function Home({ initialTab = "Home" }) {
                     </div>
                   )}
                 </section>
+                <HomeBelowSections />
               </motion.div>
             )}
 
@@ -1365,6 +1372,103 @@ export default function Home({ initialTab = "Home" }) {
                   action={query ? "Clear search" : undefined}
                   onAction={query ? () => setSearch("") : undefined}
                 />
+                <label className="mb-4 block text-sm font-bold text-slate-700 dark:text-slate-200">
+                  Search services
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search title, location, or details"
+                    className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
+                  />
+                </label>
+                <div className="mb-4 flex gap-2">
+                  {[
+                    [false, "Upcoming"],
+                    [true, "Archive"],
+                  ].map(([isArchive, label]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setArchiveError("");
+                        setServiceArchiveView(isArchive);
+                      }}
+                      aria-pressed={serviceArchiveView === isArchive}
+                      className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+                        serviceArchiveView === isArchive
+                          ? "bg-indigo-700 text-white"
+                          : "border border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-[#14161f] dark:text-slate-300"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {serviceArchiveView ? (
+                  canViewFullServiceArchive ? (
+                    <ServiceArchive />
+                  ) : (
+                    <div className="space-y-4">
+                      {archiveError && (
+                        <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">
+                          {archiveError}
+                        </p>
+                      )}
+                      {archiveLoading ? (
+                        <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                          Loading recent archived services…
+                        </p>
+                      ) : archivedServices.length === 0 ? (
+                        <div className="ui-card rounded-[26px] border p-8 text-center">
+                          <CalendarDays size={30} className="mx-auto text-indigo-400" />
+                          <p className="mt-3 font-bold text-slate-900 dark:text-white">
+                            No recent service check-ins
+                          </p>
+                          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                            Archived services appear here while their five-day check-in window is open.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                          {archivedServices.map((service) => {
+                            const attended = attendedServices.has(String(service.id));
+                            const pending = pendingAttendance.has(String(service.id));
+                            return (
+                              <article
+                                key={service.id}
+                                className="ui-card rounded-[24px] border p-5"
+                              >
+                                <p className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                                  Archived service
+                                </p>
+                                <h3 className="mt-2 font-extrabold text-slate-900 dark:text-white">
+                                  {service.title}
+                                </h3>
+                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                  {formatDate(service.date)}{service.time ? ` · ${service.time}` : ""}
+                                </p>
+                                <button
+                                  type="button"
+                                  disabled={attended || pending}
+                                  onClick={() => checkIn(service.id)}
+                                  className={`mt-4 w-full rounded-full px-4 py-2.5 text-sm font-bold disabled:cursor-default ${
+                                    attended
+                                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                                      : "bg-indigo-700 text-white hover:bg-indigo-800"
+                                  }`}
+                                >
+                                  {pending ? "Saving…" : attended ? "Attendance recorded" : "Check in"}
+                                </button>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  <>
                 {canManageContent && (
                   <button
                     type="button"
@@ -1382,6 +1486,10 @@ export default function Home({ initialTab = "Home" }) {
                       key={service.id}
                       service={service}
                       registered={registered.has(service.id)}
+                      checkInOpen={service.checkInOpen}
+                      attended={attendedServices.has(String(service.id))}
+                      attendancePending={pendingAttendance.has(String(service.id))}
+                      onCheckIn={() => checkIn(service.id)}
                       liked={serviceEngagements[String(service.id)]?.liked ?? false}
                       likePending={pendingLikes.has(String(service.id))}
                       likeCount={serviceEngagements[String(service.id)]?.likeCount ?? 0}
@@ -1399,7 +1507,7 @@ export default function Home({ initialTab = "Home" }) {
                 </div>
 
                 {filteredServices.length === 0 && (
-                  <div className="rounded-[28px] border border-[#e5e7eb]/80 bg-white p-10 text-center shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
+                  <div className="ui-card rounded-[28px] border p-10 text-center">
                     <CalendarDays size={32} className="mx-auto text-indigo-400" />
                     <p className="mt-3 font-bold text-slate-900 dark:text-white">
                       No matching services found
@@ -1408,6 +1516,8 @@ export default function Home({ initialTab = "Home" }) {
                       Try another search term or check back soon.
                     </p>
                   </div>
+                )}
+                  </>
                 )}
               </motion.section>
             )}
@@ -1459,7 +1569,7 @@ export default function Home({ initialTab = "Home" }) {
                     {announcements.map((announcement) => (
                       <article
                         key={announcement.id}
-                        className="rounded-[24px] border border-[#e5e7eb]/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]"
+                        className="ui-card rounded-[24px] border p-5"
                       >
                         <div className="flex items-start gap-3.5">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
@@ -1522,7 +1632,7 @@ export default function Home({ initialTab = "Home" }) {
                   ))}
                 </div>
 
-                <article className="overflow-hidden rounded-[28px] border border-[#e5e7eb]/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#14161f]">
+                <article className="ui-card overflow-hidden rounded-[28px] border">
                   <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 text-white sm:p-8">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-100">
                       <BookOpen size={13} />
@@ -1564,7 +1674,7 @@ export default function Home({ initialTab = "Home" }) {
         </main>
       </div>
 
-      <Navibar activeTab={activeTab} onNavigate={navigate} />
+      <Navibar />
       <BirthdayModal />
 
       <Modal
@@ -1629,7 +1739,7 @@ export default function Home({ initialTab = "Home" }) {
               onChange={(event) =>
                 setServiceForm((current) => ({ ...current, title: event.target.value }))
               }
-              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+              className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
             />
           </label>
           <div className="grid grid-cols-2 gap-3">
@@ -1642,7 +1752,7 @@ export default function Home({ initialTab = "Home" }) {
                 onChange={(event) =>
                   setServiceForm((current) => ({ ...current, date: event.target.value }))
                 }
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                className="ui-input mt-1.5 w-full px-3 py-3 text-sm"
               />
             </label>
             <label className="block text-sm font-semibold">
@@ -1653,10 +1763,23 @@ export default function Home({ initialTab = "Home" }) {
                 onChange={(event) =>
                   setServiceForm((current) => ({ ...current, time: event.target.value }))
                 }
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                className="ui-input mt-1.5 w-full px-3 py-3 text-sm"
               />
             </label>
           </div>
+          <label className="block text-sm font-semibold">
+            Semester
+            <input
+              required
+              maxLength={80}
+              value={serviceForm.semester}
+              onChange={(event) =>
+                setServiceForm((current) => ({ ...current, semester: event.target.value }))
+              }
+              placeholder="e.g. Semester 1 2027"
+              className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
+            />
+          </label>
           <label className="block text-sm font-semibold">
             Location
             <input
@@ -1665,7 +1788,7 @@ export default function Home({ initialTab = "Home" }) {
               onChange={(event) =>
                 setServiceForm((current) => ({ ...current, location: event.target.value }))
               }
-              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+              className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
             />
           </label>
           <label className="block text-sm font-semibold">
@@ -1680,11 +1803,11 @@ export default function Home({ initialTab = "Home" }) {
                   description: event.target.value,
                 }))
               }
-              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+              className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
             />
           </label>
           <label className="block text-sm font-semibold">
-            Poster (optional, max 800KB)
+            Poster (optional, max {MAX_PHOTO_UPLOAD_LABEL})
             <input
               type="file"
               accept="image/*"
@@ -1748,7 +1871,7 @@ export default function Home({ initialTab = "Home" }) {
                       title: event.target.value,
                     }))
                   }
-                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                  className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
                 />
               </label>
             )}
@@ -1767,11 +1890,11 @@ export default function Home({ initialTab = "Home" }) {
                     body: event.target.value,
                   }))
                 }
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-white/10 dark:bg-slate-900"
+                className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
               />
             </label>
             <label className="block text-sm font-semibold">
-              Birthday poster (optional, max 800KB)
+              Birthday poster (optional, max {MAX_PHOTO_UPLOAD_LABEL})
               <input
                 type="file"
                 accept="image/*"
@@ -1807,37 +1930,6 @@ export default function Home({ initialTab = "Home" }) {
           </form>
         )}
       </Modal>
-
-      <MenuPanel
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        activeItem={activeTab}
-        profilePhoto={authenticatedUser?.birthdayPhoto}
-        onProfile={() => navigate("Profile")}
-        items={[
-          ...tabs,
-          { label: "Devotions", icon: BookOpen },
-          ...(currentRole === "secretary"
-            ? [
-                { label: "Notices", icon: Megaphone, href: "/secretary/notices" },
-                { label: "Minutes", icon: BookOpen, href: "/secretary/minutes" },
-                { label: "Records", icon: Users, href: "/secretary/records" },
-                { label: "Department", icon: Users, href: "/secretary/department" },
-                { label: "Cell", icon: Users, href: "/secretary/cell" },
-              ]
-            : []),
-          {
-            label: "Settings",
-            icon: Settings,
-            href: `${roleSettings.basePath}/settings`,
-          },
-        ]}
-        onNavigate={(item) => {
-          setMenuOpen(false);
-          if (item.href) routeTo(item.href);
-          else navigate(item.label);
-        }}
-      />
 
       {/* SERVICE DETAILS MODAL */}
       <AnimatePresence>
@@ -1944,7 +2036,7 @@ export default function Home({ initialTab = "Home" }) {
                       maxLength={1000}
                       rows={3}
                       placeholder="Share a comment about this service..."
-                      className="w-full resize-y rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                      className="ui-input w-full resize-y px-4 py-3 text-sm"
                     />
                     <div className="mt-2 flex justify-end">
                       <button
@@ -2069,7 +2161,7 @@ export default function Home({ initialTab = "Home" }) {
                     maxLength={120}
                     required
                     autoComplete="name"
-                    className="mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
                   />
                 </div>
                 <div>
@@ -2086,7 +2178,7 @@ export default function Home({ initialTab = "Home" }) {
                     maxLength={150}
                     required
                     placeholder="e.g. spoken word, dance, drama"
-                    className="mt-1.5 w-full rounded-2xl border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
                   />
                 </div>
                 <div className="flex gap-3 pt-2">

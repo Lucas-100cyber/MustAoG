@@ -5,6 +5,10 @@ import { Cake, Camera, X } from "lucide-react";
 import useAuth from "../context/useAuth.js";
 import { updateCurrentUser } from "../lib/authApi.js";
 import { getBirthdayStatus } from "../lib/birthdayStatus.js";
+import {
+  MAX_PHOTO_UPLOAD_BYTES,
+  MAX_PHOTO_UPLOAD_LABEL,
+} from "../lib/uploadLimits.js";
 
 export default function BirthdayModal() {
   const { user, setUser } = useAuth();
@@ -47,8 +51,8 @@ export default function BirthdayModal() {
   const handlePhoto = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 800 * 1024) {
-      setError("Choose an image smaller than 800KB.");
+    if (!file.type.startsWith("image/") || file.size > MAX_PHOTO_UPLOAD_BYTES) {
+      setError(`Choose an image smaller than ${MAX_PHOTO_UPLOAD_LABEL}.`);
       return;
     }
     const reader = new FileReader();
@@ -116,7 +120,7 @@ export default function BirthdayModal() {
                 <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhoto} className="hidden" />
                 <label className="mt-5 block text-sm font-bold text-slate-700 dark:text-slate-200">
                   Birthday caption
-                  <textarea rows={3} maxLength={280} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Share your birthday message..." className="mt-1.5 w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900" />
+                  <textarea rows={3} maxLength={280} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Share your birthday message..." className="ui-input mt-1.5 w-full resize-none px-4 py-3 font-normal" />
                 </label>
                 {error && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{error}</p>}
                 <button type="button" onClick={saveBirthdayContent} className="mt-5 w-full rounded-full bg-indigo-600 py-3.5 text-sm font-bold text-white transition hover:bg-indigo-700">Save birthday post</button>

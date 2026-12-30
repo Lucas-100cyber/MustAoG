@@ -10,9 +10,15 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { formatDate } from "../lib/formatDate.js";
+
 export default function ServiceCard({
   service,
   registered,
+  checkInOpen,
+  attended,
+  attendancePending,
+  onCheckIn,
   liked,
   likePending,
   likeCount,
@@ -30,15 +36,15 @@ export default function ServiceCard({
     <motion.article
       layout
       whileTap={{ scale: 0.98 }}
-      className="ui-card w-[275px] shrink-0 overflow-hidden rounded-[26px] border border-[#e5e7eb]/70 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      className="ui-card w-[min(78vw,280px)] shrink-0 overflow-hidden rounded-[26px] border"
     >
-      <button type="button" onClick={onOpen} className="block w-full text-left">
+      <button type="button" onClick={onOpen} className="group block w-full text-left">
         <div className="relative h-40 overflow-hidden bg-indigo-100 dark:bg-slate-800">
           {service.poster ? (
             <img
               src={service.poster}
               alt={service.title}
-              className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             />
           ) : (
             <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-800 to-indigo-950">
@@ -46,7 +52,7 @@ export default function ServiceCard({
             </div>
           )}
 
-          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold capitalize text-indigo-800 backdrop-blur">
+          <span className="absolute left-3 top-3 rounded-full border border-white/60 bg-white/85 px-3 py-1 text-xs font-bold capitalize text-indigo-800 shadow-sm backdrop-blur-md">
             {service.category || "Church event"}
           </span>
         </div>
@@ -128,6 +134,21 @@ export default function ServiceCard({
         >
           {registered ? "Registered" : "Register"}
         </button>
+        {(checkInOpen || attended) && (
+          <button
+            type="button"
+            onClick={onCheckIn}
+            disabled={attended || attendancePending}
+            aria-label={`${attended ? "Attendance recorded for" : "Check in to"} ${service.title}`}
+            className={`rounded-full px-3 py-2 text-xs font-bold transition disabled:cursor-default ${
+              attended
+                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                : "bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-emerald-950 dark:hover:text-emerald-300"
+            }`}
+          >
+            {attendancePending ? "Saving..." : attended ? "Attended" : "Check in"}
+          </button>
+        )}
         {canManage && (
           <>
             <button
@@ -153,13 +174,3 @@ export default function ServiceCard({
   );
 }
 
-export const formatDate = (date) => {
-  if (!date) return "Date TBD";
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return "Date TBD";
-  return parsed.toLocaleDateString("en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-};

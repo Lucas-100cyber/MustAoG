@@ -4,6 +4,11 @@ import { X } from "lucide-react";
 
 export default function Modal({ isOpen, onClose, title, children }) {
   const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -13,7 +18,7 @@ export default function Modal({ isOpen, onClose, title, children }) {
 
     const handleEscape = (event) => {
       if (event.key === "Escape") {
-        onClose();
+        onCloseRef.current();
       }
     };
 
@@ -30,13 +35,13 @@ export default function Modal({ isOpen, onClose, title, children }) {
         previouslyFocusedElement.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-end justify-center bg-[#0c0d12]/55 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[9999] flex items-end justify-center bg-[#070912]/55 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -45,7 +50,7 @@ export default function Modal({ isOpen, onClose, title, children }) {
         aria-labelledby="modal-title"
         tabIndex={-1}
         ref={dialogRef}
-        className="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-[#e5e7eb] bg-white p-6 text-slate-900 shadow-2xl shadow-indigo-950/20 dark:border-white/10 dark:bg-[#14161f] dark:text-white sm:rounded-[28px]"
+        className="menu-surface relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-[30px] border p-6 text-slate-900 dark:text-white sm:rounded-[30px] sm:p-7"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-6 flex items-center justify-between gap-4">
@@ -57,9 +62,9 @@ export default function Modal({ isOpen, onClose, title, children }) {
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-[#f3f4f6] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
           >
-            <X size={20} />
+            <X size={19} />
           </button>
         </div>
 

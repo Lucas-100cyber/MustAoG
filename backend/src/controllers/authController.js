@@ -8,13 +8,28 @@ import {
   createUser,
   findActiveUserByEmail,
   findActiveUserById,
+  findActiveUserCredentialsById,
   updateActiveUser,
+  updateActiveUserPassword,
   listActiveUsers,
   listTodaysBirthdays as fetchTodaysBirthdays,
+  anonymizeActiveUser,
 } from "../models/userRepository.js";
+import { normalizeDepartmentList } from "../models/userDepartmentRepository.js";
 
 const sessionCookieName = "must_aog_session";
 const isProduction = process.env.NODE_ENV === "production";
+const profileAvatarIds = new Set([
+  "ocean",
+  "coral",
+  "sunrise",
+  "forest",
+  "violet",
+  "sky",
+  "amber",
+  "berry",
+]);
+const maxProfilePhotoLength = 1_680_000;
 
 if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET must be configured.");
@@ -27,11 +42,12 @@ const publicUserFields = [
   "phone",
   "studentId",
   "department",
+  "departments",
   "programme",
   "yearOfStudy",
   "cellGroup",
   "dateOfBirth",
-  "ministry",
+  "profilePhoto",
   "birthdayPhoto",
   "birthdayCaption",
   "role",
@@ -149,8 +165,102 @@ export async function getCurrentUser(request, response) {
 
 export async function updateCurrentUser(request, response) {
   const updates = request.body ?? {};
+  const profileFields = {
+    phone: 32,
+    studentId: 64,
+    department: 100,
+    programme: 150,
+    yearOfStudy: 32,
+    cellGroup: 100,
+  };
+  const errors = {};
 
-  const user = await updateActiveUser(request.user.id, updates);
+  for (const [field, maxLength] of Object.entries(profileFields)) {
+    if (updates[field] === undefined) continue;
+    if (typeof updates[field] !== "string") {
+      errors[field] = "Enter a valid value.";
+    } else if (updates[field].trim().length > maxLength) {
+      errors[field] = `Must be ${maxLength} characters or fewer.`;
+    }
+  }
+
+  let normalizedDepartments;
+  if (updates.departments !== undefined) {
+    if (!Array.isArray(updates.departments)) {
+      errors.departments = "Choose valid departments.";
+    } else if (updates.departments.length > 20) {
+      errors.departments = "Choose up to 20 departments.";
+    } else if (
+      updates.departments.some(
+        (department) =>
+          typeof department !== "string" ||
+          !department.trim() ||
+          department.trim().length > 100,
+      )
+    ) {
+      errors.departments =
+        "Each department must be 1 to 100 characters.";
+    } else {
+      normalizedDepartments = normalizeDepartmentList(updates.departments);
+    }
+  } else if (typeof updates.department === "string") {
+    normalizedDepartments = normalizeDepartmentList([updates.department]);
+  }
+
+  if (
+    updates.dateOfBirth !== undefined &&
+    typeof updates.dateOfBirth !== "string"
+  ) {
+    errors.dateOfBirth = "Enter a valid date.";
+  }
+
+  if (updates.profilePhoto !== undefined) {
+    if (typeof updates.profilePhoto !== "string") {
+      errors.profilePhoto = "Choose a valid profile picture.";
+    } else if (updates.profilePhoto.length > maxProfilePhotoLength) {
+      errors.profilePhoto = "The profile picture is too large.";
+    } else {
+      const avatarMatch = /^avatar:([a-z0-9-]+)$/.exec(updates.profilePhoto);
+      const isAvatar = avatarMatch && profileAvatarIds.has(avatarMatch[1]);
+      const isImageData = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(
+        updates.profilePhoto,
+      );
+      if (updates.profilePhoto !== "" && !isAvatar && !isImageData) {
+        errors.profilePhoto = "Choose a valid profile picture.";
+      }
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return response.status(400).json({
+      error: "Please correct the profile details.",
+      fields: errors,
+    });
+  }
+
+  if (request.user.role === "cell-admin" && updates.cellGroup !== undefined) {
+    return response.status(403).json({
+      error: "Cell administrators cannot be assigned to a cell group.",
+    });
+  }
+
+  const profileUpdates = { ...updates };
+  delete profileUpdates.department;
+  if (normalizedDepartments !== undefined) {
+    profileUpdates.departments = normalizedDepartments;
+  }
+
+  let user;
+  try {
+    user = await updateActiveUser(request.user.id, profileUpdates);
+  } catch (error) {
+    if (error.code === "ER_DUP_ENTRY" && updates.studentId !== undefined) {
+      return response.status(409).json({
+        error: "That student ID is already associated with another account.",
+      });
+    }
+    throw error;
+  }
 
   if (!user) {
     return response.status(404).json({
@@ -161,6 +271,99 @@ export async function updateCurrentUser(request, response) {
   return response.status(200).json({
     data: publicUser(user),
   });
+}
+
+export async function changePassword(request, response) {
+  const { currentPassword, newPassword } = request.body ?? {};
+
+  if (
+    typeof currentPassword !== "string" ||
+    !currentPassword ||
+    typeof newPassword !== "string" ||
+    !newPassword
+  ) {
+    return response.status(400).json({
+      error: "Current and new passwords are required.",
+    });
+  }
+
+  if (
+    newPassword.length < 8 ||
+    Buffer.byteLength(newPassword, "utf8") > 72
+  ) {
+    return response.status(400).json({
+      error: "New password must be at least 8 characters and at most 72 bytes.",
+    });
+  }
+
+  const credentials = await findActiveUserCredentialsById(request.user.id);
+  if (!credentials) {
+    return response.status(400).json({
+      error: "Account not found.",
+    });
+  }
+
+  const currentMatches =
+    Buffer.byteLength(currentPassword, "utf8") <= 72 &&
+    (await bcrypt.compare(currentPassword, credentials.passwordHash));
+
+  if (!currentMatches) {
+    return response.status(400).json({
+      error: "Current password is incorrect.",
+    });
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  const updated = await updateActiveUserPassword(request.user.id, passwordHash);
+  if (!updated) {
+    return response.status(400).json({
+      error: "Account not found.",
+    });
+  }
+
+  return response.status(200).json({
+    data: { updated: true },
+    message: "Password updated successfully.",
+  });
+}
+
+const accountDeletionReasons = new Set([
+  "no-longer-using",
+  "duplicate-account",
+  "privacy-concerns",
+  "other",
+]);
+
+export async function deleteCurrentUser(request, response) {
+  const { reason, otherReason } = request.body ?? {};
+  if (
+    typeof reason !== "string" ||
+    !accountDeletionReasons.has(reason) ||
+    (reason === "other" &&
+      (typeof otherReason !== "string" ||
+        otherReason.trim().length === 0 ||
+        otherReason.trim().length > 500))
+  ) {
+    return response.status(400).json({
+      error: "Choose a reason for deleting your account.",
+    });
+  }
+
+  const deleted = await anonymizeActiveUser(request.user.id);
+  if (!deleted) {
+    response.clearCookie(sessionCookieName, { path: "/" });
+    return response.status(401).json({
+      error: "This account is no longer active.",
+    });
+  }
+
+  response.clearCookie(sessionCookieName, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+  });
+  return response.status(204).end();
 }
 
 export async function listUsers(request, response) {
@@ -208,27 +411,12 @@ export function logoutUser(_request, response) {
 const requiredFields = [
   "fullName",
   "email",
-  "phone",
-  "studentId",
-  "department",
-  "programme",
-  "yearOfStudy",
-  "cellGroup",
-  "dateOfBirth",
   "password",
-  "confirmPassword",
 ];
 
 const maxLengths = {
   fullName: 120,
   email: 254,
-  phone: 32,
-  studentId: 64,
-  department: 100,
-  programme: 150,
-  yearOfStudy: 32,
-  cellGroup: 100,
-  ministry: 100,
 };
 
 function validateRegistration(body) {
@@ -272,14 +460,6 @@ function validateRegistration(body) {
       "Password must be at least 8 characters and at most 72 bytes.";
   }
 
-  if (
-    typeof body.password === "string" &&
-    typeof body.confirmPassword === "string" &&
-    body.password !== body.confirmPassword
-  ) {
-    errors.confirmPassword = "Passwords do not match.";
-  }
-
   return errors;
 }
 
@@ -306,17 +486,6 @@ export async function registerUser(request, response) {
     const user = await createUser({
       fullName: body.fullName.trim(),
       email: body.email.trim().toLowerCase(),
-      phone: body.phone.trim(),
-      studentId: body.studentId.trim(),
-      department: body.department.trim(),
-      programme: body.programme.trim(),
-      yearOfStudy: body.yearOfStudy.trim(),
-      cellGroup: body.cellGroup.trim(),
-      ministry:
-        typeof body.ministry === "string"
-          ? body.ministry.trim()
-          : "",
-      dateOfBirth: body.dateOfBirth.trim(),
       passwordHash,
     });
 
@@ -327,8 +496,7 @@ export async function registerUser(request, response) {
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") {
       return response.status(409).json({
-        error:
-          "An account with that email address or student ID already exists.",
+        error: "An account with that email address already exists.",
       });
     }
 

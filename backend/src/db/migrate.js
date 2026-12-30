@@ -28,7 +28,13 @@ export async function migrateDatabase(database = pool) {
 
     const migrationPath = new URL(file, migrationsDirectory);
     const migration = await readFile(fileURLToPath(migrationPath), "utf8");
-    await database.query(migration);
+    const statements = migration
+      .split(";")
+      .map((statement) => statement.trim())
+      .filter(Boolean);
+    for (const statement of statements) {
+      await database.query(statement);
+    }
     await database.execute("INSERT INTO schema_migrations (name) VALUES (?)", [
       migrationName,
     ]);

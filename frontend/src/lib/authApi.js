@@ -130,7 +130,7 @@ export async function loginAccount(email, password, rememberMe = false) {
 
     await saveToken(user.token, rememberMe);
 
-    const { token, ...userDetails } = user;
+    const { token: _token, ...userDetails } = user;
 
     return userDetails;
   }
@@ -166,6 +166,21 @@ export function updateCurrentUser(details) {
   });
 }
 
+export function changePassword(details) {
+  return request("/auth/password", {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });
+}
+
+export async function deleteCurrentAccount(details) {
+  await request("/auth/me", {
+    method: "DELETE",
+    body: JSON.stringify(details),
+  });
+  await removeToken();
+}
+
 // -------------------- RECORDS --------------------
 
 export function getRecords(section) {
@@ -174,6 +189,20 @@ export function getRecords(section) {
   }
 
   return request(`/records/${encodeURIComponent(section)}`);
+}
+
+export function getArchivedRecords(section) {
+  if (!section) {
+    throw new Error("An archive section is required.");
+  }
+  return request(`/records/${encodeURIComponent(section)}/archive`);
+}
+
+export function getServiceSemesterLogs(semester = "") {
+  const params = new URLSearchParams();
+  if (semester) params.set("semester", semester);
+  const query = params.toString();
+  return request(`/records/services/semester-logs${query ? `?${query}` : ""}`);
 }
 
 export function createRecord(section, details) {
@@ -376,9 +405,141 @@ export function createServiceComment(serviceId, body) {
   );
 }
 
+// -------------------- MEMBER ACTIVITY --------------------
+
+export function getMyActivityStats() {
+  return request("/member-activity/stats");
+}
+
+export function recordMyAppActivity() {
+  return request("/member-activity/heartbeat", { method: "POST" });
+}
+
+export function getMyServiceAttendance(serviceIds) {
+  if (serviceIds.length === 0) return Promise.resolve([]);
+  const params = new URLSearchParams({ serviceIds: serviceIds.join(",") });
+  return request(`/member-activity/attendance?${params.toString()}`);
+}
+
+export function checkInToService(serviceId) {
+  return request(
+    `/member-activity/attendance/${encodeURIComponent(serviceId)}`,
+    { method: "POST" },
+  );
+}
+
 // -------------------- COMMUNITY --------------------
 
 export function getCommunityOverview() {
   return request("/community/overview");
+}
+
+export function getCommunityChatGroups() {
+  return request("/community-chat/groups");
+}
+
+export function getCommunityChatMessages(group, after = "0") {
+  const cursor = new URLSearchParams({ after });
+  return request(
+    `/community-chat/groups/${encodeURIComponent(group.scopeType)}/${encodeURIComponent(group.scopeValue)}/messages?${cursor}`,
+  );
+}
+
+export function sendCommunityChatMessage(group, body) {
+  return request(
+    `/community-chat/groups/${encodeURIComponent(group.scopeType)}/${encodeURIComponent(group.scopeValue)}/messages`,
+    {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    },
+  );
+}
+
+// -------------------- CELL COMMUNITY --------------------
+
+export function getMyCell() {
+  return request("/cells/mine");
+}
+
+export function createCellPost(details) {
+  return request("/cells/mine/posts", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function getCellPostComments(postId) {
+  return request(`/cells/posts/${encodeURIComponent(postId)}/comments`);
+}
+
+export function createCellPostComment(postId, body) {
+  return request(`/cells/posts/${encodeURIComponent(postId)}/comments`, {
+    method: "POST",
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function createCellEvent(details) {
+  return request("/cells/mine/events", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function createCellContribution(details) {
+  return request("/cells/mine/contributions", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function getCellAdminOverview() {
+  return request("/cells/admin");
+}
+
+export function assignCellLeaders(cellId, leaders) {
+  return request(`/cells/admin/cells/${encodeURIComponent(cellId)}/leaders`, {
+    method: "PUT",
+    body: JSON.stringify({ leaders }),
+  });
+}
+
+export function sendCellNotification(cellId, details) {
+  return request(
+    `/cells/admin/cells/${encodeURIComponent(cellId)}/notifications`,
+    {
+      method: "POST",
+      body: JSON.stringify(details),
+    },
+  );
+}
+
+// -------------------- CHURCH LEADERSHIP --------------------
+
+export function getChurchLeadership() {
+  return request("/church-leadership");
+}
+
+export function assignChurchLeadershipRole(userId, role) {
+  return request(`/church-leadership/${encodeURIComponent(userId)}`, {
+    method: "PUT",
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function assignChurchCellOffice(cellId, position, userId) {
+  return request(
+    `/church-leadership/cell-offices/${encodeURIComponent(cellId)}/${encodeURIComponent(position)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ userId }),
+    },
+  );
+}
+
+export function removeChurchLeader(userId) {
+  return request(`/church-leadership/${encodeURIComponent(userId)}`, {
+    method: "DELETE",
+  });
 }
  

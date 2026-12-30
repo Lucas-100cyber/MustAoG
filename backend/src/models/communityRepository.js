@@ -9,11 +9,28 @@ export async function getCommunityOverview() {
          WHERE status = 'active'`,
       ),
       pool.execute(
-        `SELECT department AS name, COUNT(*) AS memberCount
-         FROM users
-         WHERE status = 'active' AND department IS NOT NULL AND department <> ''
-         GROUP BY department
-         ORDER BY memberCount DESC
+        `SELECT departments.name AS name,
+                COUNT(DISTINCT departments.user_id) AS memberCount
+         FROM (
+           SELECT ud.user_id, TRIM(ud.department) AS name
+           FROM user_departments ud
+           JOIN users u ON u.id = ud.user_id
+           WHERE u.status = 'active' AND TRIM(ud.department) <> ''
+           UNION
+           SELECT u.id AS user_id, TRIM(u.department) AS name
+           FROM users u
+           WHERE u.status = 'active'
+             AND u.department IS NOT NULL
+             AND TRIM(u.department) <> ''
+             AND NOT EXISTS (
+               SELECT 1
+               FROM user_departments ud
+               WHERE ud.user_id = u.id
+                 AND ud.department = TRIM(u.department)
+             )
+         ) departments
+         GROUP BY departments.name
+         ORDER BY memberCount DESC, departments.name ASC
          LIMIT 12`,
       ),
       pool.execute(
