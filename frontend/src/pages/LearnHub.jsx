@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Brain,
@@ -9,6 +10,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Flame,
+  Heart,
   Lightbulb,
   MessageCircle,
   Play,
@@ -18,7 +20,6 @@ import {
   Star,
   Timer,
   Trophy,
-  X,
   Zap,
 } from "lucide-react";
 import Header from "../components/Header.jsx";
@@ -27,6 +28,9 @@ import PageHeading from "../components/PageHeading.jsx";
 import SectionHeading from "../components/SectionHeading.jsx";
 import useDailyDevotionUnread from "../hooks/useDailyDevotionUnread.js";
 import useAuth from "../context/useAuth.js";
+import BibleQuizGame from "../components/BibleQuizGame.jsx";
+import RapidRecognitionGame from "../components/RapidRecognitionGame.jsx";
+import FlashCardGame from "../components/FlashCardGame.jsx";
 
 const cardClass = "ui-card rounded-[26px] border p-5 sm:p-6";
 const buttonClass =
@@ -54,24 +58,6 @@ const verses = [
     reference: "Micah 6:8",
     text: "Act justly, love mercy, and walk humbly with your God.",
     thought: "Choose one small way to practice mercy today.",
-  },
-];
-
-const quizQuestions = [
-  {
-    question: "Who interpreted Pharaoh's dreams in Egypt?",
-    answers: ["Joseph", "Daniel", "Moses", "Aaron"],
-    correct: "Joseph",
-  },
-  {
-    question: "Which disciple walked on the water toward Jesus?",
-    answers: ["John", "Peter", "Thomas", "Andrew"],
-    correct: "Peter",
-  },
-  {
-    question: "Who led the Israelites after Moses?",
-    answers: ["Caleb", "Joshua", "Gideon", "Samuel"],
-    correct: "Joshua",
   },
 ];
 
@@ -250,6 +236,8 @@ function localKey(userId, name) {
 
 export default function LearnHub() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activityMode = searchParams.get("activity");
   const shouldReduceMotion = useReducedMotion();
   const { markRead: markDevotionRead } = useDailyDevotionUnread();
 
@@ -265,10 +253,6 @@ export default function LearnHub() {
   const [flashcardStreak, setFlashcardStreak] = useState(0);
   const [flashcardKnown, setFlashcardKnown] = useState(0);
   const [flashcardAgain, setFlashcardAgain] = useState(0);
-  const [quizIndex, setQuizIndex] = useState(0);
-  const [quizAnswer, setQuizAnswer] = useState("");
-  const [quizScore, setQuizScore] = useState(0);
-  const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [recognitionOrder, setRecognitionOrder] = useState(() =>
     shuffledIndexes(recognitionCards.length).slice(0, RECOGNITION_ROUNDS),
   );
@@ -322,7 +306,6 @@ export default function LearnHub() {
     0,
     Math.min(100, (recognitionTimeLeft / RECOGNITION_SECONDS) * 100),
   );
-  const currentQuestion = quizQuestions[quizIndex % quizQuestions.length];
   const scrambledPuzzle = useMemo(
     () => [...puzzleWords].sort((left, right) => right.localeCompare(left)),
     [],
@@ -392,19 +375,6 @@ export default function LearnHub() {
       reflection: "",
       action: "",
     });
-  };
-
-  const answerQuiz = (answer) => {
-    if (quizSubmitted) return;
-    setQuizAnswer(answer);
-    setQuizSubmitted(true);
-    if (answer === currentQuestion.correct) setQuizScore((score) => score + 1);
-  };
-
-  const nextQuizQuestion = () => {
-    setQuizIndex((index) => index + 1);
-    setQuizAnswer("");
-    setQuizSubmitted(false);
   };
 
   const restartFlashcards = () => {
@@ -493,18 +463,191 @@ export default function LearnHub() {
     setPuzzleFeedback("");
   };
 
-  const activityLinks = [
-    ["Flash cards", "#flash-cards"],
-    ["Bible Quiz", "#bible-quiz"],
-    ["Rapid recognition", "#rapid-recognition"],
-    ["Character spotlight", "#character-spotlight"],
-    ["Guess the character", "#guess-character"],
-    ["Scripture puzzle", "#scripture-puzzle"],
-    ["Bible sorting", "#bible-sorting"],
-    ["Prayer warrior", "#prayer-warrior"],
-    ["Sermon review & meditation", "#sermon-review"],
-    ["Daily Bible verse", "#daily-verse"],
-  ];
+  const closeActivity = () =>
+    setSearchParams(
+      activityMode === "interactive-learning"
+        ? {}
+        : activityMode === "sermon-review" || activityMode === "prayer-warrior"
+          ? {}
+          : { activity: "interactive-learning" },
+    );
+
+  if (activityMode) {
+    return (
+      <div className="app-shell min-h-[100dvh] bg-[#f8f9fb] text-slate-900 dark:bg-[#0c0d12] dark:text-white">
+        {activityMode === "rapid-recognition" && (
+          <RapidRecognitionGame onExit={closeActivity} />
+        )}
+
+        {activityMode !== "rapid-recognition" && (
+          <main className="relative mx-auto min-h-[100dvh] max-w-3xl px-4 pb-6 pt-4">
+            <div className="mb-4 flex h-12 items-center">
+              <button
+                type="button"
+                onClick={() =>
+                  setSearchParams(
+                    activityMode === "interactive-learning"
+                      ? {}
+                      : activityMode === "sermon-review" || activityMode === "prayer-warrior"
+                        ? {}
+                        : { activity: "interactive-learning" },
+                  )
+                }
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-indigo-300 hover:text-indigo-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300"
+                aria-label="Back to Learn"
+              >
+                <ArrowLeft size={20} />
+              </button>
+            </div>
+            {activityMode === "interactive-learning" && (
+              <section className={cardClass}>
+                <SectionHeading
+                  title="Interactive learning"
+                  subtitle="Choose an activity to launch its game mode"
+                />
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {[
+                    ["Flash cards", "flashcards", Brain],
+                    ["Bible quiz", "bible-quiz", CheckCircle2],
+                    ["Rapid recognition", "rapid-recognition", Timer],
+                    ["Character spotlight", "character-spotlight", Sparkles],
+                    ["Guess the character", "guess-the-character", Lightbulb],
+                    ["Scripture puzzle", "scripture-puzzle", BookOpen],
+                    ["Bible sorting", "bible-sorting", RotateCw],
+                  ].map(([label, mode, Icon]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setSearchParams({ activity: mode })}
+                      className="flex min-h-20 items-center gap-3 rounded-2xl border border-slate-200 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/10 dark:hover:bg-white/[0.06]"
+                    >
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                        <Icon size={20} />
+                      </span>
+                      <span className="font-extrabold">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {activityMode === "flashcards" && (
+              <FlashCardGame
+                onExit={() =>
+                  setSearchParams({ activity: "interactive-learning" })
+                }
+              />
+            )}
+            {activityMode === "bible-quiz" && (
+              <BibleQuizGame
+                onExit={() =>
+                  setSearchParams({ activity: "interactive-learning" })
+                }
+              />
+            )}
+            {activityMode === "character-spotlight" && (
+              <section className={`${cardClass} ui-card-accent`}>
+                <p className="text-xs font-black uppercase tracking-wider">Character spotlight</p>
+                <h2 className="mt-2 text-3xl font-black">{spotlightOfDay.name}</h2>
+                <p className="mt-2 text-sm font-bold">{spotlightOfDay.title} · {spotlightOfDay.reference}</p>
+                <p className="mt-5 leading-relaxed">{spotlightOfDay.detail}</p>
+                <p className="mt-4 font-bold text-indigo-700">Reflect: {spotlightOfDay.prompt}</p>
+              </section>
+            )}
+            {activityMode === "guess-the-character" && (
+              <section className={cardClass}>
+                <SectionHeading title="Guess the character" subtitle="Who hid the Israelite spies in Jericho?" />
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {["Rahab", "Deborah", "Hannah", "Miriam"].map((answer) => (
+                    <button key={answer} type="button" onClick={() => setGuessAnswer(answer)} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-bold dark:border-white/10">
+                      {answer}
+                    </button>
+                  ))}
+                </div>
+                {guessAnswer && (
+                  <p className="mt-4 font-bold">
+                    {guessAnswer === "Rahab" ? "Correct — Rahab sheltered the spies." : "Not this time. Read Joshua 2."}
+                  </p>
+                )}
+              </section>
+            )}
+            {activityMode === "scripture-puzzle" && (
+              <section className={cardClass}>
+                <SectionHeading title="Scripture puzzle" subtitle="Psalm 119:105" />
+                <div className="mt-4 flex min-h-12 flex-wrap gap-2 rounded-2xl bg-slate-50 p-3 dark:bg-white/[0.04]">
+                  {puzzleOrder.map((word, index) => <span key={`${word}-${index}`} className="rounded-full bg-indigo-100 px-3 py-1.5 font-bold">{word}</span>)}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {scrambledPuzzle.map((word, index) => (
+                    <button key={`${word}-${index}`} type="button" onClick={() => choosePuzzleWord(word)} className={secondaryButtonClass}>{word}</button>
+                  ))}
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <button type="button" disabled={!puzzleComplete} onClick={checkPuzzle} className={buttonClass}>Check order</button>
+                  <button type="button" onClick={resetPuzzle} className={secondaryButtonClass}>Start over</button>
+                </div>
+                {puzzleFeedback && <p className="mt-3 font-bold">{puzzleFeedback}</p>}
+              </section>
+            )}
+            {activityMode === "bible-sorting" && (
+              <section className={cardClass}>
+                <SectionHeading title="Bible sorting" subtitle="Sort books into the Old or New Testament." />
+                <div className="mt-4 space-y-3">
+                  {sortingCards.map(([book, _correct]) => (
+                    <div key={book} className="flex items-center justify-between rounded-2xl bg-slate-50 p-4 dark:bg-white/[0.04]">
+                      <span className="font-black">{book}</span>
+                      <div className="flex gap-2">
+                        {["Old Testament", "New Testament"].map((answer) => (
+                          <button key={answer} type="button" onClick={() => setSortingAnswers((current) => ({ ...current, [book]: answer }))} className="rounded-full border px-3 py-1.5 text-xs font-bold">
+                            {answer}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {activityMode === "prayer-warrior" && (
+              <section className={cardClass}>
+                <SectionHeading title="Prayer warrior" subtitle="Keep prayer requests and mark them as prayed." />
+                <form onSubmit={addPrayerRequest} className="mt-4 flex gap-2">
+                  <input value={prayerDraft} onChange={(event) => setPrayerDraft(event.target.value)} placeholder="Add a prayer request" className="ui-input min-w-0 flex-1 px-4 py-3" />
+                  <button type="submit" className={buttonClass}>Save</button>
+                </form>
+                <div className="mt-4 space-y-2">
+                  {prayerState.value.map((item) => (
+                    <button key={item.id} type="button" onClick={() => setPrayerState((current) => ({ ...current, value: current.value.map((entry) => entry.id === item.id ? { ...entry, prayed: !entry.prayed } : entry) }))} className="w-full rounded-2xl bg-slate-50 px-4 py-3 text-left text-sm font-bold dark:bg-white/[0.04]">
+                      {item.prayed ? "✓ " : ""}{item.body}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {activityMode === "sermon-review" && (
+              <section className={cardClass}>
+                <SectionHeading title="After-service sermon review" subtitle="Reflect and save the next step." />
+                <form onSubmit={saveSermonReview} className="mt-4 grid gap-3">
+                  {[
+                    ["sermon", "Sermon title", true],
+                    ["speaker", "Speaker", false],
+                    ["scripture", "Scripture reference", false],
+                    ["action", "One action to take", false],
+                  ].map(([key, label, required]) => (
+                    <label key={key} className="text-sm font-bold">
+                      {label}
+                      <input required={required} value={reviewDraft[key]} onChange={(event) => setReviewDraft((current) => ({ ...current, [key]: event.target.value }))} className="ui-input mt-1.5 w-full px-3 py-3" />
+                    </label>
+                  ))}
+                  <textarea required value={reviewDraft.reflection} onChange={(event) => setReviewDraft((current) => ({ ...current, reflection: event.target.value }))} rows={4} placeholder="Reflection and meditation" className="ui-input w-full px-3 py-3" />
+                  <button type="submit" className={buttonClass}>Save reflection</button>
+                </form>
+              </section>
+            )}
+          </main>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
@@ -518,24 +661,44 @@ export default function LearnHub() {
             icon={BookOpen}
           />
 
-          <section className={cardClass}>
-            <SectionHeading
-              title="Learning activities"
-              subtitle="Choose an activity to jump straight in"
-            />
-            <div className="mt-4 flex flex-wrap gap-2">
-              {activityLinks.map(([label, href]) => (
-                <a
-                  key={href}
-                  href={href}
-                  className="rounded-full border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/[0.06]"
-                >
-                  {label}
-                </a>
-              ))}
-            </div>
+          <section className="grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                title: "Interactive Learning",
+                subtitle: "Flash cards, quiz, recognition, spotlight, character guess, puzzles, and sorting",
+                icon: Brain,
+                activity: "interactive-learning",
+              },
+              {
+                title: "Sermons",
+                subtitle: "After-service review and meditation",
+                icon: BookOpen,
+                activity: "sermon-review",
+              },
+              {
+                title: "Prayers",
+                subtitle: "Prayer Warrior",
+                icon: Heart,
+                activity: "prayer-warrior",
+              },
+            ].map(({ title, subtitle, icon: Icon, activity }) => (
+              <button
+                key={title}
+                type="button"
+                onClick={() => setSearchParams({ activity })}
+                className={`${cardClass} text-left transition hover:-translate-y-1 hover:border-indigo-300`}
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  <Icon size={22} />
+                </span>
+                <h2 className="mt-4 text-lg font-black">{title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{subtitle}</p>
+              </button>
+            ))}
           </section>
 
+          {/* Legacy full Learn activity sections.
+          <>
           <section id="flash-cards" className={`${cardClass} overflow-hidden`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -667,51 +830,6 @@ export default function LearnHub() {
                   </button>
                 </div>
               </>
-            )}
-          </section>
-
-          <section id="bible-quiz" className={cardClass}>
-            <SectionHeading
-              title="Bible Quiz"
-              subtitle={`Question ${quizIndex + 1} · Score ${quizScore}`}
-            />
-            <p className="mt-4 font-bold text-slate-900 dark:text-white">
-              {currentQuestion.question}
-            </p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {currentQuestion.answers.map((answer) => {
-                const correct = quizSubmitted && answer === currentQuestion.correct;
-                const incorrect = quizSubmitted && answer === quizAnswer && !correct;
-                return (
-                  <button
-                    key={answer}
-                    type="button"
-                    disabled={quizSubmitted}
-                    onClick={() => answerQuiz(answer)}
-                    className={`rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${
-                      correct
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
-                        : incorrect
-                          ? "border-rose-300 bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
-                          : "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/[0.06]"
-                    }`}
-                  >
-                    {answer}
-                  </button>
-                );
-              })}
-            </div>
-            {quizSubmitted && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                  {quizAnswer === currentQuestion.correct
-                    ? "That’s right!"
-                    : `The answer is ${currentQuestion.correct}.`}
-                </p>
-                <button type="button" onClick={nextQuizQuestion} className={buttonClass}>
-                  Next question
-                </button>
-              </div>
             )}
           </section>
 
@@ -1211,6 +1329,8 @@ export default function LearnHub() {
           <Link to="/more" className="inline-flex items-center gap-2 text-sm font-bold text-indigo-700 dark:text-indigo-300">
             More tools and community <MessageCircle size={16} />
           </Link>
+          </>
+          */}
         </main>
       </div>
       <Navibar />

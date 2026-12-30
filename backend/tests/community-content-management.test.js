@@ -46,6 +46,7 @@ test("community managers can manage shared content while members cannot", async 
   let serviceId;
   let birthdayRecordId;
   let birthdayPostId;
+  let semesterId;
 
   try {
     const today = dateKey(getDateParts());
@@ -67,6 +68,15 @@ test("community managers can manage shared content while members cannot", async 
       [JSON.stringify({ title: "Birthday member", body: "Original message" })],
     );
     birthdayRecordId = String(birthdayRecord.insertId);
+
+    const [semester] = await pool.execute(
+      `INSERT INTO academic_semesters
+         (name, starts_at, ends_at, academic_year, is_active)
+       VALUES (?, ?, ?, ?, TRUE)
+       ON DUPLICATE KEY UPDATE is_active = TRUE`,
+      [`Community test ${suffix}`, today, today, "2026/2027"],
+    );
+    semesterId = String(semester.insertId);
 
     const [birthdayPost] = await pool.execute(
       `INSERT INTO birthday_posts
@@ -94,6 +104,8 @@ test("community managers can manage shared content while members cannot", async 
           title: "Updated service",
           date: today,
           semester: "Community test semester",
+          convenerId: manager.id,
+          convenerName: manager.fullName,
         },
       });
     assert.equal(updatedService.status, 200);
@@ -154,16 +166,17 @@ test("community managers can manage shared content while members cannot", async 
     assert.equal(unlikedBirthday.status, 200);
     assert.equal(unlikedBirthday.body.data.likeCount, 0);
 
-    const deniedBirthdayPostEdit = await memberSession
-      .patch(`/api/v1/birthdays/${birthdayPostId}`)
-      .send({ caption: "Unauthorized caption", photo: null });
-    assert.equal(deniedBirthdayPostEdit.status, 403);
-
     const updatedPost = await managerSession
       .patch(`/api/v1/birthdays/${birthdayPostId}`)
       .send({ caption: "Updated caption", photo: null });
     assert.equal(updatedPost.status, 200);
     assert.equal(updatedPost.body.data.caption, "Updated caption");
+
+    const memberEditedPost = await memberSession
+      .patch(`/api/v1/birthdays/${birthdayPostId}`)
+      .send({ caption: "My birthday update", photo: null });
+    assert.equal(memberEditedPost.status, 200);
+    assert.equal(memberEditedPost.body.data.caption, "My birthday update");
 
     const deletedPost = await managerSession.delete(
       `/api/v1/birthdays/${birthdayPostId}`,
@@ -209,6 +222,11 @@ test("community managers can manage shared content while members cannot", async 
     if (birthdayRecordId) {
       await pool.execute("DELETE FROM role_records WHERE id = ?", [
         birthdayRecordId,
+      ]);
+    }
+    if (semesterId) {
+      await pool.execute("DELETE FROM academic_semesters WHERE id = ?", [
+        semesterId,
       ]);
     }
     await pool.execute("DELETE FROM users WHERE id IN (?, ?)", [

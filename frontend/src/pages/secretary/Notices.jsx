@@ -14,6 +14,7 @@ import Navibar from "../../components/Navibar.jsx";
 import Header from "../../components/Header.jsx";
 import PageHeading from "../../components/PageHeading.jsx";
 import Button from "../../components/Button.jsx";
+import Modal from "../../components/Modal.jsx";
 import ServiceArchive from "../../components/ServiceArchive.jsx";
 import {
   createRecord,
@@ -41,7 +42,6 @@ const emptyForm = {
   date: "",
   time: "",
   location: "",
-  semester: "",
   description: "",
   poster: "",
   convenerId: "",
@@ -67,6 +67,8 @@ export default function SecretaryNotices() {
   const [userSearch, setUserSearch] = useState("");
   const [userLoadError, setUserLoadError] = useState("");
   const [form, setForm] = useState(emptyForm);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteSaving, setDeleteSaving] = useState(false);
 
   useEffect(() => {
     const type = searchParams.get("type");
@@ -144,7 +146,6 @@ export default function SecretaryNotices() {
       date: record.date || "",
       time: record.time || "",
       location: record.location || "",
-      semester: record.semester || "Unassigned",
       description: record.description || "",
       poster: record.poster || "",
       convenerId: record.convenerId || "",
@@ -196,13 +197,12 @@ export default function SecretaryNotices() {
         date: form.date,
         time: form.time,
         location: form.location.trim(),
-        semester: form.semester.trim(),
         poster: form.poster,
         convenerId: form.convenerId,
         convenerName: form.convenerName,
       };
-      if (!payload.title || !payload.date || !payload.semester) {
-        return setError("Add a service title, date, and semester.");
+      if (!payload.title || !payload.date) {
+        return setError("Add a service title and date.");
       }
       if (!payload.convenerId) {
         return setError("Choose a convener for this service.");
@@ -228,16 +228,27 @@ export default function SecretaryNotices() {
     }
   };
 
-  const remove = async (record) => {
+  const remove = (record) => {
+    setDeleteTarget(record);
+  };
+
+  const confirmRemove = async () => {
+    if (!deleteTarget || deleteSaving) return;
     setError("");
     setStatusMessage("");
+    setDeleteSaving(true);
     try {
-      await deleteRecord(recordType, record.id);
-      setRecords((current) => current.filter((item) => item.id !== record.id));
-      if (editing?.id === record.id) resetForm();
+      await deleteRecord(recordType, deleteTarget.id);
+      setRecords((current) =>
+        current.filter((item) => item.id !== deleteTarget.id),
+      );
+      if (editing?.id === deleteTarget.id) resetForm();
+      setDeleteTarget(null);
       setStatusMessage("Record removed.");
     } catch (removeError) {
       setError(removeError.message);
+    } finally {
+      setDeleteSaving(false);
     }
   };
 
@@ -498,19 +509,6 @@ export default function SecretaryNotices() {
                       />
                     </label>
                     <label className="block text-sm font-bold sm:col-span-2">
-                      Semester
-                      <input
-                        required
-                        maxLength={80}
-                        value={form.semester}
-                        onChange={(event) =>
-                          setForm((current) => ({ ...current, semester: event.target.value }))
-                        }
-                        placeholder="e.g. Semester 1 2027"
-                        className={inputClass}
-                      />
-                    </label>
-                    <label className="block text-sm font-bold sm:col-span-2">
                       Description
                       <textarea
                         rows={3}
@@ -691,6 +689,42 @@ export default function SecretaryNotices() {
           </motion.div>
         </main>
       </div>
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deleteSaving) setDeleteTarget(null);
+        }}
+        title="Confirm deletion"
+      >
+        {deleteTarget && (
+          <div>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Are you sure you want to delete{" "}
+              <strong>{deleteTarget.title || "this record"}</strong>? This
+              cannot be undone.
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={deleteSaving}
+                onClick={() => setDeleteTarget(null)}
+                className="h-10 rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-700 disabled:opacity-50 dark:border-white/10 dark:text-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteSaving}
+                onClick={confirmRemove}
+                className="h-10 rounded-full bg-rose-600 px-4 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {deleteSaving ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Navibar />
     </div>

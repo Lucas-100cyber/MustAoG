@@ -38,7 +38,12 @@ export default function BirthdayModal() {
     setCaption(user?.birthdayCaption || "");
     const dismissedKey = `must-aog-birthday-dismissed:${user?.id}:${statusDateKey}`;
     const dismissed = window.localStorage.getItem(dismissedKey) === "true";
-    if (!dismissed && (isBirthday || isPromptDay)) setOpen(true);
+    const contentSaved =
+      typeof user?.birthdayContentUpdatedAt === "string" &&
+      user.birthdayContentUpdatedAt.length > 0;
+    if (!dismissed && !contentSaved && (isBirthday || isPromptDay)) {
+      setOpen(true);
+    }
   }, [
     statusDateKey,
     isBirthday,
@@ -46,6 +51,7 @@ export default function BirthdayModal() {
     user?.id,
     user?.birthdayPhoto,
     user?.birthdayCaption,
+    user?.birthdayContentUpdatedAt,
   ]);
 
   const handlePhoto = (event) => {
@@ -68,6 +74,12 @@ export default function BirthdayModal() {
         birthdayCaption: caption.trim(),
       });
       setUser(updated);
+      if (statusDateKey) {
+        window.localStorage.setItem(
+          `must-aog-birthday-dismissed:${user?.id}:${statusDateKey}`,
+          "true",
+        );
+      }
       setOpen(false);
     } catch (saveError) {
       setError(saveError.message);

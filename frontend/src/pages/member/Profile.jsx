@@ -231,7 +231,14 @@ export default function Profile({
 
               <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 dark:border-white/10 sm:grid-cols-4">
                 {[
-                  { icon: Flame, value: activityStats?.streak ?? 0, label: "Streak" },
+                  {
+                    icon: Flame,
+                    value:
+                      (activityStats?.learningStreak ?? 0) > 0
+                        ? activityStats.learningStreak
+                        : (activityStats?.streak ?? 0),
+                    label: "Streak",
+                  },
                   {
                     icon: Clock,
                     value: `${activeHours}h ${formatClockPart(activeMinutes)}m ${formatClockPart(activeRemainderSeconds)}s`,

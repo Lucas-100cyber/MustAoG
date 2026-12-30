@@ -32,6 +32,8 @@ bcrypt hash.
 Role records are available at `GET /api/v1/records/:section` and
 `POST /api/v1/records/:section`. Supported sections are `announcements`,
 `birthdays`, `services`, `cell`, and `profile`.
+Service records require a selected convener (`convenerId` and
+`convenerName`) when they are created or updated.
 
 Authenticated members can read service engagement summaries with
 `GET /api/v1/service-engagement?serviceIds=:id1,:id2`, like or unlike a service

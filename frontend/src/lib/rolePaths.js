@@ -59,7 +59,7 @@ const rolePaths = {
     home: "/secretary",
     profile: "/secretary/profile",
     settings: "/secretary/settings",
-    inbox: "/secretary/notices?type=announcements",
+    inbox: "/secretary?tab=announcements",
     cell: "/secretary/cell",
   },
 };

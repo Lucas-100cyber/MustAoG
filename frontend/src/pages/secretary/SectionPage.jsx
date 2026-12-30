@@ -11,6 +11,7 @@ import Navibar from "../../components/Navibar.jsx";
 import Header from "../../components/Header.jsx";
 import PageHeading from "../../components/PageHeading.jsx";
 import Button from "../../components/Button.jsx";
+import Modal from "../../components/Modal.jsx";
 import {
   createRecord,
   deleteRecord,
@@ -35,6 +36,8 @@ export default function SecretarySectionPage({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ title: "", date: "", body: "" });
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteSaving, setDeleteSaving] = useState(false);
 
   const resolvedActive = activeItem || title;
   const resolvedCategory = category || resolvedActive.toLowerCase();
@@ -117,14 +120,25 @@ export default function SecretarySectionPage({
     }
   };
 
-  const handleRemove = async (id) => {
+  const handleRemove = (record) => {
+    setDeleteTarget(record);
+  };
+
+  const confirmRemove = async () => {
+    if (!deleteTarget || deleteSaving) return;
     setError("");
+    setDeleteSaving(true);
     try {
-      await deleteRecord(section, id);
-      setRecords((current) => current.filter((item) => item.id !== id));
-      if (editing?.id === id) resetForm();
+      await deleteRecord(section, deleteTarget.id);
+      setRecords((current) =>
+        current.filter((item) => item.id !== deleteTarget.id),
+      );
+      if (editing?.id === deleteTarget.id) resetForm();
+      setDeleteTarget(null);
     } catch (removeError) {
       setError(removeError.message);
+    } finally {
+      setDeleteSaving(false);
     }
   };
 
@@ -289,7 +303,7 @@ export default function SecretarySectionPage({
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleRemove(record.id)}
+                            onClick={() => handleRemove(record)}
                             className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-300 dark:hover:bg-rose-950/40"
                           >
                             <Trash2 size={13} />
@@ -305,6 +319,42 @@ export default function SecretarySectionPage({
           </motion.div>
         </main>
       </div>
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deleteSaving) setDeleteTarget(null);
+        }}
+        title="Confirm deletion"
+      >
+        {deleteTarget && (
+          <div>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Are you sure you want to delete{" "}
+              <strong>{deleteTarget.title || "this record"}</strong>? This
+              cannot be undone.
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={deleteSaving}
+                onClick={() => setDeleteTarget(null)}
+                className="h-10 rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-700 disabled:opacity-50 dark:border-white/10 dark:text-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteSaving}
+                onClick={confirmRemove}
+                className="h-10 rounded-full bg-rose-600 px-4 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {deleteSaving ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Navibar />
     </div>

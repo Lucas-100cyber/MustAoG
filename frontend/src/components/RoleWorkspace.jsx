@@ -87,7 +87,6 @@ export default function RoleWorkspace({
     date: "",
     time: "",
     location: "",
-    semester: "",
     description: "",
   });
   const [serviceError, setServiceError] = useState("");
@@ -179,8 +178,8 @@ export default function RoleWorkspace({
   const handleCreateService = async (event) => {
     event.preventDefault();
     setServiceError("");
-    if (!serviceForm.title.trim() || !serviceForm.date || !serviceForm.semester.trim()) {
-      setServiceError("Add a title, date, and semester.");
+    if (!serviceForm.title.trim() || !serviceForm.date) {
+      setServiceError("Add a title and date.");
       return;
     }
     setSavingService(true);
@@ -190,7 +189,6 @@ export default function RoleWorkspace({
         date: serviceForm.date,
         time: serviceForm.time,
         location: serviceForm.location.trim(),
-        semester: serviceForm.semester.trim(),
         description: serviceForm.description.trim(),
         convenerId: user?.id || "",
         convenerName: user?.fullName || "",
@@ -201,7 +199,6 @@ export default function RoleWorkspace({
         date: "",
         time: "",
         location: "",
-        semester: "",
         description: "",
       });
       setServiceModalOpen(false);
@@ -736,19 +733,6 @@ export default function RoleWorkspace({
               />
             </label>
           </div>
-          <label className="block text-sm font-bold">
-            Semester
-            <input
-              required
-              maxLength={80}
-              value={serviceForm.semester}
-              onChange={(event) =>
-                setServiceForm((current) => ({ ...current, semester: event.target.value }))
-              }
-              placeholder="e.g. Semester 1 2027"
-              className={inputClass}
-            />
-          </label>
           <label className="block text-sm font-bold">
             Location
             <input

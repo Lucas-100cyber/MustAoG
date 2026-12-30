@@ -50,6 +50,7 @@ const publicUserFields = [
   "profilePhoto",
   "birthdayPhoto",
   "birthdayCaption",
+  "birthdayContentUpdatedAt",
   "role",
 ];
 

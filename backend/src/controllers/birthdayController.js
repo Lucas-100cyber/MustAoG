@@ -100,13 +100,14 @@ export async function postBirthdayComment(request, response) {
 }
 
 export async function updateBirthdayPostController(request, response) {
-  if (!birthdayPostManagers.has(request.user.role)) {
+  const post = await findPost(request.params.postId, response);
+  if (!post) return;
+  const isOwnPost = String(post.memberId) === String(request.user.id);
+  if (!birthdayPostManagers.has(request.user.role) && !isOwnPost) {
     return response.status(403).json({
       error: "Your account role cannot edit birthday posts.",
     });
   }
-  const post = await findPost(request.params.postId, response);
-  if (!post) return;
   const caption =
     typeof request.body?.caption === "string"
       ? request.body.caption.trim()

@@ -415,6 +415,20 @@ export function recordMyAppActivity() {
   return request("/member-activity/heartbeat", { method: "POST" });
 }
 
+export function awardLearningXp(xp, streak, game = "general") {
+  return request("/member-activity/learning", {
+    method: "POST",
+    body: JSON.stringify({ xp, streak, game }),
+  });
+}
+
+export function getLearningGameStats(game = "") {
+  const params = new URLSearchParams();
+  if (game) params.set("game", game);
+  const query = params.toString();
+  return request(`/member-activity/learning${query ? `?${query}` : ""}`);
+}
+
 export function getMyServiceAttendance(serviceIds) {
   if (serviceIds.length === 0) return Promise.resolve([]);
   const params = new URLSearchParams({ serviceIds: serviceIds.join(",") });
@@ -432,6 +446,17 @@ export function checkInToService(serviceId) {
 
 export function getCommunityOverview() {
   return request("/community/overview");
+}
+
+export function getAcademicSemesters() {
+  return request("/community/semesters");
+}
+
+export function createAcademicSemester(details) {
+  return request("/community/semesters", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
 }
 
 export function getCommunityChatGroups() {

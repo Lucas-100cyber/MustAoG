@@ -7,6 +7,7 @@ import {
   Building2,
   CircleDollarSign,
   CircleHelp,
+  CalendarDays,
   ExternalLink,
   Mail,
   Megaphone,
@@ -19,11 +20,14 @@ import {
   Users,
 } from "lucide-react";
 import Header from "../components/Header.jsx";
+import Modal from "../components/Modal.jsx";
 import Navibar from "../components/Navibar.jsx";
 import PageHeading from "../components/PageHeading.jsx";
 import SectionHeading from "../components/SectionHeading.jsx";
 import useAuth from "../context/useAuth.js";
 import {
+  createAcademicSemester,
+  getAcademicSemesters,
   getCommunityChatGroups,
   getCommunityChatMessages,
   sendCommunityChatMessage,
@@ -365,7 +369,7 @@ function GroupChat() {
   );
 }
 
-function MoreRow({ label, description, icon: Icon, to, href, external = false }) {
+function MoreRow({ label, description, icon: Icon, to, href, onClick, external = false }) {
   const className =
     "group flex w-full items-center gap-4 rounded-2xl px-3 py-3.5 text-left transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-white/[0.05]";
   const content = (
@@ -392,6 +396,13 @@ function MoreRow({ label, description, icon: Icon, to, href, external = false })
       <a className={className} href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
         {content}
       </a>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" className={className} onClick={onClick}>
+        {content}
+      </button>
     );
   }
   return (
@@ -449,6 +460,25 @@ export default function MoreHub() {
   const departments = getDepartments(user);
   const cellGroup = user?.cellGroup?.trim() || "";
   const canManageCommunity = ["secretary", "church-admin", "cell-admin"].includes(user?.role);
+  const canManageSemesters = [
+    "secretary",
+    "cell-admin",
+    "church-admin",
+    "department-director",
+    "superadmin",
+    "program-coordinator",
+  ].includes(user?.role);
+  const [academicSemesters, setAcademicSemesters] = useState([]);
+  const [semesterForm, setSemesterForm] = useState({
+    name: "",
+    startsAt: "",
+    endsAt: "",
+    academicYear: "",
+  });
+  const [semesterSaving, setSemesterSaving] = useState(false);
+  const [semesterFeedback, setSemesterFeedback] = useState(null);
+  const [semesterLoadError, setSemesterLoadError] = useState("");
+  const [semesterModalOpen, setSemesterModalOpen] = useState(false);
   const workspaceTools = [
     ...(user?.role === "secretary"
       ? [
@@ -472,6 +502,72 @@ export default function MoreHub() {
     const target = document.getElementById(location.hash.slice(1));
     target?.scrollIntoView({ behavior: "auto", block: "start" });
   }, [location.hash]);
+
+  useEffect(() => {
+    let active = true;
+    getAcademicSemesters()
+      .then((items) => {
+        if (active) setAcademicSemesters(Array.isArray(items) ? items : []);
+      })
+      .catch((error) => {
+        if (active) setSemesterLoadError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const saveSemester = async (event) => {
+    event.preventDefault();
+    if (semesterSaving) return;
+    setSemesterFeedback(null);
+    if (
+      !semesterForm.name.trim() ||
+      !semesterForm.startsAt ||
+      !semesterForm.endsAt ||
+      !semesterForm.academicYear.trim()
+    ) {
+      setSemesterFeedback({
+        type: "error",
+        message: "Complete the semester name, academic year, start date, and end date.",
+      });
+      return;
+    }
+    if (semesterForm.endsAt < semesterForm.startsAt) {
+      setSemesterFeedback({
+        type: "error",
+        message: "The end date must be on or after the start date.",
+      });
+      return;
+    }
+    setSemesterSaving(true);
+    try {
+      const saved = await createAcademicSemester({
+        name: semesterForm.name.trim(),
+        startsAt: semesterForm.startsAt,
+        endsAt: semesterForm.endsAt,
+        academicYear: semesterForm.academicYear.trim(),
+      });
+      setAcademicSemesters([saved]);
+      setSemesterForm({
+        name: "",
+        startsAt: "",
+        endsAt: "",
+        academicYear: "",
+      });
+      setSemesterFeedback({
+        type: "success",
+        message: "Active semester saved.",
+      });
+    } catch (error) {
+      setSemesterFeedback({
+        type: "error",
+        message: error.message,
+      });
+    } finally {
+      setSemesterSaving(false);
+    }
+  };
 
   return (
     <div className="app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 dark:bg-[#0c0d12] dark:text-white">
@@ -506,6 +602,118 @@ export default function MoreHub() {
               external
             />
           </MoreSection>
+
+          {canManageSemesters && (
+            <Modal
+              isOpen={semesterModalOpen}
+              onClose={() => setSemesterModalOpen(false)}
+              title="Manage active semester"
+            >
+              {semesterLoadError && (
+                <p role="alert" className="mb-4 text-sm font-semibold text-rose-600 dark:text-rose-300">
+                  {semesterLoadError}
+                </p>
+              )}
+              {academicSemesters.find((semester) => semester.isActive) && (
+                <div className="mb-5 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-800/60 dark:bg-indigo-950/40">
+                  <p className="text-xs font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                    Current active semester
+                  </p>
+                  {(() => {
+                    const active = academicSemesters.find((semester) => semester.isActive);
+                    return (
+                      <p className="mt-1 font-extrabold text-slate-900 dark:text-white">
+                        {active.name} · {active.academicYear}
+                      </p>
+                    );
+                  })()}
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Saving a new semester replaces this one.
+                  </p>
+                </div>
+              )}
+              <form onSubmit={saveSemester} className="grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-bold sm:col-span-2">
+                  Semester name
+                  <input
+                    required
+                    maxLength={80}
+                    value={semesterForm.name}
+                    onChange={(event) =>
+                      setSemesterForm((current) => ({ ...current, name: event.target.value }))
+                    }
+                    placeholder="e.g. Semester 1"
+                    className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
+                  />
+                </label>
+                <label className="text-sm font-bold sm:col-span-2">
+                  Academic year
+                  <input
+                    required
+                    maxLength={20}
+                    value={semesterForm.academicYear}
+                    onChange={(event) =>
+                      setSemesterForm((current) => ({
+                        ...current,
+                        academicYear: event.target.value,
+                      }))
+                    }
+                    placeholder="e.g. 2026/2027"
+                    className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
+                  />
+                </label>
+                <label className="text-sm font-bold">
+                  Starts at
+                  <input
+                    type="date"
+                    required
+                    value={semesterForm.startsAt}
+                    onChange={(event) =>
+                      setSemesterForm((current) => ({
+                        ...current,
+                        startsAt: event.target.value,
+                      }))
+                    }
+                    className="ui-input mt-1.5 w-full px-3 py-3 text-sm"
+                  />
+                </label>
+                <label className="text-sm font-bold">
+                  Ends at
+                  <input
+                    type="date"
+                    required
+                    value={semesterForm.endsAt}
+                    onChange={(event) =>
+                      setSemesterForm((current) => ({
+                        ...current,
+                        endsAt: event.target.value,
+                      }))
+                    }
+                    className="ui-input mt-1.5 w-full px-3 py-3 text-sm"
+                  />
+                </label>
+                {semesterFeedback && (
+                  <p
+                    role="status"
+                    className={`sm:col-span-2 text-sm font-semibold ${
+                      semesterFeedback.type === "error"
+                        ? "text-rose-600 dark:text-rose-300"
+                        : "text-emerald-700 dark:text-emerald-300"
+                    }`}
+                  >
+                    {semesterFeedback.message}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={semesterSaving}
+                  className="h-11 rounded-full bg-indigo-700 px-5 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2"
+                >
+                  {semesterSaving ? "Replacing..." : "Replace current semester"}
+                </button>
+              </form>
+            </Modal>
+          )}
 
           <MoreSection id="community" title="Community">
             {departments.length > 0 ? (
@@ -550,6 +758,14 @@ export default function MoreHub() {
             {canManageCommunity && workspaceTools.map(([label, href, Icon]) => (
               <MoreRow key={label} label={label} description="Open your role workspace." icon={Icon} to={href} />
             ))}
+            {canManageSemesters && (
+              <MoreRow
+                label="Manage calendars"
+                description="Set the active semester and academic year for portal services."
+                icon={CalendarDays}
+                onClick={() => setSemesterModalOpen(true)}
+              />
+            )}
           </MoreSection>
 
           <MoreSection id="support" title="Support">

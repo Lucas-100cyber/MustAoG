@@ -20,6 +20,7 @@ import {
   Send,
   Share2,
   Settings,
+  Trash2,
   X,
 } from "lucide-react";
 import timeBasedGreeting from "../../utils/greeting.js";
@@ -40,6 +41,7 @@ import {
   getConvenerActivityRegistrations,
   getMyActivityRegistrations,
   getMyServiceAttendance,
+  getUsers,
   checkInToService,
   getArchivedRecords,
   getRecords,
@@ -161,6 +163,7 @@ export default function Home({ initialTab = "Home" }) {
   const canViewFullServiceArchive = ["secretary", "church-admin", "superadmin"].includes(
     currentRole,
   );
+  const canManageAnnouncements = currentRole === "secretary";
 
   const routeTab = (() => {
     if (initialTab !== "Home") return initialTab;
@@ -200,7 +203,6 @@ export default function Home({ initialTab = "Home" }) {
     date: "",
     time: "",
     location: "",
-    semester: "",
     description: "",
     poster: "",
     category: "",
@@ -211,6 +213,7 @@ export default function Home({ initialTab = "Home" }) {
   const [birthdaySaving, setBirthdaySaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
+  const [convenerUsers, setConvenerUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [services, setServices] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
@@ -734,18 +737,27 @@ export default function Home({ initialTab = "Home" }) {
   };
 
   const openServiceEditor = (service = null) => {
+    if (convenerUsers.length === 0) {
+      getUsers("")
+        .then((users) => setConvenerUsers(Array.isArray(users) ? users : []))
+        .catch((error) =>
+          setFeedback({
+            type: "error",
+            message: error.message || "Could not load conveners.",
+          }),
+        );
+    }
     setServiceEditingId(service?.id ?? null);
     setServiceForm({
       title: service?.title || "",
       date: service?.date ? String(service.date).slice(0, 10) : "",
       time: service?.time || "",
       location: service?.location || service?.venue || "",
-      semester: service?.semester || "Unassigned",
       description: service?.description || "",
       poster: service?.poster || "",
       category: service?.category || "",
-      convenerId: service?.convenerId || String(authenticatedUser?.id || ""),
-      convenerName: service?.convenerName || authenticatedUser?.fullName || "",
+      convenerId: service?.convenerId || "",
+      convenerName: service?.convenerName || "",
     });
     setServiceEditorOpen(true);
   };
@@ -753,8 +765,15 @@ export default function Home({ initialTab = "Home" }) {
   const saveService = async (event) => {
     event.preventDefault();
     const title = serviceForm.title.trim();
-    if (!title || !serviceForm.date || !serviceForm.semester.trim()) {
-      setFeedback({ type: "error", message: "Add a service title, date, and semester." });
+    if (!title || !serviceForm.date) {
+      setFeedback({ type: "error", message: "Add a service title and date." });
+      return;
+    }
+    if (!serviceForm.convenerId || !serviceForm.convenerName) {
+      setFeedback({
+        type: "error",
+        message: "Select a convener before publishing the service.",
+      });
       return;
     }
 
@@ -762,11 +781,10 @@ export default function Home({ initialTab = "Home" }) {
     const payload = {
       ...serviceForm,
       title,
-      semester: serviceForm.semester.trim(),
       description: serviceForm.description.trim(),
       location: serviceForm.location.trim(),
-      convenerId: serviceForm.convenerId || String(authenticatedUser?.id || ""),
-      convenerName: serviceForm.convenerName || authenticatedUser?.fullName || "",
+      convenerId: serviceForm.convenerId,
+      convenerName: serviceForm.convenerName,
     };
     try {
       const saved = serviceEditingId
@@ -816,6 +834,13 @@ export default function Home({ initialTab = "Home" }) {
           current.filter((item) => item.id !== post.id),
         );
         setFeedback({ type: "success", message: "Birthday post removed." });
+      } else if (deleteTarget.kind === "announcement") {
+        const announcement = deleteTarget.item;
+        await deleteRecord("announcements", announcement.id);
+        setAnnouncements((current) =>
+          current.filter((item) => item.id !== announcement.id),
+        );
+        setFeedback({ type: "success", message: "Notification deleted." });
       } else {
         const birthday = deleteTarget.item;
         await deleteRecord("birthdays", birthday.id);
@@ -1117,7 +1142,10 @@ export default function Home({ initialTab = "Home" }) {
       badge: unreadCount,
       badgeLabel: "unread",
       color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200",
-      action: () => navigate("Announcements"),
+      action: () =>
+        currentRole === "secretary"
+          ? routeTo("/secretary/notices")
+          : navigate("Announcements"),
     },
     {
       label: "Devotions",
@@ -1265,6 +1293,10 @@ export default function Home({ initialTab = "Home" }) {
                           onLike={toggleBirthdayLike}
                           onCommentCountChange={updateBirthdayCommentCount}
                           canManage={canManageContent}
+                          canEdit={
+                            String(birthday.memberId) ===
+                            String(authenticatedUser?.id)
+                          }
                           onEdit={(post) => openBirthdayEditor(post, "post")}
                           onRemove={(post) => removeBirthday(post, "post")}
                         />
@@ -1297,7 +1329,6 @@ export default function Home({ initialTab = "Home" }) {
                     title="Coming up"
                     subtitle="Don't miss what is happening"
                   />
-
                   {loading ? (
                     <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
                       {[0, 1, 2].map((item) => (
@@ -1590,6 +1621,21 @@ export default function Home({ initialTab = "Home" }) {
                               </p>
                             )}
                           </div>
+                          {canManageAnnouncements && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteTarget({
+                                  kind: "announcement",
+                                  item: announcement,
+                                })
+                              }
+                              aria-label={`Delete ${announcement.title || "announcement"}`}
+                              className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
                         </div>
                       </article>
                     ))}
@@ -1695,7 +1741,9 @@ export default function Home({ initialTab = "Home" }) {
                     ? deleteTarget.item.title
                     : deleteTarget.kind === "post"
                       ? deleteTarget.item.memberName
-                      : deleteTarget.item.title}
+                      : deleteTarget.kind === "announcement"
+                        ? deleteTarget.item.title || "this notification"
+                        : deleteTarget.item.title}
                 </strong>
                 ? This cannot be undone.
               </p>
@@ -1768,19 +1816,6 @@ export default function Home({ initialTab = "Home" }) {
             </label>
           </div>
           <label className="block text-sm font-semibold">
-            Semester
-            <input
-              required
-              maxLength={80}
-              value={serviceForm.semester}
-              onChange={(event) =>
-                setServiceForm((current) => ({ ...current, semester: event.target.value }))
-              }
-              placeholder="e.g. Semester 1 2027"
-              className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
-            />
-          </label>
-          <label className="block text-sm font-semibold">
             Location
             <input
               maxLength={180}
@@ -1790,6 +1825,31 @@ export default function Home({ initialTab = "Home" }) {
               }
               className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
             />
+          </label>
+          <label className="block text-sm font-semibold">
+            Convener <span className="text-rose-600">*</span>
+            <select
+              required
+              value={serviceForm.convenerId}
+              onChange={(event) => {
+                const selected = convenerUsers.find(
+                  (person) => String(person.id) === event.target.value,
+                );
+                setServiceForm((current) => ({
+                  ...current,
+                  convenerId: event.target.value,
+                  convenerName: selected?.fullName || "",
+                }));
+              }}
+              className="ui-input mt-1.5 w-full px-4 py-3 text-sm"
+            >
+              <option value="">Select a convener</option>
+              {convenerUsers.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.fullName}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="block text-sm font-semibold">
             Description

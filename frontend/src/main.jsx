@@ -13,15 +13,9 @@ import SecretaryMinutes from "./pages/secretary/Minutes.jsx"
 import SecretaryNotices from "./pages/secretary/Notices.jsx"
 import SecretaryRecords from "./pages/secretary/Records.jsx"
 import SecretaryDepartment from "./pages/secretary/Department.jsx"
-import SecretaryHome from "./pages/secretary/Home.jsx"
 import CellWorkspace from "./pages/cell/CellWorkspace.jsx"
-import CellAdminHome from "./pages/cell-admin/Home.jsx"
 import CellAdminOversight from "./pages/cell/CellAdmin.jsx"
 import ChurchLeadership from "./pages/church-admin/Leadership.jsx"
-import ChurchAdminHome from "./pages/church-admin/Home.jsx"
-import DepartmentDirectorHome from "./pages/department-director/Home.jsx"
-import SuperadminHome from "./pages/superadmin/Home.jsx"
-import ProgramCoordinatorHome from "./pages/program-coordinator/Home.jsx"
 import LearnHub from "./pages/LearnHub.jsx"
 import MoreHub, { GroupChatsPage, NotebookPage } from "./pages/MoreHub.jsx"
 import { RoleProfile, RoleSettings } from "./pages/RoleAccountPages.jsx"
@@ -62,7 +56,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/member/settings" element={<MemberSettings />} />
           </Route>
           <Route element={<ProtectedRoute roles={["cell-admin"]} />}>
-            <Route path="/cell-admin" element={<CellAdminHome />} />
+            <Route path="/cell-admin" element={<MemberHome />} />
             <Route path="/cell-admin/home" element={<Navigate to="/cell-admin" replace />} />
             <Route path="/cell-admin/notifications" element={<Navigate to="/cell-admin?tab=announcements" replace />} />
             <Route path="/cell-admin/cells" element={<CellAdminOversight />} />
@@ -70,7 +64,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/cell-admin/settings" element={<RoleSettings />} />
           </Route>
           <Route element={<ProtectedRoute roles={["church-admin"]} />}>
-            <Route path="/church-admin" element={<ChurchAdminHome />} />
+            <Route path="/church-admin" element={<MemberHome />} />
             <Route path="/church-admin/home" element={<Navigate to="/church-admin" replace />} />
             <Route path="/church-admin/notifications" element={<MemberHome initialTab="Announcements" />} />
             <Route path="/church-admin/leadership" element={<ChurchLeadership />} />
@@ -78,7 +72,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/church-admin/settings" element={<RoleSettings />} />
           </Route>
           <Route element={<ProtectedRoute roles={["department-director"]} />}>
-            <Route path="/department-director" element={<DepartmentDirectorHome />} />
+            <Route path="/department-director" element={<MemberHome />} />
             <Route path="/department-director/home" element={<Navigate to="/department-director" replace />} />
             <Route path="/department-director/notifications" element={<MemberHome initialTab="Announcements" />} />
             <Route path="/department-director/profile" element={<RoleProfile />} />
@@ -86,14 +80,14 @@ createRoot(document.getElementById('root')).render(
           </Route>
           <Route path="/project-director" element={<Navigate to="/department-director" replace />} />
           <Route element={<ProtectedRoute roles={["superadmin"]} />}>
-            <Route path="/superadmin" element={<SuperadminHome />} />
+            <Route path="/superadmin" element={<MemberHome />} />
             <Route path="/superadmin/home" element={<Navigate to="/superadmin" replace />} />
             <Route path="/superadmin/notifications" element={<MemberHome initialTab="Announcements" />} />
             <Route path="/superadmin/profile" element={<RoleProfile />} />
             <Route path="/superadmin/settings" element={<RoleSettings />} />
           </Route>
           <Route element={<ProtectedRoute roles={["program-coordinator"]} />}>
-            <Route path="/program-coordinator" element={<ProgramCoordinatorHome />} />
+            <Route path="/program-coordinator" element={<MemberHome />} />
             <Route path="/program-coordinator/home" element={<Navigate to="/program-coordinator" replace />} />
             <Route path="/program-coordinator/notifications" element={<MemberHome initialTab="Announcements" />} />
             <Route path="/program-coordinator/profile" element={<RoleProfile />} />
@@ -101,7 +95,7 @@ createRoot(document.getElementById('root')).render(
           </Route>
           <Route path="/project-coordinator" element={<Navigate to="/program-coordinator" replace />} />
           <Route element={<ProtectedRoute roles={["secretary"]} />}>
-            <Route path="/secretary" element={<SecretaryHome />} />
+            <Route path="/secretary" element={<MemberHome />} />
             <Route path="/secretary/notifications" element={<MemberHome initialTab="Announcements" />} />
             <Route path="/secretary/minutes" element={<SecretaryMinutes />} />
             <Route path="/secretary/notices" element={<SecretaryNotices />} />

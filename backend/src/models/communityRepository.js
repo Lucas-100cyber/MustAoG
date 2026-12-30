@@ -1,5 +1,75 @@
 import pool from "../db/pool.js";
 
+export async function listAcademicSemesters() {
+  const [rows] = await pool.execute(
+    `SELECT id, name, starts_at, ends_at, academic_year, is_active,
+            created_at, updated_at
+     FROM academic_semesters
+     WHERE is_active = TRUE
+     ORDER BY starts_at DESC, id DESC
+     LIMIT 1`,
+  );
+  return rows.map((row) => ({
+    id: String(row.id),
+    name: row.name,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    academicYear: row.academic_year,
+    isActive: Number(row.is_active) > 0,
+  }));
+}
+
+export async function getActiveAcademicSemester() {
+  const [rows] = await pool.execute(
+    `SELECT id, name, starts_at, ends_at, academic_year
+     FROM academic_semesters
+     WHERE is_active = TRUE
+     ORDER BY starts_at DESC, id DESC
+     LIMIT 1`,
+  );
+  const row = rows[0];
+  return row
+    ? {
+        id: String(row.id),
+        name: row.name,
+        startsAt: row.starts_at,
+        endsAt: row.ends_at,
+        academicYear: row.academic_year,
+        isActive: true,
+      }
+    : null;
+}
+
+export async function createAcademicSemester(semester) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("DELETE FROM academic_semesters");
+    const [result] = await connection.execute(
+      `INSERT INTO academic_semesters
+         (name, starts_at, ends_at, academic_year, is_active)
+       VALUES (?, ?, ?, ?, TRUE)`,
+      [
+        semester.name,
+        semester.startsAt,
+        semester.endsAt,
+        semester.academicYear,
+      ],
+    );
+    await connection.commit();
+    return {
+      id: String(result.insertId),
+      ...semester,
+      isActive: true,
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 export async function getCommunityOverview() {
   const [memberResult, departmentResult, cellResult, serviceResult] =
     await Promise.all([

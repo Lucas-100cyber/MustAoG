@@ -1,4 +1,6 @@
 import {
+  awardLearningXp,
+  getLearningGameStats,
   checkInMemberToService,
   getMemberActivityStats,
   listMemberServiceAttendance,
@@ -14,6 +16,33 @@ export async function getMyActivityStats(request, response) {
 
 export async function recordMyActivity(request, response) {
   const stats = await recordMemberActivity(String(request.user.id));
+  return response.status(200).json({ data: stats });
+}
+
+export async function awardLearningActivity(request, response) {
+  const earnedXp =
+    typeof request.body?.xp === "number" ? request.body.xp : 0;
+  const streak =
+    typeof request.body?.streak === "number" ? request.body.streak : 0;
+  const game =
+    typeof request.body?.game === "string"
+      ? request.body.game.trim()
+      : "general";
+  const stats = await awardLearningXp(
+    String(request.user.id),
+    earnedXp,
+    streak,
+    game,
+  );
+  return response.status(200).json({ data: stats });
+}
+
+export async function getLearningActivityStats(request, response) {
+  const game =
+    typeof request.query.game === "string"
+      ? request.query.game.trim()
+      : "";
+  const stats = await getLearningGameStats(String(request.user.id), game);
   return response.status(200).json({ data: stats });
 }
 

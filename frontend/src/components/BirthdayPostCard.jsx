@@ -24,6 +24,7 @@ export default function BirthdayPostCard({
   onLike,
   onCommentCountChange,
   canManage = false,
+  canEdit = false,
   onEdit,
   onRemove,
   legacyRecord = false,
@@ -244,7 +245,7 @@ export default function BirthdayPostCard({
               Share
             </button>
           )}
-          {canManage && (
+          {(canManage || (canEdit && !legacyRecord)) && (
             <div className="ml-auto flex items-center gap-1">
               <button
                 type="button"
@@ -254,14 +255,16 @@ export default function BirthdayPostCard({
               >
                 <Pencil size={16} />
               </button>
-              <button
-                type="button"
-                onClick={() => onRemove(birthday)}
-                aria-label={`Remove ${memberName}'s birthday post`}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
-              >
-                <Trash2 size={16} />
-              </button>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => onRemove(birthday)}
+                  aria-label={`Remove ${memberName}'s birthday post`}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
             </div>
           )}
         </div>

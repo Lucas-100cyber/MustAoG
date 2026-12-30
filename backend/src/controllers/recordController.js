@@ -8,6 +8,7 @@ import {
   updateRecord,
 } from "../models/recordRepository.js";
 import { getServiceDateKey } from "../services/recordLifecycle.js";
+import { getActiveAcademicSemester } from "../models/communityRepository.js";
 
 const sections = new Set([
   "announcements",
@@ -88,10 +89,29 @@ export async function postRecord(request, response) {
   ) {
     return response.status(400).json({ error: "Payload must be an object." });
   }
+  if (section === "services") {
+    if (
+      typeof payload.convenerId !== "string" ||
+      !payload.convenerId.trim() ||
+      typeof payload.convenerName !== "string" ||
+      !payload.convenerName.trim()
+    ) {
+      return response.status(400).json({
+        error: "A convener must be selected for every service.",
+      });
+    }
+  }
 
   if (section === "services") {
     const error = validateServicePayload(payload);
     if (error) return response.status(400).json({ error });
+    const activeSemester = await getActiveAcademicSemester();
+    if (!activeSemester) {
+      return response.status(409).json({
+        error: "Set an active semester before publishing a service.",
+      });
+    }
+    payload.semester = activeSemester.name;
   }
 
   const record = await createRecord(section, role, payload);
@@ -111,10 +131,29 @@ export async function patchRecord(request, response) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return response.status(400).json({ error: "Payload must be an object." });
   }
+  if (section === "services") {
+    if (
+      typeof payload.convenerId !== "string" ||
+      !payload.convenerId.trim() ||
+      typeof payload.convenerName !== "string" ||
+      !payload.convenerName.trim()
+    ) {
+      return response.status(400).json({
+        error: "A convener must be selected for every service.",
+      });
+    }
+  }
 
   if (section === "services") {
     const error = validateServicePayload(payload);
     if (error) return response.status(400).json({ error });
+    const activeSemester = await getActiveAcademicSemester();
+    if (!activeSemester) {
+      return response.status(409).json({
+        error: "Set an active semester before updating a service.",
+      });
+    }
+    payload.semester = activeSemester.name;
   }
 
   const record = await updateRecord(section, role, id, payload);
@@ -147,13 +186,6 @@ function validateServicePayload(payload) {
   }
   if (!getServiceDateKey(payload.date)) {
     return "Enter a valid service date.";
-  }
-  if (
-    typeof payload.semester !== "string" ||
-    !payload.semester.trim() ||
-    payload.semester.trim().length > 80
-  ) {
-    return "Enter the semester for this service.";
   }
   return null;
 }
