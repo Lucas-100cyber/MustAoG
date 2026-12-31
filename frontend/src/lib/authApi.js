@@ -12,21 +12,30 @@ let inMemoryToken = null;
 // -------------------- TOKEN MANAGEMENT --------------------
 
 async function getStoredToken() {
-  if (!isNative) return null;
   if (inMemoryToken) return inMemoryToken;
 
   let value = null;
 
-  try {
-    ({ value } = await Preferences.get({
-      key: TOKEN_KEY,
-    }));
-  } catch {
-    value = window.localStorage.getItem(TOKEN_KEY);
-  }
+  if (isNative) {
+    try {
+      ({ value } = await Preferences.get({
+        key: TOKEN_KEY,
+      }));
+    } catch {
+      value = window.localStorage.getItem(TOKEN_KEY);
+    }
 
-  if (!value) {
-    value = window.localStorage.getItem(TOKEN_KEY);
+    if (!value) {
+      value = window.localStorage.getItem(TOKEN_KEY);
+    }
+  } else {
+    try {
+      value =
+        window.sessionStorage.getItem(TOKEN_KEY) ||
+        window.localStorage.getItem(TOKEN_KEY);
+    } catch {
+      value = window.localStorage.getItem(TOKEN_KEY);
+    }
   }
 
   inMemoryToken = value;
@@ -34,34 +43,55 @@ async function getStoredToken() {
 }
 
 async function saveToken(token, rememberMe) {
-  if (!isNative || !token) return;
+  if (!token) return;
 
   inMemoryToken = token;
 
-  if (rememberMe) {
-    try {
-      await Preferences.set({
-        key: TOKEN_KEY,
-        value: token,
-      });
-    } catch {}
+  if (isNative) {
+    if (rememberMe) {
+      try {
+        await Preferences.set({
+          key: TOKEN_KEY,
+          value: token,
+        });
+      } catch {}
 
+      window.localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      await removeToken();
+    }
+    return;
+  }
+
+  try {
+    window.sessionStorage.removeItem(TOKEN_KEY);
+  } catch {}
+  window.localStorage.removeItem(TOKEN_KEY);
+
+  if (rememberMe) {
     window.localStorage.setItem(TOKEN_KEY, token);
   } else {
-    await removeToken();
+    try {
+      window.sessionStorage.setItem(TOKEN_KEY, token);
+    } catch {}
   }
 }
 
 async function removeToken() {
   inMemoryToken = null;
-  if (!isNative) return;
 
-  try {
-    await Preferences.remove({
-      key: TOKEN_KEY,
-    });
-  } catch {}
+  if (isNative) {
+    try {
+      await Preferences.remove({
+        key: TOKEN_KEY,
+      });
+    } catch {}
+  }
+
   window.localStorage.removeItem(TOKEN_KEY);
+  try {
+    window.sessionStorage.removeItem(TOKEN_KEY);
+  } catch {}
 }
 
 // -------------------- API REQUEST HANDLER --------------------
@@ -91,18 +121,16 @@ async function request(path, options = {}) {
   const payload = await response.json().catch(() => ({}));
 
   if (response.status === 401) {
-    if (isNative) {
-      await removeToken();
-    }
-
-    if (response.status === 502 || response.status === 503 || response.status === 504) {
-      throw new Error(
-        "The server is temporarily unavailable. Please ensure the API and website tunnel are running, then try again.",
-      );
-    }
+    await removeToken();
 
     throw new Error(
       payload.error || "Session expired. Please sign in again.",
+    );
+  }
+
+  if ([502, 503, 504].includes(response.status)) {
+    throw new Error(
+      "The server is temporarily unavailable. Please ensure the API and website tunnel are running, then try again.",
     );
   }
 
@@ -123,19 +151,17 @@ export async function loginAccount(email, password, rememberMe = false) {
     body: JSON.stringify({ email, password, rememberMe }),
   });
 
-  if (isNative) {
-    if (!user.token) {
-      throw new Error("Authentication token was not received.");
-    }
+  const { token, ...userDetails } = user;
 
-    await saveToken(user.token, rememberMe);
-
-    const { token: _token, ...userDetails } = user;
-
-    return userDetails;
+  if (isNative && !token) {
+    throw new Error("Authentication token was not received.");
   }
 
-  return user;
+  if (token) {
+    await saveToken(token, rememberMe);
+  }
+
+  return userDetails;
 }
 
 export function registerAccount(details) {

@@ -29,6 +29,15 @@ Authenticated members can change their password at
 `newPassword`; the new password must be 8 to 72 bytes and is stored as a
 bcrypt hash.
 
+`POST /api/v1/auth/login` returns the session JWT in `data.token` for all
+clients and also sets the HttpOnly `must_aog_session` cookie for browser
+clients. Browser requests use the bearer token when available, with the cookie
+as a fallback, so authentication works when the frontend and API are on
+different sites (for example separate Render subdomains). In production or on
+Render the cookie uses `SameSite=None; Secure`; set `COOKIE_SAME_SITE=lax` or
+`COOKIE_SAME_SITE=none` to override that behavior explicitly. Native clients
+continue to receive the bearer token without a cookie.
+
 Role records are available at `GET /api/v1/records/:section` and
 `POST /api/v1/records/:section`. Supported sections are `announcements`,
 `birthdays`, `services`, `cell`, and `profile`.

@@ -19,6 +19,15 @@ import { normalizeDepartmentList } from "../models/userDepartmentRepository.js";
 
 const sessionCookieName = "must_aog_session";
 const isProduction = process.env.NODE_ENV === "production";
+const configuredSameSite = (process.env.COOKIE_SAME_SITE || "")
+  .trim()
+  .toLowerCase();
+const isCrossSiteDeployment =
+  configuredSameSite === "none" ||
+  (configuredSameSite !== "lax" &&
+    (isProduction || process.env.RENDER === "true"));
+const sessionCookieSameSite = isCrossSiteDeployment ? "none" : "lax";
+const sessionCookieSecure = isProduction || isCrossSiteDeployment;
 const profileAvatarIds = new Set([
   "ocean",
   "coral",
@@ -77,19 +86,27 @@ function createSessionToken(user, rememberMe) {
   );
 }
 
-function setSessionCookie(response, token, rememberMe) {
-  const cookieOptions = {
+function sessionCookieOptions() {
+  return {
     httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
+    secure: sessionCookieSecure,
+    sameSite: sessionCookieSameSite,
     path: "/",
   };
+}
+
+function setSessionCookie(response, token, rememberMe) {
+  const cookieOptions = sessionCookieOptions();
 
   if (rememberMe) {
     cookieOptions.maxAge = 365 * 24 * 60 * 60 * 1000;
   }
 
   response.cookie(sessionCookieName, token, cookieOptions);
+}
+
+function clearSessionCookie(response) {
+  response.clearCookie(sessionCookieName, sessionCookieOptions());
 }
 
 export async function loginUser(request, response) {
@@ -125,24 +142,20 @@ export async function loginUser(request, response) {
   const rememberMe = request.body?.rememberMe === true;
   const token = createSessionToken(user, rememberMe);
 
-  // Native apps receive a bearer token instead of relying on cookies.
+  // Native apps rely on the bearer token; browsers use both the HttpOnly
+  // cookie and the token fallback for cross-site deployments such as Render.
   if (
-    request.get("x-app-platform") === "android" ||
-    request.get("x-app-platform") === "ios"
+    request.get("x-app-platform") !== "android" &&
+    request.get("x-app-platform") !== "ios"
   ) {
-    return response.status(200).json({
-      data: {
-        ...publicUser(user),
-        token,
-      },
-    });
+    setSessionCookie(response, token, rememberMe);
   }
 
-  // Website continues using HTTP-only cookie authentication.
-  setSessionCookie(response, token, rememberMe);
-
   return response.status(200).json({
-    data: publicUser(user),
+    data: {
+      ...publicUser(user),
+      token,
+    },
   });
 }
 
@@ -150,9 +163,7 @@ export async function getCurrentUser(request, response) {
   const user = await findActiveUserById(request.user.id);
 
   if (!user) {
-    response.clearCookie(sessionCookieName, {
-      path: "/",
-    });
+    clearSessionCookie(response);
 
     return response.status(401).json({
       error: "Session is no longer valid.",
@@ -352,18 +363,13 @@ export async function deleteCurrentUser(request, response) {
 
   const deleted = await anonymizeActiveUser(request.user.id);
   if (!deleted) {
-    response.clearCookie(sessionCookieName, { path: "/" });
+    clearSessionCookie(response);
     return response.status(401).json({
       error: "This account is no longer active.",
     });
   }
 
-  response.clearCookie(sessionCookieName, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-  });
+  clearSessionCookie(response);
   return response.status(204).end();
 }
 
@@ -399,13 +405,7 @@ export async function listTodaysBirthdays(request, response) {
 }
 
 export function logoutUser(_request, response) {
-  response.clearCookie(sessionCookieName, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-  });
-
+  clearSessionCookie(response);
   return response.status(204).end();
 }
 

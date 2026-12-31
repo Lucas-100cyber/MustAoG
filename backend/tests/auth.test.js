@@ -45,6 +45,7 @@ test("login fetches the stored account role and establishes an HTTP-only session
     assert.equal("ministry" in response.body.data, false);
     assert.equal(response.body.data.profilePhoto, null);
     assert.equal("passwordHash" in response.body.data, false);
+    assert.equal(typeof response.body.data.token, "string");
     assert.match(response.headers["set-cookie"][0], /HttpOnly/i);
     assert.doesNotMatch(response.headers["set-cookie"][0], /(?:Max-Age|Expires)=/i);
 
@@ -52,6 +53,12 @@ test("login fetches the stored account role and establishes an HTTP-only session
     assert.equal(currentUser.status, 200);
     assert.equal(currentUser.body.data.role, "secretary");
     assert.equal("ministry" in currentUser.body.data, false);
+
+    const tokenCurrentUser = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${response.body.data.token}`);
+    assert.equal(tokenCurrentUser.status, 200);
+    assert.equal(tokenCurrentUser.body.data.role, "secretary");
 
     const updatedProfile = await agent.patch("/api/v1/auth/me").send({
       phone: "0999123456",
