@@ -508,6 +508,18 @@ test("origin checks allow the deployed frontend and native shells but reject unk
     .send({ email });
   assert.equal(mobile.status, 200, mobile.text);
 
+  for (const loopbackOrigin of [
+    "http://localhost:5174",
+    "http://127.0.0.1:4173",
+    "http://[::1]:5173",
+  ]) {
+    const loopback = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .set("Origin", loopbackOrigin)
+      .send({ email });
+    assert.equal(loopback.status, 200, `${loopbackOrigin}: ${loopback.text}`);
+  }
+
   const rejected = await request(app)
     .post("/api/v1/auth/forgot-password")
     .set("Origin", "https://evil.example")

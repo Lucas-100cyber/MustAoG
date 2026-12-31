@@ -53,10 +53,35 @@ function requestOwnOrigins(request) {
   return origins;
 }
 
+function isLoopbackOrigin(origin) {
+  try {
+    const parsed = new URL(normalizeOrigin(origin));
+    if (parsed.protocol === "capacitor:" || parsed.protocol === "ionic:") {
+      return parsed.hostname === "localhost";
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return false;
+    }
+    if (["localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"].includes(parsed.hostname)) {
+      return true;
+    }
+    if (process.env.NODE_ENV === "production") return false;
+    return (
+      /^10\./.test(parsed.hostname) ||
+      /^192\.168\./.test(parsed.hostname) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(parsed.hostname) ||
+      parsed.hostname.endsWith(".local")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function isAllowedOrigin(origin, request = null) {
   const normalized = normalizeOrigin(origin);
   if (!normalized) return false;
   if (allowedOrigins.includes(normalized)) return true;
+  if (isLoopbackOrigin(normalized)) return true;
   if (request && requestOwnOrigins(request).includes(normalized)) return true;
   return false;
 }
@@ -82,6 +107,11 @@ app.use((request, response, next) => {
   const originHeader = request.get("origin");
   if (!originHeader) return next();
   if (isAllowedOrigin(originHeader, request)) return next();
+  if (process.env.NODE_ENV !== "test") {
+    console.warn(
+      `Blocked request origin: ${originHeader}. Allowed origins: ${allowedOrigins.join(", ")} (plus loopback and same-origin)`,
+    );
+  }
   return response.status(403).json({ error: "Request origin is not allowed." });
 });
 
