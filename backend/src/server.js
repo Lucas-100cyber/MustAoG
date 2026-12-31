@@ -15,7 +15,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 try {
   await pool.query("SELECT 1");
-  await migrateDatabase();
+  await migrateDatabase(pool);
   logPushConfiguration();
   startBirthdayScheduler();
   startRecordArchiveScheduler();
