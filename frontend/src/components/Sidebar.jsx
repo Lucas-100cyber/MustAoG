@@ -1,12 +1,17 @@
 import {
   ArrowLeft,
+  BookOpen,
   BookOpenText,
+  Building2,
   House,
   Inbox,
   LayoutGrid,
   Network,
+  NotebookPen,
   Settings,
+  ShieldCheck,
   UserRound,
+  Users,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
@@ -40,6 +45,33 @@ export default function Sidebar({ title = "", backPath = "" }) {
     { label: "More", icon: LayoutGrid, href: "/more", group: "more" },
   ];
 
+  const roleLinks = [
+    ...(user?.role === "secretary"
+      ? [
+          { label: "Minutes & records", icon: NotebookPen, href: "/secretary/minutes" },
+          { label: "Notices & services", icon: BookOpen, href: "/secretary/notices" },
+          { label: "Records", icon: BookOpenText, href: "/secretary/records" },
+        ]
+      : []),
+    ...(user?.role === "church-admin"
+      ? [{ label: "Leadership", icon: Users, href: "/church-admin/leadership" }]
+      : []),
+    ...(user?.role === "superadmin"
+      ? [
+          { label: "Users & roles", icon: Users, href: "/superadmin/users" },
+          { label: "Leadership", icon: ShieldCheck, href: "/superadmin/leadership" },
+        ]
+      : []),
+    ...(user?.role === "cell-admin"
+      ? [{ label: "Cell oversight", icon: Network, href: "/cell-admin/cells" }]
+      : []),
+    ...(["church-admin", "superadmin", "secretary", "department-director"].includes(
+      user?.role,
+    )
+      ? [{ label: "Departments", icon: Building2, href: "/departments" }]
+      : []),
+  ];
+
   const isNavActive = ({ href, group }) => {
     if (group === "home") {
       return (
@@ -59,8 +91,8 @@ export default function Sidebar({ title = "", backPath = "" }) {
     if (group === "more") {
       return (
         matchesPath(pathname, href) ||
-        ["/notebook", "/group-chats", "/tools/"].some((morePath) =>
-          matchesPath(pathname, morePath),
+        ["/notebook", "/group-chats", "/tools/", "/departments", "/reports"].some(
+          (morePath) => matchesPath(pathname, morePath),
         )
       );
     }
@@ -149,6 +181,33 @@ export default function Sidebar({ title = "", backPath = "" }) {
             );
           })}
         </div>
+        {roleLinks.length > 0 && (
+          <>
+            <p className="px-3 pb-2 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--app-muted)]">
+              Workspace
+            </p>
+            <div className="space-y-1">
+              {roleLinks.map(({ label, icon: Icon, href }) => {
+                const active = matchesPath(pathname, href);
+                return (
+                  <Link
+                    key={label}
+                    to={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                      active
+                        ? "bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-inset ring-indigo-200/60 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+                        : "text-[var(--app-muted)] hover:bg-slate-50 hover:text-[var(--app-text)] dark:hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    <Icon aria-hidden="true" size={18} strokeWidth={active ? 2.2 : 1.85} />
+                    <span className="truncate">{label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </>
+        )}
       </nav>
 
       <div className="shrink-0 border-t border-[var(--app-border)] p-3">

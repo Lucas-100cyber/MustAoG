@@ -156,7 +156,7 @@ export async function changeCellLeadershipPosition({
     if (
       adminRows.length === 0 ||
       adminRows[0].status !== "active" ||
-      adminRows[0].role !== roles.CHURCH_ADMIN
+      ![roles.CHURCH_ADMIN, roles.SUPERADMIN].includes(adminRows[0].role)
     ) {
       await connection.rollback();
       return { forbidden: true };
@@ -314,7 +314,7 @@ export async function changeLeadershipRole(targetUserId, adminUserId, newRole) {
     if (
       adminRows.length === 0 ||
       adminRows[0].status !== "active" ||
-      adminRows[0].role !== roles.CHURCH_ADMIN
+      ![roles.CHURCH_ADMIN, roles.SUPERADMIN].includes(adminRows[0].role)
     ) {
       await connection.rollback();
       return { forbidden: true };

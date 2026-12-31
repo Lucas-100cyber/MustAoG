@@ -157,9 +157,9 @@ export default function Login() {
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <label htmlFor="password" className="text-sm font-bold text-slate-800 dark:text-slate-100">Password</label>
-                <button type="button" className="text-xs font-bold text-indigo-700 hover:text-indigo-800 dark:text-indigo-300 dark:hover:text-indigo-200">
+                <Link to="/forgot-password" className="text-xs font-bold text-indigo-700 hover:text-indigo-800 dark:text-indigo-300 dark:hover:text-indigo-200">
                   Forgot password?
-                </button>
+                </Link>
               </div>
               <div className="relative">
                 <LockKeyhole size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />

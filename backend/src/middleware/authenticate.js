@@ -62,6 +62,7 @@ export async function authenticate(request, response, next) {
     request.user = {
       id: user.id,
       role: user.role,
+      fullName: user.fullName,
     };
     return next();
   } catch (error) {

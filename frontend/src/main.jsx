@@ -9,6 +9,11 @@ import MemberSettings from "./pages/member/Settings.jsx"
 import Landing from "./pages/Landing.jsx"
 import Login from "./pages/Login.jsx"
 import Register from "./pages/Register.jsx"
+import ForgotPassword from "./pages/ForgotPassword.jsx"
+import ResetPassword from "./pages/ResetPassword.jsx"
+import Departments from "./pages/Departments.jsx"
+import Reports from "./pages/Reports.jsx"
+import SuperadminUsers from "./pages/superadmin/Users.jsx"
 import SecretaryMinutes from "./pages/secretary/Minutes.jsx"
 import SecretaryNotices from "./pages/secretary/Notices.jsx"
 import SecretaryRecords from "./pages/secretary/Records.jsx"
@@ -26,6 +31,7 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx"
 import { BirthdayPushActionHandler } from "./components/BirthdayPushSetup.jsx"
 import ScrollToTopOnNavigate from "./components/ScrollToTopOnNavigate.jsx"
 import PwaInstallPrompt from "./components/PwaInstallPrompt.jsx"
+import OfflineBanner from "./components/OfflineBanner.jsx"
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
@@ -41,11 +47,14 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <ScrollToTopOnNavigate />
         <PwaInstallPrompt />
+        <OfflineBanner />
         <BirthdayPushActionHandler />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route element={<ProtectedRoute roles={["member", "cell-admin", "church-admin", "department-director", "superadmin", "program-coordinator", "secretary"]} />}>
             <Route path="/cell" element={<CellWorkspace />} />
           </Route>
@@ -54,6 +63,8 @@ createRoot(document.getElementById('root')).render(
             <Route path="/more" element={<MoreHub />} />
             <Route path="/notebook" element={<NotebookPage />} />
             <Route path="/group-chats" element={<GroupChatsPage />} />
+            <Route path="/departments" element={<Departments />} />
+            <Route path="/reports" element={<Reports />} />
             <Route
               path="/tools/hymnbook"
               element={
@@ -110,6 +121,8 @@ createRoot(document.getElementById('root')).render(
             <Route path="/superadmin" element={<MemberHome />} />
             <Route path="/superadmin/home" element={<Navigate to="/superadmin" replace />} />
             <Route path="/superadmin/notifications" element={<MemberHome initialTab="Announcements" />} />
+            <Route path="/superadmin/users" element={<SuperadminUsers />} />
+            <Route path="/superadmin/leadership" element={<ChurchLeadership />} />
             <Route path="/superadmin/profile" element={<RoleProfile />} />
             <Route path="/superadmin/settings" element={<RoleSettings />} />
           </Route>

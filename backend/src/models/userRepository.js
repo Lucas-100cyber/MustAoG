@@ -304,6 +304,30 @@ export async function anonymizeActiveUser(id) {
       [id],
     );
     await connection.execute(
+      "DELETE FROM department_leaders WHERE user_id = ?",
+      [id],
+    );
+    await connection.execute(
+      "DELETE FROM password_reset_tokens WHERE user_id = ?",
+      [id],
+    );
+    await connection.execute(
+      "DELETE FROM community_chat_reads WHERE user_id = ?",
+      [id],
+    );
+    await connection.execute(
+      "DELETE FROM community_chat_reports WHERE reporter_id = ?",
+      [id],
+    );
+    await connection.execute(
+      "DELETE FROM member_personal_records WHERE user_id = ?",
+      [id],
+    );
+    await connection.execute(
+      "DELETE FROM role_records WHERE user_id = ?",
+      [id],
+    );
+    await connection.execute(
       "DELETE FROM push_subscriptions WHERE user_id = ?",
       [id],
     );

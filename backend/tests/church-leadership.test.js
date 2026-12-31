@@ -175,9 +175,18 @@ test("church admins assign and remove leadership roles with an audit trail", asy
       .put(`/api/v1/church-leadership/${superAdmin.id}`)
       .send({ role: "secretary" });
     assert.equal(protectedRole.status, 403);
-    const superAdminProtected = await superAdminAgent
-      .delete(`/api/v1/church-leadership/${candidate.id}`);
-    assert.equal(superAdminProtected.status, 403);
+    const superAdminOverview = await superAdminAgent.get(
+      "/api/v1/church-leadership",
+    );
+    assert.equal(superAdminOverview.status, 200);
+    const superAdminAssigned = await superAdminAgent
+      .put(`/api/v1/church-leadership/${outsideCandidate.id}`)
+      .send({ role: "secretary" });
+    assert.equal(superAdminAssigned.status, 200);
+    const superAdminRemoved = await superAdminAgent.delete(
+      `/api/v1/church-leadership/${outsideCandidate.id}`,
+    );
+    assert.equal(superAdminRemoved.status, 200);
 
     const removed = await adminAgent.delete(
       `/api/v1/church-leadership/${candidate.id}`,

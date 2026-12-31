@@ -199,6 +199,20 @@ export function changePassword(details) {
   });
 }
 
+export function forgotPassword(email) {
+  return request("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function resetPassword(token, newPassword) {
+  return request("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ token, newPassword }),
+  });
+}
+
 export async function deleteCurrentAccount(details) {
   await request("/auth/me", {
     method: "DELETE",
@@ -231,11 +245,12 @@ export function getServiceSemesterLogs(semester = "") {
   return request(`/records/services/semester-logs${query ? `?${query}` : ""}`);
 }
 
-export function createRecord(section, details) {
+export function createRecord(section, details, options = {}) {
   return request(`/records/${encodeURIComponent(section)}`, {
     method: "POST",
     body: JSON.stringify({
       payload: details,
+      ...(options.scope ? { scope: options.scope } : {}),
     }),
   });
 }
@@ -593,4 +608,258 @@ export function removeChurchLeader(userId) {
     method: "DELETE",
   });
 }
- 
+
+// -------------------- SUPERADMIN --------------------
+
+export function getAdminUsers(params = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) query.set(key, value);
+  }
+  const suffix = query.toString();
+  return request(`/admin/users${suffix ? `?${suffix}` : ""}`);
+}
+
+export function updateAdminUserRole(userId, role) {
+  return request(`/admin/users/${encodeURIComponent(userId)}/role`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function updateAdminUserStatus(userId, status) {
+  return request(`/admin/users/${encodeURIComponent(userId)}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function resetAdminUserPassword(userId, newPassword) {
+  return request(`/admin/users/${encodeURIComponent(userId)}/reset-password`, {
+    method: "POST",
+    body: JSON.stringify({ newPassword }),
+  });
+}
+
+export function getAdminAuditLogs(limit = 100) {
+  return request(`/admin/audit-logs?limit=${encodeURIComponent(limit)}`);
+}
+
+// -------------------- DEPARTMENTS --------------------
+
+export function getDepartmentList() {
+  return request("/departments");
+}
+
+export function getDepartmentDetail(departmentId) {
+  return request(`/departments/${encodeURIComponent(departmentId)}`);
+}
+
+export function createDepartment(details) {
+  return request("/departments", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function updateDepartment(departmentId, details) {
+  return request(`/departments/${encodeURIComponent(departmentId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });
+}
+
+export function deleteDepartment(departmentId) {
+  return request(`/departments/${encodeURIComponent(departmentId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function updateDepartmentLeaders(departmentId, userIds) {
+  return request(`/departments/${encodeURIComponent(departmentId)}/leaders`, {
+    method: "PUT",
+    body: JSON.stringify({ userIds }),
+  });
+}
+
+export function createDepartmentAnnouncement(departmentId, details) {
+  return request(
+    `/departments/${encodeURIComponent(departmentId)}/announcements`,
+    {
+      method: "POST",
+      body: JSON.stringify(details),
+    },
+  );
+}
+
+export function deleteDepartmentAnnouncement(departmentId, announcementId) {
+  return request(
+    `/departments/${encodeURIComponent(departmentId)}/announcements/${encodeURIComponent(announcementId)}`,
+    { method: "DELETE" },
+  );
+}
+
+// -------------------- PERSONAL SYNC --------------------
+
+export function getPersonalData(kind) {
+  return request(`/personal/${encodeURIComponent(kind)}`);
+}
+
+export function savePersonalData(kind, data) {
+  return request(`/personal/${encodeURIComponent(kind)}`, {
+    method: "PUT",
+    body: JSON.stringify({ data }),
+  });
+}
+
+// -------------------- CHAT MODERATION --------------------
+
+export function markCommunityChatRead(group, lastReadId) {
+  return request(
+    `/community-chat/groups/${encodeURIComponent(group.scopeType)}/${encodeURIComponent(group.scopeValue)}/read`,
+    {
+      method: "POST",
+      body: JSON.stringify({ lastReadId: String(lastReadId) }),
+    },
+  );
+}
+
+export function deleteCommunityChatMessage(group, messageId) {
+  return request(
+    `/community-chat/groups/${encodeURIComponent(group.scopeType)}/${encodeURIComponent(group.scopeValue)}/messages/${encodeURIComponent(messageId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function reportCommunityChatMessage(messageId, reason) {
+  return request(`/community-chat/messages/${encodeURIComponent(messageId)}/report`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function getCommunityChatReports() {
+  return request("/community-chat/reports");
+}
+
+export function resolveCommunityChatReport(reportId) {
+  return request(`/community-chat/reports/${encodeURIComponent(reportId)}/resolve`, {
+    method: "PATCH",
+  });
+}
+
+// -------------------- CELL MANAGEMENT --------------------
+
+export function createCell(name) {
+  return request("/cells/admin/cells", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function renameCell(cellId, name) {
+  return request(`/cells/admin/cells/${encodeURIComponent(cellId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function deleteCell(cellId) {
+  return request(`/cells/admin/cells/${encodeURIComponent(cellId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function addCellMember(cellId, userId) {
+  return request(`/cells/admin/cells/${encodeURIComponent(cellId)}/members`, {
+    method: "POST",
+    body: JSON.stringify({ userId }),
+  });
+}
+
+export function removeCellMember(cellId, userId) {
+  return request(
+    `/cells/admin/cells/${encodeURIComponent(cellId)}/members/${encodeURIComponent(userId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function getCellAssignmentCandidates() {
+  return request("/cells/admin/members");
+}
+
+export function getCellAdminContributions(cellId) {
+  return request(
+    `/cells/admin/cells/${encodeURIComponent(cellId)}/contributions`,
+  );
+}
+
+export function adminDeleteCellPost(cellId, postId) {
+  return request(
+    `/cells/admin/cells/${encodeURIComponent(cellId)}/posts/${encodeURIComponent(postId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function updateCellPost(postId, details) {
+  return request(`/cells/mine/posts/${encodeURIComponent(postId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });
+}
+
+export function deleteCellPost(postId) {
+  return request(`/cells/mine/posts/${encodeURIComponent(postId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function deleteCellComment(postId, commentId) {
+  return request(
+    `/cells/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function updateCellEvent(eventId, details) {
+  return request(`/cells/mine/events/${encodeURIComponent(eventId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });
+}
+
+export function deleteCellEvent(eventId) {
+  return request(`/cells/mine/events/${encodeURIComponent(eventId)}`, {
+    method: "DELETE",
+  });
+}
+
+
+// -------------------- EXPORTS --------------------
+
+export async function downloadExport(path, fallbackFilename) {
+  const token = await getStoredToken();
+  const response = await fetch(`${API_BASE}${path}`, {
+    credentials: "include",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.error || "The export could not be downloaded.");
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = match?.[1] || fallbackFilename;
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+  return filename;
+}

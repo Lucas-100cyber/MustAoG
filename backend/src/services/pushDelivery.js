@@ -63,6 +63,54 @@ export function getWebPushPublicKey() {
   return vapidPublicKey || null;
 }
 
+const roleHomePaths = {
+  member: "/member/home",
+  "cell-admin": "/cell-admin",
+  "church-admin": "/church-admin",
+  "department-director": "/department-director",
+  superadmin: "/superadmin",
+  "program-coordinator": "/program-coordinator",
+  secretary: "/secretary",
+};
+
+const roleCellPaths = {
+  "cell-admin": "/cell-admin/cells",
+  secretary: "/secretary/cell",
+};
+
+const roleRootPaths = {
+  member: "/member",
+  "cell-admin": "/cell-admin",
+  "church-admin": "/church-admin",
+  "department-director": "/department-director",
+  superadmin: "/superadmin",
+  "program-coordinator": "/program-coordinator",
+  secretary: "/secretary",
+};
+
+export function resolvePushTargetUrl(targetUrl, role) {
+  const fallback = roleHomePaths[role] || roleHomePaths.member;
+  if (typeof targetUrl !== "string" || !targetUrl.startsWith("/")) {
+    return fallback;
+  }
+  if (targetUrl.startsWith("/member")) {
+    const rest = targetUrl.slice("/member".length);
+    const queryIndex = rest.indexOf("?");
+    const path = queryIndex === -1 ? rest : rest.slice(0, queryIndex);
+    const query = queryIndex === -1 ? "" : rest.slice(queryIndex);
+    if (!path || path === "/home") {
+      return `${fallback}${query}`;
+    }
+    const root = roleRootPaths[role] || roleRootPaths.member;
+    return `${root}${path}${query}`;
+  }
+  if (targetUrl === "/cell" || targetUrl.startsWith("/cell/") || targetUrl.startsWith("/cell?")) {
+    const cellPath = roleCellPaths[role] || (role === "member" || role === "church-admin" || role === "department-director" || role === "superadmin" || role === "program-coordinator" ? "/cell" : fallback);
+    return `${cellPath}${targetUrl.slice("/cell".length)}`;
+  }
+  return targetUrl;
+}
+
 export async function sendPushJob(job) {
   const subscriptions = await listPushSubscriptions(job.recipientUserId);
   const deliverable = subscriptions.filter((subscription) =>
@@ -81,7 +129,7 @@ export async function sendPushJob(job) {
     const payload = {
       title: job.title,
       body: job.body,
-      url: job.targetUrl,
+      url: resolvePushTargetUrl(job.targetUrl, subscription.role),
     };
     try {
       if (subscription.platform === "web") {

@@ -63,7 +63,7 @@ export async function getRecords(request, response) {
     return response.status(404).json({ error: "Unknown record section." });
   }
 
-  const records = await listRecords(section, role);
+  const records = await listRecords(section, role, request.user?.id ?? null);
   return response.status(200).json({ data: records });
 }
 
@@ -114,7 +114,15 @@ export async function postRecord(request, response) {
     payload.semester = activeSemester.name;
   }
 
-  const record = await createRecord(section, role, payload);
+  const requestedScope = request.body?.scope ?? payload.scope;
+  const scope = requestedScope === "personal" ? "personal" : "shared";
+  const record = await createRecord(
+    section,
+    role,
+    payload,
+    request.user.id,
+    scope,
+  );
   return response.status(201).json({ data: record });
 }
 
@@ -156,7 +164,13 @@ export async function patchRecord(request, response) {
     payload.semester = activeSemester.name;
   }
 
-  const record = await updateRecord(section, role, id, payload);
+  const record = await updateRecord(
+    section,
+    role,
+    id,
+    payload,
+    request.user.id,
+  );
   if (!record) return response.status(404).json({ error: "Record not found." });
   return response.status(200).json({ data: record });
 }
@@ -171,7 +185,7 @@ export async function deleteRecordController(request, response) {
     });
   }
 
-  const deleted = await deleteRecord(section, role, id);
+  const deleted = await deleteRecord(section, role, id, request.user.id);
   if (!deleted) return response.status(404).json({ error: "Record not found." });
   return response.status(200).json({ data: { id: String(id) } });
 }

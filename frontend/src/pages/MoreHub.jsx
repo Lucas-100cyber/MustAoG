@@ -8,6 +8,7 @@ import {
   CircleDollarSign,
   CircleHelp,
   CalendarDays,
+  FileSpreadsheet,
   ExternalLink,
   Mail,
   Megaphone,
@@ -16,6 +17,7 @@ import {
   NotebookPen,
   Phone,
   Send,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import Header from "../components/Header.jsx";
@@ -27,9 +29,14 @@ import SectionHeading from "../components/SectionHeading.jsx";
 import useAuth from "../context/useAuth.js";
 import {
   createAcademicSemester,
+  deleteCommunityChatMessage,
   getAcademicSemesters,
   getCommunityChatGroups,
   getCommunityChatMessages,
+  getCommunityChatReports,
+  markCommunityChatRead,
+  reportCommunityChatMessage,
+  resolveCommunityChatReport,
   sendCommunityChatMessage,
 } from "../lib/authApi.js";
 import { getRolePaths } from "../lib/rolePaths.js";
@@ -50,9 +57,25 @@ function GroupChat() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [reports, setReports] = useState([]);
   const cursorRef = useRef("0");
+  const lastReadRef = useRef("");
   const listRef = useRef(null);
   const selectedGroup = groups.find((group) => group.id === selectedId);
+  const canModerate = ["secretary", "church-admin", "superadmin", "cell-admin"].includes(
+    user?.role,
+  );
+
+  const loadReports = () => {
+    if (!canModerate) return;
+    getCommunityChatReports()
+      .then((items) => setReports(Array.isArray(items) ? items : []))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadReports();
+  }, [canModerate]);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +111,7 @@ function GroupChat() {
     let active = true;
     let inFlight = false;
     cursorRef.current = "0";
+    lastReadRef.current = "";
     setMessages([]);
     setError("");
     setLoadingMessages(true);
@@ -129,6 +153,61 @@ function GroupChat() {
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages]);
+
+  useEffect(() => {
+    if (!selectedGroup || messages.length === 0) return;
+    const lastId = messages[messages.length - 1].id;
+    if (lastReadRef.current === lastId) return;
+    lastReadRef.current = lastId;
+    markCommunityChatRead(selectedGroup, lastId)
+      .then(() => {
+        setGroups((current) =>
+          current.map((group) =>
+            group.id === selectedGroup.id ? { ...group, unreadCount: 0 } : group,
+          ),
+        );
+      })
+      .catch(() => {});
+  }, [messages, selectedGroup]);
+
+  const handleDeleteMessage = async (message) => {
+    if (!selectedGroup) return;
+    setError("");
+    try {
+      await deleteCommunityChatMessage(selectedGroup, message.id);
+      setMessages((current) => current.filter((item) => item.id !== message.id));
+    } catch (deleteError) {
+      setError(deleteError.message || "Message could not be deleted.");
+    }
+  };
+
+  const handleReportMessage = async (message) => {
+    const reason = window.prompt(
+      `Describe the problem with this message from ${message.authorName}:`,
+      "",
+    );
+    if (reason === null) return;
+    setError("");
+    try {
+      await reportCommunityChatMessage(
+        message.id,
+        reason.trim() || "Reported from group chat",
+      );
+      loadReports();
+    } catch (reportError) {
+      setError(reportError.message || "Message could not be reported.");
+    }
+  };
+
+  const handleResolveReport = async (reportId) => {
+    setError("");
+    try {
+      await resolveCommunityChatReport(reportId);
+      loadReports();
+    } catch (resolveError) {
+      setError(resolveError.message || "Report could not be resolved.");
+    }
+  };
 
   const submitMessage = async (event) => {
     event.preventDefault();
@@ -184,7 +263,10 @@ function GroupChat() {
               className="ui-input ui-select mt-1.5 min-h-11 w-full px-3 text-sm"
             >
               {groups.map((group) => (
-                <option key={group.id} value={group.id}>{group.name}</option>
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                  {group.unreadCount > 0 ? ` (${group.unreadCount} unread)` : ""}
+                </option>
               ))}
             </select>
           </label>
@@ -214,9 +296,29 @@ function GroupChat() {
                 >
                   {!mine && <p className="mb-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">{message.authorName}</p>}
                   <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>
-                  <time className={`mt-1 block text-right text-[10px] ${mine ? "text-indigo-100/80" : "text-slate-400"}`}>
-                    {new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </time>
+                  <div className="mt-1 flex items-center justify-end gap-2">
+                    <time className={`text-[10px] ${mine ? "text-indigo-100/80" : "text-slate-400"}`}>
+                      {new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </time>
+                    {(mine || canModerate) && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteMessage(message)}
+                        className={`text-[10px] font-bold underline ${mine ? "text-indigo-100" : "text-rose-500"}`}
+                      >
+                        Delete
+                      </button>
+                    )}
+                    {!mine && (
+                      <button
+                        type="button"
+                        onClick={() => void handleReportMessage(message)}
+                        className={`text-[10px] font-bold underline ${mine ? "text-indigo-100" : "text-slate-400"}`}
+                      >
+                        Report
+                      </button>
+                    )}
+                  </div>
                 </article>
               );
             })}
@@ -236,6 +338,51 @@ function GroupChat() {
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             Messages refresh automatically. Keep conversations respectful and avoid sharing sensitive information.
           </p>
+          {canModerate && reports.length > 0 && (
+            <div className="mt-5 border-t border-slate-100 pt-4 dark:border-white/[0.07]">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                Reported messages
+              </h3>
+              <div className="mt-3 space-y-2">
+                {reports.map((report) => (
+                  <div
+                    key={report.id}
+                    className="rounded-2xl border border-slate-200 p-3 text-sm dark:border-white/10"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        {report.authorName} · {report.scopeValue}
+                      </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                          report.status === "open"
+                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                            : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+                        }`}
+                      >
+                        {report.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-slate-600 dark:text-slate-300">
+                      {report.messageDeleted ? "Message deleted" : report.messageBody}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      Reported by {report.reporterName}: {report.reason}
+                    </p>
+                    {report.status === "open" && (
+                      <button
+                        type="button"
+                        onClick={() => void handleResolveReport(report.id)}
+                        className="mt-2 rounded-full border border-indigo-200 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:border-indigo-500/30 dark:text-indigo-300"
+                      >
+                        Mark resolved
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
     </section>
@@ -304,6 +451,7 @@ export function NotebookPage() {
   return (
     <NotesApp
       storageKey={`mustag:notebook:${user?.id || "guest"}`}
+      syncKind="notebook"
       onExit={() => navigate("/more")}
     />
   );
@@ -329,7 +477,14 @@ export default function MoreHub() {
   const paths = getRolePaths(user?.role);
   const departments = getDepartments(user);
   const cellGroup = user?.cellGroup?.trim() || "";
-  const canManageCommunity = ["secretary", "church-admin", "cell-admin"].includes(user?.role);
+  const canManageCommunity = [
+    "secretary",
+    "church-admin",
+    "cell-admin",
+    "superadmin",
+    "program-coordinator",
+    "department-director",
+  ].includes(user?.role);
   const canManageSemesters = [
     "secretary",
     "cell-admin",
@@ -359,11 +514,20 @@ export default function MoreHub() {
           ["Records", "/secretary/records", BookOpen],
         ]
       : []),
+    ...(user?.role === "superadmin"
+      ? [
+          ["Users & roles", "/superadmin/users", Users],
+          ["Leadership", "/superadmin/leadership", ShieldCheck],
+        ]
+      : []),
     ...(user?.role === "church-admin"
       ? [["Leadership", "/church-admin/leadership", Users]]
       : []),
     ...(user?.role === "cell-admin"
       ? [["Cell oversight", "/cell-admin/cells", Network]]
+      : []),
+    ...(user?.role === "department-director"
+      ? [["Department workspace", "/departments", Building2]]
       : []),
   ];
 
@@ -618,10 +782,22 @@ export default function MoreHub() {
               />
             )}
             <MoreRow
+              label="Department directory"
+              description="See department membership, leaders, and announcements."
+              icon={Building2}
+              to="/departments"
+            />
+            <MoreRow
               label="Group chats"
               description="Chat with the fellowship and communities you belong to."
               icon={MessageCircle}
               to="/group-chats"
+            />
+            <MoreRow
+              label="Reports & exports"
+              description="Download available reports or your personal account data."
+              icon={FileSpreadsheet}
+              to="/reports"
             />
             {canManageCommunity && workspaceTools.map(([label, href, Icon]) => (
               <MoreRow key={label} label={label} description="Open your role workspace." icon={Icon} to={href} />

@@ -1,14 +1,22 @@
 import { cellLeadershipPositions, roles } from "../constants/roles.js";
 import { findActiveUserById } from "../models/userRepository.js";
 import {
+  addCellMember,
+  createCell,
   createCellBroadcast,
   createCellContribution,
   createCellEvent,
   createCellPost,
   createCellPostComment,
+  deleteCell,
+  deleteCellEvent,
+  deleteCellPost,
+  deleteCellPostComment,
   ensureCellForUser,
   findCellPost,
+  getCellContributionSummary,
   getCellPosition,
+  listCellAssignmentCandidates,
   listCellBroadcasts,
   listCellContributions,
   listCellEvents,
@@ -17,7 +25,11 @@ import {
   listCellPosts,
   listCellPostComments,
   listCellsForAdmin,
+  removeCellMember,
+  renameCell,
   replaceCellLeaders,
+  updateCellEvent,
+  updateCellPost,
 } from "../models/cellRepository.js";
 import { sendPushJob } from "../services/pushDelivery.js";
 
@@ -69,6 +81,10 @@ export async function getMyCell(request, response) {
       membership.position === "treasurer",
     ),
   ]);
+  const contributionSummary =
+    membership.position === "treasurer"
+      ? await getCellContributionSummary(membership.cell.id)
+      : null;
   return response.status(200).json({
     data: {
       cell: membership.cell,
@@ -78,6 +94,7 @@ export async function getMyCell(request, response) {
       events,
       broadcasts,
       contributions,
+      contributionSummary,
       contributionView: membership.position === "treasurer" ? "cell" : "mine",
     },
   });
@@ -252,6 +269,263 @@ export async function assignCellLeadersController(request, response) {
   }
   if (!result.found) return response.status(404).json({ error: "Cell not found." });
   return response.status(200).json({ data: { updated: true } });
+}
+
+export async function updateCellPostController(request, response) {
+  if (rejectCellAdmin(request, response)) return;
+  const membership = await getMembership(request);
+  if (!membership) {
+    return response.status(404).json({ error: "Your account is not assigned to a cell." });
+  }
+  const title =
+    typeof request.body?.title === "string"
+      ? request.body.title.trim().slice(0, 150)
+      : undefined;
+  const body =
+    typeof request.body?.body === "string"
+      ? request.body.body.trim().slice(0, 5000)
+      : undefined;
+  if (title !== undefined && !title) {
+    return response.status(400).json({ error: "Post title cannot be empty." });
+  }
+  if (body !== undefined && !body) {
+    return response.status(400).json({ error: "Post body cannot be empty." });
+  }
+  const result = await updateCellPost(
+    membership.cell.id,
+    String(request.params.postId || ""),
+    membership.user.id,
+    { title, body },
+  );
+  if (result.notFound) {
+    return response.status(404).json({ error: "Post not found or not owned by you." });
+  }
+  return response.status(200).json({ data: result });
+}
+
+export async function deleteCellPostController(request, response) {
+  if (rejectCellAdmin(request, response)) return;
+  const membership = await getMembership(request);
+  if (!membership) {
+    return response.status(404).json({ error: "Your account is not assigned to a cell." });
+  }
+  const postId = String(request.params.postId || "");
+  if (!(await findCellPost(membership.cell.id, postId))) {
+    return response.status(404).json({ error: "Cell story not found." });
+  }
+  const moderator =
+    membership.position === "chair" || membership.position === "secretary";
+  const deleted = await deleteCellPost(membership.cell.id, postId, {
+    moderator,
+    authorId: membership.user.id,
+  });
+  if (!deleted) {
+    return response.status(403).json({ error: "You cannot delete this post." });
+  }
+  return response.status(200).json({ data: { deleted: true } });
+}
+
+export async function deleteCellCommentController(request, response) {
+  if (rejectCellAdmin(request, response)) return;
+  const membership = await getMembership(request);
+  if (!membership) {
+    return response.status(404).json({ error: "Your account is not assigned to a cell." });
+  }
+  const moderator =
+    membership.position === "chair" || membership.position === "secretary";
+  const deleted = await deleteCellPostComment(
+    membership.cell.id,
+    String(request.params.postId || ""),
+    String(request.params.commentId || ""),
+    { moderator, userId: membership.user.id },
+  );
+  if (!deleted) {
+    return response.status(404).json({ error: "Comment not found." });
+  }
+  return response.status(200).json({ data: { deleted: true } });
+}
+
+export async function updateCellEventController(request, response) {
+  if (rejectCellAdmin(request, response)) return;
+  const membership = await getMembership(request);
+  if (!membership) {
+    return response.status(404).json({ error: "Your account is not assigned to a cell." });
+  }
+  if (!activityLeaders.has(membership.position)) {
+    return response.status(403).json({
+      error: "Only the chair or secretary can edit cell events.",
+    });
+  }
+  const result = await updateCellEvent(
+    membership.cell.id,
+    String(request.params.eventId || ""),
+    request.body ?? {},
+  );
+  if (result.invalidDate) {
+    return response.status(400).json({ error: "Enter a valid event date and time." });
+  }
+  if (result.notFound) return response.status(404).json({ error: "Cell event not found." });
+  return response.status(200).json({ data: result });
+}
+
+export async function deleteCellEventController(request, response) {
+  if (rejectCellAdmin(request, response)) return;
+  const membership = await getMembership(request);
+  if (!membership) {
+    return response.status(404).json({ error: "Your account is not assigned to a cell." });
+  }
+  if (!activityLeaders.has(membership.position)) {
+    return response.status(403).json({
+      error: "Only the chair or secretary can delete cell events.",
+    });
+  }
+  const deleted = await deleteCellEvent(
+    membership.cell.id,
+    String(request.params.eventId || ""),
+  );
+  if (!deleted) return response.status(404).json({ error: "Cell event not found." });
+  return response.status(200).json({ data: { deleted: true } });
+}
+
+function parseCellName(body) {
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  if (!name || name.length > 100) {
+    return { error: "Cell name must be 1 to 100 characters." };
+  }
+  return { name };
+}
+
+export async function createCellController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  const parsed = parseCellName(request.body);
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+  const result = await createCell(parsed.name);
+  if (result.duplicate) {
+    return response.status(409).json({ error: "A cell with that name already exists." });
+  }
+  return response.status(201).json({ data: result });
+}
+
+export async function renameCellController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  const cellId = String(request.params.cellId || "");
+  if (!/^\d+$/.test(cellId)) {
+    return response.status(400).json({ error: "Choose a valid cell." });
+  }
+  const parsed = parseCellName(request.body);
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+  const result = await renameCell(cellId, parsed.name);
+  if (result.notFound) return response.status(404).json({ error: "Cell not found." });
+  if (result.duplicate) {
+    return response.status(409).json({ error: "A cell with that name already exists." });
+  }
+  return response.status(200).json({ data: result });
+}
+
+export async function deleteCellController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  const cellId = String(request.params.cellId || "");
+  if (!/^\d+$/.test(cellId)) {
+    return response.status(400).json({ error: "Choose a valid cell." });
+  }
+  const result = await deleteCell(cellId);
+  if (result.notFound) return response.status(404).json({ error: "Cell not found." });
+  if (result.membersExist) {
+    return response.status(409).json({
+      error: "Move or remove all members before deleting this cell.",
+    });
+  }
+  return response.status(200).json({ data: { deleted: true } });
+}
+
+export async function addCellMemberController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  const cellId = String(request.params.cellId || "");
+  const userId = String(request.body?.userId || "");
+  if (!/^\d+$/.test(cellId) || !/^\d+$/.test(userId)) {
+    return response.status(400).json({ error: "Choose a valid cell and member." });
+  }
+  const result = await addCellMember(cellId, userId);
+  if (result.notFound) return response.status(404).json({ error: "Cell not found." });
+  if (result.userNotFound) return response.status(404).json({ error: "Active member not found." });
+  if (result.invalidRole) {
+    return response.status(400).json({ error: "Cell administrators cannot join a cell group." });
+  }
+  return response.status(200).json({ data: { added: true } });
+}
+
+export async function removeCellMemberController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  const cellId = String(request.params.cellId || "");
+  const userId = String(request.params.userId || "");
+  if (!/^\d+$/.test(cellId) || !/^\d+$/.test(userId)) {
+    return response.status(400).json({ error: "Choose a valid cell and member." });
+  }
+  const result = await removeCellMember(cellId, userId);
+  if (result.notFound) return response.status(404).json({ error: "Cell not found." });
+  if (result.memberNotFound) {
+    return response.status(404).json({ error: "Member is not in this cell." });
+  }
+  return response.status(200).json({ data: { removed: true } });
+}
+
+export async function getCellAssignmentCandidatesController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  return response.status(200).json({
+    data: await listCellAssignmentCandidates(),
+  });
+}
+
+export async function getCellAdminContributionsController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  const cellId = String(request.params.cellId || "");
+  if (!/^\d+$/.test(cellId)) {
+    return response.status(400).json({ error: "Choose a valid cell." });
+  }
+  const summary = await getCellContributionSummary(cellId);
+  const contributions = await listCellContributions(cellId, null, true);
+  return response.status(200).json({
+    data: { summary, contributions },
+  });
+}
+
+export async function adminDeleteCellPostController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  const cellId = String(request.params.cellId || "");
+  const postId = String(request.params.postId || "");
+  const deleted = await deleteCellPost(cellId, postId, { moderator: true });
+  if (!deleted) return response.status(404).json({ error: "Cell post not found." });
+  return response.status(200).json({ data: { deleted: true } });
+}
+
+export async function adminDeleteCellCommentController(request, response) {
+  if (request.user.role !== roles.CELL_ADMIN) {
+    return response.status(403).json({ error: "Cell admin access required." });
+  }
+  const deleted = await deleteCellPostComment(
+    String(request.params.cellId || ""),
+    String(request.params.postId || ""),
+    String(request.params.commentId || ""),
+    { moderator: true },
+  );
+  if (!deleted) return response.status(404).json({ error: "Cell comment not found." });
+  return response.status(200).json({ data: { deleted: true } });
 }
 
 export async function broadcastToCellController(request, response) {

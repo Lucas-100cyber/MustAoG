@@ -54,6 +54,7 @@ function mapRecord(row) {
     section: row.section,
     submittedBy: row.created_by_role,
     createdAt: row.created_at,
+    ...(row.scope ? { scope: row.scope } : {}),
     ...payload,
     ...(row.section === "services"
       ? { checkInOpen: isServiceCheckInOpen(payload.date) }
@@ -61,11 +62,11 @@ function mapRecord(row) {
   };
 }
 
-export async function listRecords(section, role) {
+export async function listRecords(section, role, userId = null) {
   const isPublicSection = ["announcements", "birthdays", "services"].includes(
     section,
   );
-  let query = `SELECT id, section, created_by_role, payload, created_at
+  let query = `SELECT id, section, created_by_role, payload, created_at, scope
                FROM role_records WHERE section = ?`;
   const values = [section];
 
@@ -77,6 +78,12 @@ export async function listRecords(section, role) {
     values.push(dateKey(getDateParts()));
   } else if (section === "announcements") {
     query += " AND created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)";
+  } else if (section === "profile") {
+    query += ` AND (
+      (scope = 'shared' AND created_by_role = ?)
+      OR (scope = 'personal' AND user_id = ?)
+    )`;
+    values.push(role, userId);
   } else if (!isPublicSection) {
     query += " AND created_by_role = ?";
     values.push(role);
@@ -87,17 +94,27 @@ export async function listRecords(section, role) {
   return rows.map(mapRecord);
 }
 
-export async function createRecord(section, role, payload) {
+export async function createRecord(
+  section,
+  role,
+  payload,
+  userId = null,
+  scope = "shared",
+) {
+  const resolvedScope =
+    section === "profile" && scope === "personal" ? "personal" : "shared";
+  const ownerId = resolvedScope === "personal" ? userId : null;
   if (section !== "services") {
     const [result] = await pool.execute(
-      `INSERT INTO role_records (section, created_by_role, payload)
-       VALUES (?, ?, ?)`,
-      [section, role, JSON.stringify(payload)],
+      `INSERT INTO role_records (section, created_by_role, payload, user_id, scope)
+       VALUES (?, ?, ?, ?, ?)`,
+      [section, role, JSON.stringify(payload), ownerId, resolvedScope],
     );
     return {
       id: String(result.insertId),
       section,
       submittedBy: role,
+      scope: resolvedScope,
       ...payload,
     };
   }
@@ -106,9 +123,9 @@ export async function createRecord(section, role, payload) {
   try {
     await connection.beginTransaction();
     const [result] = await connection.execute(
-      `INSERT INTO role_records (section, created_by_role, payload)
-       VALUES (?, ?, ?)`,
-      [section, role, JSON.stringify(payload)],
+      `INSERT INTO role_records (section, created_by_role, payload, user_id, scope)
+       VALUES (?, ?, ?, ?, ?)`,
+      [section, role, JSON.stringify(payload), ownerId, resolvedScope],
     );
     await saveServiceSemesterLog(connection, result.insertId, payload);
     await connection.commit();
@@ -127,13 +144,20 @@ export async function createRecord(section, role, payload) {
   }
 }
 
-export async function updateRecord(section, role, id, payload) {
+export async function updateRecord(section, role, id, payload, userId = null) {
   const canManageAnyCreator =
     ["services", "birthdays"].includes(section) && role !== roles.MEMBER;
-  const creatorFilter = canManageAnyCreator ? "" : "AND created_by_role = ?";
+  let creatorFilter = canManageAnyCreator ? "" : "AND created_by_role = ?";
   const values = canManageAnyCreator
     ? [JSON.stringify(payload), id, section]
     : [JSON.stringify(payload), id, section, role];
+  if (section === "profile") {
+    creatorFilter = `AND (
+      (scope = 'shared' AND created_by_role = ?)
+      OR (scope = 'personal' AND user_id = ?)
+    )`;
+    values.splice(3, 1, role, userId);
+  }
 
   if (section !== "services") {
     const [result] = await pool.execute(
@@ -181,11 +205,18 @@ export async function updateRecord(section, role, id, payload) {
   }
 }
 
-export async function deleteRecord(section, role, id) {
+export async function deleteRecord(section, role, id, userId = null) {
   const canManageAnyCreator =
     ["services", "birthdays"].includes(section) && role !== roles.MEMBER;
-  const creatorFilter = canManageAnyCreator ? "" : "AND created_by_role = ?";
+  let creatorFilter = canManageAnyCreator ? "" : "AND created_by_role = ?";
   const values = canManageAnyCreator ? [id, section] : [id, section, role];
+  if (section === "profile") {
+    creatorFilter = `AND (
+      (scope = 'shared' AND created_by_role = ?)
+      OR (scope = 'personal' AND user_id = ?)
+    )`;
+    values.splice(2, 1, role, userId);
+  }
   const connection = section === "services" ? await pool.getConnection() : pool;
 
   try {

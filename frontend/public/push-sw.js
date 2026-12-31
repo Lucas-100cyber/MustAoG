@@ -1,4 +1,4 @@
-const CACHE_NAME = "must-aog-pwa-v3";
+const CACHE_NAME = "must-aog-pwa-v4";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -41,7 +41,29 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/")) {
+    const cacheableApi =
+      /^\/api\/v1\/records\/(announcements|services)$/.test(
+        url.pathname,
+      );
+    if (!cacheableApi) return;
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches
+            .match(request)
+            .then((cached) => cached || Response.error()),
+        ),
+    );
+    return;
+  }
   if (
     url.pathname.startsWith("/src/") ||
     url.pathname.startsWith("/@") ||
@@ -115,12 +137,11 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const path = event.notification.data?.url;
-  const target = new URL(
-    typeof path === "string" && path.startsWith("/member/")
+  const safePath =
+    typeof path === "string" && path.startsWith("/") && !path.startsWith("//")
       ? path
-      : "/member/home",
-    self.location.origin,
-  ).toString();
+      : "/member/home";
+  const target = new URL(safePath, self.location.origin).toString();
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(

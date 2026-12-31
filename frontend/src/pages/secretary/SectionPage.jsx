@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   CalendarDays,
+  Download,
   Pencil,
   Trash2,
   Users,
@@ -15,6 +16,7 @@ import Modal from "../../components/Modal.jsx";
 import {
   createRecord,
   deleteRecord,
+  downloadExport,
   getCommunityOverview,
   getRecords,
   updateRecord,
@@ -35,9 +37,16 @@ export default function SecretarySectionPage({
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ title: "", date: "", body: "" });
+  const [form, setForm] = useState({
+    title: "",
+    date: "",
+    body: "",
+    attendees: "",
+    actionItems: "",
+  });
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const resolvedActive = activeItem || title;
   const resolvedCategory = category || resolvedActive.toLowerCase();
@@ -86,7 +95,7 @@ export default function SecretarySectionPage({
   const resetForm = () => {
     setEditing(null);
     setError("");
-    setForm({ title: "", date: "", body: "" });
+    setForm({ title: "", date: "", body: "", attendees: "", actionItems: "" });
   };
 
   const handleSubmit = async (event) => {
@@ -101,6 +110,8 @@ export default function SecretarySectionPage({
       title: form.title.trim(),
       date: form.date || new Date().toISOString().slice(0, 10),
       body: form.body.trim(),
+      attendees: form.attendees.trim(),
+      actionItems: form.actionItems.trim(),
     };
     setSaving(true);
     try {
@@ -139,6 +150,18 @@ export default function SecretarySectionPage({
       setError(removeError.message);
     } finally {
       setDeleteSaving(false);
+    }
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    setError("");
+    try {
+      await downloadExport("/exports/minutes.csv", "mustag-secretary-records.csv");
+    } catch (exportError) {
+      setError(exportError.message || "The records could not be exported.");
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -229,6 +252,29 @@ export default function SecretarySectionPage({
                       className={inputClass}
                     />
                   </label>
+                  <label className="block text-sm font-bold">
+                    Attendees
+                    <input
+                      value={form.attendees}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, attendees: event.target.value }))
+                      }
+                      placeholder="Names or groups present"
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="block text-sm font-bold">
+                    Action items
+                    <textarea
+                      rows={2}
+                      value={form.actionItems}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, actionItems: event.target.value }))
+                      }
+                      placeholder="Follow-up tasks and owners"
+                      className={inputClass}
+                    />
+                  </label>
                   {error && (
                     <p
                       role="alert"
@@ -251,9 +297,20 @@ export default function SecretarySectionPage({
               </form>
 
               <div className={cardClass}>
-                <h2 className="mb-3 text-lg font-extrabold tracking-tight">
-                  Saved entries
-                </h2>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-lg font-extrabold tracking-tight">
+                    Saved entries
+                  </h2>
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={() => void handleExport()}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50 dark:border-indigo-500/30 dark:text-indigo-300"
+                  >
+                    <Download size={13} />
+                    {exporting ? "Exporting..." : "Export CSV"}
+                  </button>
+                </div>
                 {loading ? (
                   <div className="space-y-3 py-2">
                     {[0, 1].map((item) => (
@@ -284,6 +341,18 @@ export default function SecretarySectionPage({
                           <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                             {record.body}
                           </p>
+                          {record.attendees && (
+                            <p className="mt-2 max-w-[65ch] text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                              <span className="font-bold text-slate-700 dark:text-slate-200">Attendees: </span>
+                              {record.attendees}
+                            </p>
+                          )}
+                          {record.actionItems && (
+                            <p className="mt-1.5 max-w-[65ch] whitespace-pre-wrap text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                              <span className="font-bold text-slate-700 dark:text-slate-200">Action items: </span>
+                              {record.actionItems}
+                            </p>
+                          )}
                         </div>
                         <div className="flex shrink-0 gap-1.5">
                           <button
@@ -294,6 +363,8 @@ export default function SecretarySectionPage({
                                 title: record.title || "",
                                 date: record.date || "",
                                 body: record.body || "",
+                                attendees: record.attendees || "",
+                                actionItems: record.actionItems || "",
                               });
                             }}
                             className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-500/30 dark:text-indigo-300 dark:hover:bg-indigo-950/50"

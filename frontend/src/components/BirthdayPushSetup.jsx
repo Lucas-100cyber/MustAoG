@@ -25,7 +25,12 @@ export function BirthdayPushActionHandler() {
       "pushNotificationActionPerformed",
       (action) => {
         const path = action.notification.data?.url;
-        if (active && typeof path === "string" && path.startsWith("/member/")) {
+        if (
+          active &&
+          typeof path === "string" &&
+          path.startsWith("/") &&
+          !path.startsWith("//")
+        ) {
           window.location.assign(path);
         }
       },

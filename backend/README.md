@@ -43,6 +43,23 @@ Authenticated members can change their password at
 `newPassword`; the new password must be 8 to 72 bytes and is stored as a
 bcrypt hash.
 
+Password recovery uses `POST /api/v1/auth/forgot-password` with `email` and
+`POST /api/v1/auth/reset-password` with `token` and `newPassword`. Reset tokens
+are random, stored hashed, expire after 30 minutes, and are single-use; a
+successful reset invalidates all earlier tokens for the account. The forgot
+response is always generic so it does not reveal whether an account exists.
+When `RESEND_API_KEY` and `EMAIL_FROM` (or `RESEND_EMAIL_FROM`) are configured,
+the reset link is delivered through Resend; otherwise the link is logged to the
+server console. `PASSWORD_RESET_URL_BASE` overrides the frontend base URL used
+in the link. In non-production environments the response also includes
+`devResetUrl`; set `EXPOSE_PASSWORD_RESET_TOKEN=true` to allow that only for
+controlled testing. Login, registration, and reset endpoints are rate limited.
+
+Unsafe cross-site requests are rejected when their `Origin` header is not in
+`FRONTEND_ORIGIN` or the comma-separated `ALLOWED_ORIGINS` list. Responses also
+set basic security headers (`X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy`, `Permissions-Policy`, and `Cross-Origin-Opener-Policy`).
+
 `POST /api/v1/auth/login` returns the session JWT in `data.token` for all
 clients and also sets the HttpOnly `must_aog_session` cookie for browser
 clients. Browser requests use the bearer token when available, with the cookie
@@ -56,7 +73,11 @@ Role records are available at `GET /api/v1/records/:section` and
 `POST /api/v1/records/:section`. Supported sections are `announcements`,
 `birthdays`, `services`, `cell`, and `profile`.
 Service records require a selected convener (`convenerId` and
-`convenerName`) when they are created or updated.
+`convenerName`) when they are created or updated. `profile` records support a
+`scope` of `shared` (the default, visible to the owning role) or `personal`
+(visible only to the signed-in user who created it). Personal profile records
+are included when that user requests the `profile` section, while other users
+and shared/administrative exports only see shared records.
 
 Authenticated members can read service engagement summaries with
 `GET /api/v1/service-engagement?serviceIds=:id1,:id2`, like or unlike a service
@@ -111,7 +132,11 @@ routes `GET /api/v1/birthdays/records/:recordId/comments` and
 `POST /api/v1/birthdays/records/:recordId/comments`.
 
 Push delivery is opt-in and requires a subscription on the member's browser or
-native device. To enable browser push, generate VAPID keys with
+native device. Push target paths are rewritten per recipient role before
+delivery, so a birthday reminder for a secretary opens `/secretary`, a cell
+notification opens `/cell-admin/cells` for cell admins and `/secretary/cell`
+for secretaries, and member-facing paths map to the equivalent role workspace
+route. To enable browser push, generate VAPID keys with
 `npx web-push generate-vapid-keys` and set these backend environment variables:
 
 ```dotenv
@@ -147,10 +172,23 @@ Accounts with the `cell-admin` role use `GET /api/v1/cells/admin` to track all
 cell rosters, `PUT /api/v1/cells/admin/cells/:cellId/leaders` to assign cell
 leaders, and `POST /api/v1/cells/admin/cells/:cellId/notifications` to publish
 an in-app update and send push notifications to subscribed members. Cell admins
-have no cell-group membership and cannot create or edit cell activities. The
-migration moves existing cell-director accounts to cell-admin, clears their
-cell-group membership, and removes any cell-office assignment. Public
-registration remains limited to member accounts.
+can also create cells with `POST /api/v1/cells/admin/cells`, rename them with
+`PATCH /api/v1/cells/admin/cells/:cellId`, delete empty cells with `DELETE`,
+add or remove members with `POST /api/v1/cells/admin/cells/:cellId/members` and
+`DELETE /api/v1/cells/admin/cells/:cellId/members/:userId`, list assignment
+candidates with `GET /api/v1/cells/admin/members`, and read a cell contribution
+summary with `GET /api/v1/cells/admin/cells/:cellId/contributions`.
+
+Cell members can edit or delete their own posts and events, and post authors
+or cell moderators can delete comments. Cell admins can remove posts or
+comments from any cell with
+`DELETE /api/v1/cells/admin/cells/:cellId/posts/:postId` and the nested
+`/comments/:commentId` route. `GET /api/v1/cells/mine` includes a contribution
+summary for the member's cell. Cell admins have no cell-group membership and
+cannot create or edit cell activities. The migration moves existing
+cell-director accounts to cell-admin, clears their cell-group membership, and
+removes any cell-office assignment. Public registration remains limited to
+member accounts.
 
 ## Departments and community chat
 
@@ -160,6 +198,27 @@ each member once per department, and authenticated members can access a
 department chat group for every department they belong to. Older records that
 still have only the legacy `users.department` value are included as a fallback.
 Account deletion removes the member's department memberships.
+
+Department management is available under `/api/v1/departments`:
+`GET /` lists departments with member counts and the caller's membership
+flags, `GET /:departmentId` returns members, leaders, and announcements, and
+church administrators or superadmins can use `POST /`, `PATCH /:departmentId`,
+and `DELETE /:departmentId`. Leaders are assigned with
+`PUT /:departmentId/leaders` using active department members. Department
+leaders, church administrators, and superadmins can post announcements at
+`POST /:departmentId/announcements` and delete them at
+`DELETE /:departmentId/announcements/:announcementId`. Renaming a department
+keeps `user_departments` membership rows aligned with the new name, and all
+administrative changes are audit logged.
+
+`POST /api/v1/community-chat/groups/:scopeType/:scopeValue/read` records the
+caller's read cursor so `GET /api/v1/community-chat/groups` can report unread
+counts. Messages can be soft deleted by their author or a moderator with
+`DELETE /api/v1/community-chat/groups/:scopeType/:scopeValue/messages/:messageId`.
+Group members can report a message with
+`POST /api/v1/community-chat/messages/:messageId/report`. Moderators can list
+open reports with `GET /api/v1/community-chat/reports` and resolve one with
+`PATCH /api/v1/community-chat/reports/:reportId/resolve`.
 
 ## Church leadership
 
@@ -173,7 +232,10 @@ reassignments, and removals are kept in the church leadership history.
 Assigning the cell-admin account role clears the user's cell-group membership
 and removes any cell-office assignment.
 
-The same overview includes cell offices and the available cells. Church
+Superadmins can use the same leadership endpoints. Super administrator
+accounts remain protected from role changes and office assignment through this
+page, and an administrator cannot change their own leadership role or cell
+office. The same overview includes cell offices and the available cells. Church
 administrators can assign a cell chair, secretary, or treasurer with
 `PUT /api/v1/church-leadership/cell-offices/:cellId/:position` and a JSON
 `userId`; send `{"userId": null}` to remove an office assignment. The selected
@@ -184,6 +246,45 @@ history with the cell scope.
 Authenticated API requests resolve the current role from the active user
 account, so role changes also update authorization for already signed-in
 sessions. Public registration continues to create member accounts only.
+
+## Superadmin account administration
+
+Superadmin-only endpoints under `/api/v1/admin` let an active superadmin search
+accounts with `GET /users` (optional `search`, `role`, and `status` filters),
+change a role with `PATCH /users/:userId/role`, disable or reactivate an
+account with `PATCH /users/:userId/status`, and set a temporary password with
+`POST /users/:userId/reset-password`. Self role/status changes are rejected,
+and the last active superadmin cannot be demoted or disabled. Disabling an
+account also invalidates its reset tokens. Administrative changes are recorded
+in `admin_audit_logs` and returned by `GET /audit-logs?limit=...` (1-250
+entries).
+
+## Personal data sync
+
+Signed-in users can sync their notebook, prayer list, and sermon notes through
+`GET /api/v1/personal/:kind` and `PUT /api/v1/personal/:kind`, where `kind` is
+`notebook`, `prayer`, or `sermon`. The payload is stored per user and kind in
+`member_personal_records`; data must be a JSON object or array and is limited
+to 750 KB per write. Account deletion removes all of a user's personal data,
+records, chat reports, read cursors, and reset tokens.
+
+## Reports and exports
+
+Authenticated exports live under `/api/v1/exports` and stream CSV with
+attachment filenames. Access is role-based:
+
+- `GET /members.csv`, `registrations.csv`, and `activity.csv`: church admin and
+  superadmin.
+- `GET /services.csv`, `attendance.csv`, and `minutes.csv`: secretary, church
+  admin, and superadmin. `minutes.csv` exports shared secretary records,
+  including attendees and action items, and excludes personal records.
+- `GET /contributions.csv`: cell admin, church admin, and superadmin.
+- `GET /leadership.csv`: church admin and superadmin.
+- `GET /me.json`: any signed-in user; returns their profile, departments,
+  personal study data, attendance, and learning activity.
+
+CSV cells that begin with spreadsheet formula characters are prefixed with an
+apostrophe before export.
 
 Create the database and application user in MySQL before running migrations:
 

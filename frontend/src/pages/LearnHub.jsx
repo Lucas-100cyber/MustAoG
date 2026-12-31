@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -31,6 +31,7 @@ import useAuth from "../context/useAuth.js";
 import BibleQuizGame from "../components/BibleQuizGame.jsx";
 import RapidRecognitionGame from "../components/RapidRecognitionGame.jsx";
 import FlashCardGame from "../components/FlashCardGame.jsx";
+import { getPersonalData, savePersonalData } from "../lib/authApi.js";
 
 const cardClass = "ui-card rounded-[26px] border p-5 sm:p-6";
 const buttonClass =
@@ -234,6 +235,24 @@ function localKey(userId, name) {
   return `mustag:${name}:${userId || "guest"}`;
 }
 
+function mergePersonalRecords(remote, local) {
+  if (!Array.isArray(remote)) return local;
+  const byId = new Map();
+  for (const item of remote) {
+    if (item && typeof item === "object" && item.id) {
+      byId.set(String(item.id), item);
+    }
+  }
+  for (const item of local) {
+    if (item && typeof item === "object" && item.id) {
+      byId.set(String(item.id), item);
+    }
+  }
+  return [...byId.values()].sort((left, right) =>
+    String(right.createdAt || "").localeCompare(String(left.createdAt || "")),
+  );
+}
+
 export default function LearnHub() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -284,6 +303,9 @@ export default function LearnHub() {
     loadSaved(localKey(user?.id, "sermon-reviews"), []),
   );
   const [storageError, setStorageError] = useState("");
+  const [personalSyncStatus, setPersonalSyncStatus] = useState("loading");
+  const personalSyncReady = useRef(false);
+  const personalSaveTimer = useRef(null);
   const verse = verses[dailyVerseIndex()];
   const spotlightOfDay = spotlight[dailyVerseIndex() % spotlight.length];
   const flashcardComplete = flashcardIndex >= flashcardOrder.length;
@@ -329,7 +351,43 @@ export default function LearnHub() {
   }, [recognitionStatus, recognitionTimeLeft]);
 
   useEffect(() => {
-    if (storageError) return;
+    if (!user?.id) return undefined;
+    let active = true;
+    Promise.allSettled([
+      getPersonalData("prayer"),
+      getPersonalData("sermon"),
+    ]).then(([prayerResult, sermonResult]) => {
+      if (!active) return;
+      if (prayerResult.status === "fulfilled") {
+        const remotePrayer = prayerResult.value?.data;
+        if (Array.isArray(remotePrayer)) {
+          setPrayerState((current) => ({
+            ...current,
+            value: mergePersonalRecords(remotePrayer, current.value),
+          }));
+        }
+      }
+      if (sermonResult.status === "fulfilled") {
+        const remoteSermon = sermonResult.value?.data;
+        if (Array.isArray(remoteSermon)) {
+          setReviewState((current) => ({
+            ...current,
+            value: mergePersonalRecords(remoteSermon, current.value),
+          }));
+        }
+      }
+    }).finally(() => {
+      if (!active) return;
+      personalSyncReady.current = true;
+      setPersonalSyncStatus("synced");
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (storageError) return undefined;
     try {
       localStorage.setItem(
         localKey(user?.id, "prayer-requests"),
@@ -342,6 +400,18 @@ export default function LearnHub() {
     } catch (error) {
       setStorageError(error.message || "Your study notes could not be saved.");
     }
+    if (!user?.id || !personalSyncReady.current) return undefined;
+    setPersonalSyncStatus("syncing");
+    clearTimeout(personalSaveTimer.current);
+    personalSaveTimer.current = window.setTimeout(() => {
+      Promise.all([
+        savePersonalData("prayer", prayerState.value),
+        savePersonalData("sermon", reviewState.value),
+      ])
+        .then(() => setPersonalSyncStatus("synced"))
+        .catch(() => setPersonalSyncStatus("error"));
+    }, 800);
+    return () => window.clearTimeout(personalSaveTimer.current);
   }, [prayerState.value, reviewState.value, storageError, user?.id]);
 
   const addPrayerRequest = (event) => {
@@ -657,7 +727,7 @@ export default function LearnHub() {
           <PageHeading
             eyebrow="Learn"
             title="Grow in the Word"
-            description="Practice, reflect, and learn at your own pace. Your prayer and sermon notes are saved on this device."
+            description="Practice, reflect, and learn at your own pace. Your prayer and sermon notes are synced to your account across devices."
             icon={BookOpen}
           />
 
@@ -1156,6 +1226,13 @@ export default function LearnHub() {
               title="Prayer warrior"
               subtitle="Keep prayer requests here and mark them as you pray."
             />
+            <p className="text-xs font-bold text-indigo-700 dark:text-indigo-300">
+              {personalSyncStatus === "syncing"
+                ? "Syncing to your account..."
+                : personalSyncStatus === "error"
+                  ? "Saved on this device; cloud sync will retry on your next change."
+                  : "Synced to your account"}
+            </p>
             {storageError && (
               <p role="alert" className="mt-3 text-sm font-semibold text-rose-700 dark:text-rose-300">
                 {storageError}
@@ -1322,7 +1399,7 @@ export default function LearnHub() {
 
           <p className="flex items-start gap-2 rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-relaxed text-indigo-900 dark:border-indigo-800/50 dark:bg-indigo-950/40 dark:text-indigo-100">
             <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
-            Prayer requests and sermon reflections are stored only in this
+            Prayer requests and sermon reflections are synced to your account
             browser on this device. Do not save private information you would
             not want someone else using this device to see.
           </p>

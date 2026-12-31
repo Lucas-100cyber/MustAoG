@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { getPersonalData, savePersonalData } from "../lib/authApi.js";
 import {
   Search,
   Plus,
@@ -196,6 +197,7 @@ export default function NotesApp({
   initialData = DEFAULT_STATE,
   className = "",
   onExit,
+  syncKind = "",
 }) {
   const [state, setState] = useState(() => {
     try {
@@ -234,6 +236,9 @@ export default function NotesApp({
   const [brushColor, setBrushColor] = useState("#625df6");
   const [brushSize, setBrushSize] = useState(3.5);
   const [toast, setToast] = useState("");
+  const [syncStatus, setSyncStatus] = useState(syncKind ? "loading" : "");
+  const syncReadyRef = useRef(!syncKind);
+  const syncTimerRef = useRef(null);
 
   // Refs
   const editorBodyRef = useRef(null);
@@ -256,12 +261,57 @@ export default function NotesApp({
   };
 
   useEffect(() => {
+    if (!syncKind) return undefined;
+    let active = true;
+    let hasLocal = false;
+    try {
+      hasLocal = localStorage.getItem(storageKey) !== null;
+    } catch {
+      hasLocal = false;
+    }
+    getPersonalData(syncKind)
+      .then((record) => {
+        if (!active) return;
+        const remote = record?.data;
+        if (
+          !hasLocal &&
+          remote &&
+          typeof remote === "object" &&
+          !Array.isArray(remote)
+        ) {
+          setState(normalizeSavedState(remote, initialData));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!active) return;
+        syncReadyRef.current = true;
+        setSyncStatus("synced");
+      });
+    return () => {
+      active = false;
+    };
+  }, [syncKind, storageKey]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
       showToast("Storage full — could not save");
     }
-  }, [state, storageKey]);
+    if (!syncKind || !syncReadyRef.current) return undefined;
+    setSyncStatus("syncing");
+    clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      savePersonalData(syncKind, state)
+        .then(() => setSyncStatus("synced"))
+        .catch(() => {
+          setSyncStatus("error");
+          showToast("Cloud sync failed — notes are saved on this device");
+        });
+    }, 800);
+    return () => clearTimeout(syncTimerRef.current);
+  }, [state, storageKey, syncKind]);
 
   // Auto-resize title textarea
   useEffect(() => {
@@ -529,6 +579,15 @@ export default function NotesApp({
                       {state.tab === "notes"
                         ? "Write, organize, and keep your thoughts close."
                         : "Plan your day and check things off."}
+                      {syncKind && (
+                        <span className="ml-2 text-[10px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
+                          {syncStatus === "syncing"
+                            ? "Syncing..."
+                            : syncStatus === "error"
+                              ? "Device only"
+                              : "Synced"}
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>

@@ -288,6 +288,316 @@ export async function listCellsForAdmin() {
   return cells;
 }
 
+export async function createCell(name) {
+  try {
+    const [result] = await pool.execute(
+      "INSERT INTO cells (name) VALUES (?)",
+      [name],
+    );
+    return { id: String(result.insertId), name };
+  } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") return { duplicate: true };
+    throw error;
+  }
+}
+
+export async function renameCell(cellId, name) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute(
+      "SELECT id, name FROM cells WHERE id = ? LIMIT 1 FOR UPDATE",
+      [cellId],
+    );
+    const cell = rows[0];
+    if (!cell) {
+      await connection.rollback();
+      return { notFound: true };
+    }
+    if (cell.name !== name) {
+      await connection.execute("UPDATE cells SET name = ? WHERE id = ?", [
+        name,
+        cellId,
+      ]);
+      await connection.execute(
+        "UPDATE users SET cell_group = ? WHERE TRIM(cell_group) = ?",
+        [name, cell.name],
+      );
+      await connection.execute(
+        `UPDATE community_chat_messages SET scope_value = ?
+         WHERE scope_type = 'cell' AND scope_value = ?`,
+        [name, cell.name],
+      );
+      await connection.execute(
+        `UPDATE community_chat_reads SET scope_value = ?
+         WHERE scope_type = 'cell' AND scope_value = ?`,
+        [name, cell.name],
+      );
+    }
+    await connection.commit();
+    return { id: String(cellId), name };
+  } catch (error) {
+    await connection.rollback();
+    if (error.code === "ER_DUP_ENTRY") return { duplicate: true };
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function deleteCell(cellId) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute(
+      "SELECT id, name FROM cells WHERE id = ? LIMIT 1 FOR UPDATE",
+      [cellId],
+    );
+    const cell = rows[0];
+    if (!cell) {
+      await connection.rollback();
+      return { notFound: true };
+    }
+    const [memberRows] = await connection.execute(
+      "SELECT COUNT(*) AS total FROM users WHERE status = 'active' AND TRIM(cell_group) = ?",
+      [cell.name],
+    );
+    if (Number(memberRows[0]?.total || 0) > 0) {
+      await connection.rollback();
+      return { membersExist: true };
+    }
+    await connection.execute("DELETE FROM cells WHERE id = ?", [cellId]);
+    await connection.commit();
+    return { deleted: true };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function addCellMember(cellId, userId) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [cells] = await connection.execute(
+      "SELECT id, name FROM cells WHERE id = ? LIMIT 1 FOR UPDATE",
+      [cellId],
+    );
+    const cell = cells[0];
+    if (!cell) {
+      await connection.rollback();
+      return { notFound: true };
+    }
+    const [users] = await connection.execute(
+      `SELECT id, role, cell_group FROM users
+       WHERE id = ? AND status = 'active' LIMIT 1 FOR UPDATE`,
+      [userId],
+    );
+    const user = users[0];
+    if (!user) {
+      await connection.rollback();
+      return { userNotFound: true };
+    }
+    if (user.role === "cell-admin") {
+      await connection.rollback();
+      return { invalidRole: true };
+    }
+    if (String(user.cell_group || "").trim() !== cell.name) {
+      await connection.execute("DELETE FROM cell_leaders WHERE user_id = ?", [
+        userId,
+      ]);
+    }
+    await connection.execute("UPDATE users SET cell_group = ? WHERE id = ?", [
+      cell.name,
+      userId,
+    ]);
+    await connection.commit();
+    return { added: true };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function removeCellMember(cellId, userId) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [cells] = await connection.execute(
+      "SELECT id, name FROM cells WHERE id = ? LIMIT 1 FOR UPDATE",
+      [cellId],
+    );
+    const cell = cells[0];
+    if (!cell) {
+      await connection.rollback();
+      return { notFound: true };
+    }
+    const [users] = await connection.execute(
+      `SELECT id FROM users
+       WHERE id = ? AND status = 'active' AND TRIM(cell_group) = ?
+       LIMIT 1 FOR UPDATE`,
+      [userId, cell.name],
+    );
+    if (users.length === 0) {
+      await connection.rollback();
+      return { memberNotFound: true };
+    }
+    await connection.execute(
+      "DELETE FROM cell_leaders WHERE cell_id = ? AND user_id = ?",
+      [cellId, userId],
+    );
+    await connection.execute(
+      "UPDATE users SET cell_group = NULL WHERE id = ?",
+      [userId],
+    );
+    await connection.commit();
+    return { removed: true };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function listCellAssignmentCandidates() {
+  const [rows] = await pool.execute(
+    `SELECT id, full_name, email, cell_group, role
+     FROM users
+     WHERE status = 'active' AND role <> 'cell-admin'
+     ORDER BY full_name ASC`,
+  );
+  return rows.map((row) => ({
+    id: String(row.id),
+    fullName: row.full_name,
+    email: row.email,
+    cellGroup: row.cell_group,
+    role: row.role,
+  }));
+}
+
+export async function getCellContributionSummary(cellId) {
+  const [rows] = await pool.execute(
+    `SELECT c.user_id, u.full_name, COUNT(*) AS entries,
+            COALESCE(SUM(c.amount), 0) AS total
+     FROM cell_contributions c
+     JOIN users u ON u.id = c.user_id
+     WHERE c.cell_id = ?
+     GROUP BY c.user_id, u.full_name
+     ORDER BY total DESC, u.full_name ASC`,
+    [cellId],
+  );
+  const byMember = rows.map((row) => ({
+    userId: String(row.user_id),
+    memberName: row.full_name,
+    entries: Number(row.entries),
+    total: Number(row.total),
+  }));
+  return {
+    total: byMember.reduce((sum, item) => sum + item.total, 0),
+    entries: byMember.reduce((sum, item) => sum + item.entries, 0),
+    byMember,
+  };
+}
+
+export async function updateCellPost(cellId, postId, authorId, updates) {
+  const fields = [];
+  const values = [];
+  if (typeof updates.title === "string") {
+    fields.push("title = ?");
+    values.push(updates.title);
+  }
+  if (typeof updates.body === "string") {
+    fields.push("body = ?");
+    values.push(updates.body);
+  }
+  if (fields.length === 0) return { unchanged: true };
+  values.push(postId, cellId, authorId);
+  const [result] = await pool.execute(
+    `UPDATE cell_posts SET ${fields.join(", ")}
+     WHERE id = ? AND cell_id = ? AND author_id = ?`,
+    values,
+  );
+  if (result.affectedRows === 0) return { notFound: true };
+  return { updated: true };
+}
+
+export async function deleteCellPost(cellId, postId, options = {}) {
+  const conditions = ["id = ?", "cell_id = ?"];
+  const values = [postId, cellId];
+  if (!options.moderator) {
+    conditions.push("author_id = ?");
+    values.push(options.authorId);
+  }
+  const [result] = await pool.execute(
+    `DELETE FROM cell_posts WHERE ${conditions.join(" AND ")}`,
+    values,
+  );
+  return result.affectedRows > 0;
+}
+
+export async function deleteCellPostComment(cellId, postId, commentId, options = {}) {
+  const conditions = ["c.id = ?", "c.post_id = ?", "p.cell_id = ?"];
+  const values = [commentId, postId, cellId];
+  if (!options.moderator) {
+    conditions.push("(c.author_id = ? OR p.author_id = ?)");
+    values.push(options.userId, options.userId);
+  }
+  const [result] = await pool.execute(
+    `DELETE c FROM cell_post_comments c
+     JOIN cell_posts p ON p.id = c.post_id
+     WHERE ${conditions.join(" AND ")}`,
+    values,
+  );
+  return result.affectedRows > 0;
+}
+
+export async function updateCellEvent(cellId, eventId, updates) {
+  const fields = [];
+  const values = [];
+  const allowed = {
+    title: 150,
+    details: 2000,
+    location: 200,
+    semester: 80,
+    startsAt: 32,
+  };
+  for (const [key, maxLength] of Object.entries(allowed)) {
+    if (typeof updates[key] === "string") {
+      const trimmed = updates[key].trim().slice(0, maxLength);
+      if (key === "startsAt") {
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) return { invalidDate: true };
+        fields.push("starts_at = ?");
+        values.push(`${trimmed.replace("T", " ")}:00`);
+      } else {
+        fields.push(`${key === "startsAt" ? "starts_at" : key} = ?`);
+        values.push(trimmed || null);
+      }
+    }
+  }
+  if (fields.length === 0) return { unchanged: true };
+  values.push(eventId, cellId);
+  const [result] = await pool.execute(
+    `UPDATE cell_events SET ${fields.join(", ")}
+     WHERE id = ? AND cell_id = ?`,
+    values,
+  );
+  if (result.affectedRows === 0) return { notFound: true };
+  return { updated: true };
+}
+
+export async function deleteCellEvent(cellId, eventId) {
+  const [result] = await pool.execute(
+    "DELETE FROM cell_events WHERE id = ? AND cell_id = ?",
+    [eventId, cellId],
+  );
+  return result.affectedRows > 0;
+}
+
 export async function replaceCellLeaders(cellId, leaderIds) {
   const connection = await pool.getConnection();
   try {
