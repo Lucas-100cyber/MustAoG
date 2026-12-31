@@ -25,13 +25,12 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx"
 import ErrorBoundary from "./components/ErrorBoundary.jsx"
 import { BirthdayPushActionHandler } from "./components/BirthdayPushSetup.jsx"
 import ScrollToTopOnNavigate from "./components/ScrollToTopOnNavigate.jsx"
+import PwaInstallPrompt from "./components/PwaInstallPrompt.jsx"
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/push-sw.js", { scope: "/" })
-      .catch((error) => console.warn("Service worker registration failed:", error))
-  })
+  navigator.serviceWorker
+    .register("/push-sw.js", { scope: "/", updateViaCache: "none" })
+    .catch((error) => console.warn("Service worker registration failed:", error))
 }
 
 createRoot(document.getElementById('root')).render(
@@ -41,6 +40,7 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
       <BrowserRouter>
         <ScrollToTopOnNavigate />
+        <PwaInstallPrompt />
         <BirthdayPushActionHandler />
         <Routes>
           <Route path="/" element={<Landing />} />

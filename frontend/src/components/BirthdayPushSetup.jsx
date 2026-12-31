@@ -88,8 +88,10 @@ export default function BirthdayPushSetup() {
       throw new Error("Allow notifications in your browser settings to enable birthday reminders.");
     }
 
-    const serviceWorker =
-      await navigator.serviceWorker.register("/push-sw.js");
+    const serviceWorker = await navigator.serviceWorker.register("/push-sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    });
     const existing = await serviceWorker.pushManager.getSubscription();
     const subscription =
       existing ||

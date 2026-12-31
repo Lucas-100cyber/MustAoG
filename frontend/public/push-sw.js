@@ -1,8 +1,9 @@
-const CACHE_NAME = "must-aog-pwa-v1";
+const CACHE_NAME = "must-aog-pwa-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/manifest.webmanifest",
+  "/404.html",
+  "/manifest.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
@@ -57,8 +58,9 @@ self.addEventListener("fetch", (event) => {
           if (response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
+            return response;
           }
-          return response;
+          return caches.match("/index.html").then((cached) => cached || response);
         })
         .catch(() =>
           caches
