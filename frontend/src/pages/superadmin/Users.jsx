@@ -108,7 +108,7 @@ export default function SuperadminUsers() {
   return (
     <div className="adaptive-page app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 lg:pb-10 dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-7xl">
-        <Header title="User administration" backPath="/superadmin" />
+        <Header title="User administration" backPath="/more" />
         <main className="space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-10">
           <PageHeading
             eyebrow="Superadmin workspace"

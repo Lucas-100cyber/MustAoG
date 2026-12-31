@@ -915,7 +915,8 @@ html[data-theme="light"] .adaptive-page .text-sky-300 {
   color: #075985 !important;
 }
 
-html[data-theme="light"] .adaptive-page button[class*="bg-indigo-"] {
+html[data-theme="light"] .adaptive-page button[class^="bg-indigo-"],
+html[data-theme="light"] .adaptive-page button[class*=" bg-indigo-"] {
   color: #ffffff !important;
 }
 

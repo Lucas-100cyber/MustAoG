@@ -17,7 +17,6 @@ import Navibar from "../components/Navibar.jsx";
 import PageHeading from "../components/PageHeading.jsx";
 import useAuth from "../context/useAuth.js";
 import { downloadExport } from "../lib/authApi.js";
-import { getRolePaths } from "../lib/rolePaths.js";
 
 const cardClass = "ui-card rounded-[26px] border p-5 sm:p-6";
 
@@ -90,7 +89,6 @@ const exportsList = [
 
 export default function Reports() {
   const { user } = useAuth();
-  const paths = getRolePaths(user?.role);
   const [busyPath, setBusyPath] = useState("");
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -113,7 +111,7 @@ export default function Reports() {
   return (
     <div className="adaptive-page app-shell min-h-screen bg-[#f8f9fb] pb-28 text-slate-900 lg:pb-10 dark:bg-[#0c0d12] dark:text-white">
       <div className="mx-auto min-h-screen max-w-6xl">
-        <Header title="Reports & exports" backPath={paths.home} />
+        <Header title="Reports & exports" backPath="/more" />
         <main className="space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-10">
           <PageHeading
             eyebrow="Reports"
