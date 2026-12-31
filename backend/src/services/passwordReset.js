@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import nodemailer from "nodemailer";
 import pool from "../db/pool.js";
 
 const tokenLifetimeMinutes = 30;
@@ -43,49 +44,112 @@ export async function createPasswordResetToken(email) {
   };
 }
 
-export function isPasswordResetEmailConfigured() {
-  return Boolean(
-    process.env.RESEND_API_KEY &&
-      (process.env.EMAIL_FROM ||
-        process.env.RESEND_EMAIL_FROM ||
-        process.env.RESEND_FROM),
+function getResendFrom() {
+  return (
+    process.env.EMAIL_FROM ||
+    process.env.RESEND_EMAIL_FROM ||
+    process.env.RESEND_FROM
   );
+}
+
+function getSmtpConfig() {
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS;
+  if (!host || !user || !pass) return null;
+
+  const configuredPort = Number(process.env.SMTP_PORT || 587);
+  const port =
+    Number.isInteger(configuredPort) && configuredPort > 0
+      ? configuredPort
+      : 587;
+  const secureValue = String(process.env.SMTP_SECURE || "")
+    .trim()
+    .toLowerCase();
+  const secure = ["true", "1", "yes"].includes(secureValue) || port === 465;
+
+  return {
+    host,
+    port,
+    secure,
+    user,
+    pass,
+    from: process.env.SMTP_FROM || process.env.EMAIL_FROM || user,
+  };
+}
+
+export function isPasswordResetEmailConfigured() {
+  const hasResend = Boolean(process.env.RESEND_API_KEY && getResendFrom());
+  return hasResend || Boolean(getSmtpConfig());
+}
+
+function buildResetEmail({ fullName, resetUrl }) {
+  return {
+    subject: "Reset your MustAG password",
+    text: `Hello ${fullName || "there"},\n\nUse this link to reset your MustAG password. It expires in ${tokenLifetimeMinutes} minutes:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
+  };
 }
 
 export async function deliverPasswordResetEmail({ to, fullName, resetUrl }) {
   const apiKey = process.env.RESEND_API_KEY;
-  const from =
-    process.env.EMAIL_FROM ||
-    process.env.RESEND_EMAIL_FROM ||
-    process.env.RESEND_FROM;
+  const resendFrom = getResendFrom();
+  const email = buildResetEmail({ fullName, resetUrl });
 
-  if (!apiKey || !from) {
-    console.warn(
-      `Password reset email not sent to ${to}: RESEND_API_KEY and EMAIL_FROM are not configured. Reset link: ${resetUrl}`,
-    );
-    return { delivered: false, provider: "none", reason: "not_configured" };
+  if (apiKey && resendFrom) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: resendFrom,
+        to: [to],
+        ...email,
+      }),
+    });
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new Error(
+        `Password reset email could not be sent. ${detail}`.trim(),
+      );
+    }
+
+    return { delivered: true, provider: "resend" };
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject: "Reset your MustAG password",
-      text: `Hello ${fullName || "there"},\n\nUse this link to reset your MustAG password. It expires in ${tokenLifetimeMinutes} minutes:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
-    }),
-  });
-
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new Error(`Password reset email could not be sent. ${detail}`.trim());
+  const smtp = getSmtpConfig();
+  if (smtp) {
+    const transporter = nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.secure,
+      auth: {
+        user: smtp.user,
+        pass: smtp.pass,
+      },
+    });
+    try {
+      await transporter.sendMail({
+        from: smtp.from,
+        to,
+        ...email,
+      });
+    } catch (error) {
+      throw new Error(
+        `Password reset email could not be sent. ${error.message}`.trim(),
+      );
+    } finally {
+      transporter.close();
+    }
+    return { delivered: true, provider: "smtp" };
   }
 
-  return { delivered: true, provider: "resend" };
+  console.warn(
+    `Password reset email not sent to ${to}: configure RESEND_API_KEY and EMAIL_FROM, or SMTP_HOST, SMTP_USER, and SMTP_PASS. Reset link: ${resetUrl}`,
+  );
+  return { delivered: false, provider: "none", reason: "not_configured" };
 }
 
 export async function resetPasswordWithToken(token, newPassword, passwordHash) {

@@ -69,10 +69,11 @@ export default function ForgotPassword() {
               {result.emailDeliveryConfigured === false && (
                 <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                   Email delivery is not configured on this server yet. Ask an
-                  administrator to set <code>RESEND_API_KEY</code> and{" "}
-                  <code>EMAIL_FROM</code> (using a Resend-verified sender). Until
-                  then, the reset link is only written to the backend server
-                  logs.
+                  administrator to configure either Resend (
+                  <code>RESEND_API_KEY</code>, <code>EMAIL_FROM</code>) or SMTP
+                  (<code>SMTP_HOST</code>, <code>SMTP_USER</code>,{" "}
+                  <code>SMTP_PASS</code>). Until then, the reset link is only
+                  written to the backend server logs.
                 </p>
               )}
               {result.devResetUrl && (

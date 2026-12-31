@@ -49,11 +49,17 @@ are random, stored hashed, expire after 30 minutes, and are single-use; a
 successful reset invalidates all earlier tokens for the account. The forgot
 response is always generic so it does not reveal whether an account exists.
 When `RESEND_API_KEY` and `EMAIL_FROM` (or `RESEND_EMAIL_FROM` / `RESEND_FROM`)
-are configured, the reset link is delivered through Resend; otherwise a warning
-and the link are logged to the server console, and the response reports
-`emailDeliveryConfigured: false` so the UI can warn operators without revealing
-whether an account exists. `PASSWORD_RESET_URL_BASE` overrides the frontend base
-URL used in the link; production defaults to
+are configured, the reset link is delivered through Resend. If Resend is not
+configured, the backend can deliver through SMTP using `SMTP_HOST`, `SMTP_USER`,
+and `SMTP_PASS`, with optional `SMTP_PORT` (default `587` or `465` when
+`SMTP_SECURE=true`), `SMTP_SECURE`, and `SMTP_FROM`. For a Gmail account, use
+`smtp.gmail.com`, port `465`, `SMTP_SECURE=true`, the Gmail address as
+`SMTP_USER`, and a Google App Password as `SMTP_PASS`; `EMAIL_FROM` defaults to
+`SMTP_USER`. Resend takes precedence when both are configured. If neither is
+configured, a warning and the link are logged to the server console, and the
+response reports `emailDeliveryConfigured: false` so the UI can warn operators
+without revealing whether an account exists. `PASSWORD_RESET_URL_BASE` overrides
+the frontend base URL used in the link; production defaults to
 `https://must-aog-frontend.onrender.com` and development to
 `http://localhost:5173`. In non-production environments the response also
 includes `devResetUrl`; set `EXPOSE_PASSWORD_RESET_TOKEN=true` to allow that only
