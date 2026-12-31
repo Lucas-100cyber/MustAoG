@@ -79,9 +79,23 @@ export async function getCommunityOverview() {
          WHERE status = 'active'`,
       ),
       pool.execute(
-        `SELECT departments.name AS name,
-                COUNT(DISTINCT departments.user_id) AS memberCount
+        `SELECT names.name AS name,
+                COUNT(DISTINCT members.user_id) AS memberCount
          FROM (
+           SELECT name FROM departments
+           UNION
+           SELECT TRIM(ud.department) AS name
+           FROM user_departments ud
+           JOIN users u ON u.id = ud.user_id
+           WHERE u.status = 'active' AND TRIM(ud.department) <> ''
+           UNION
+           SELECT TRIM(u.department) AS name
+           FROM users u
+           WHERE u.status = 'active'
+             AND u.department IS NOT NULL
+             AND TRIM(u.department) <> ''
+         ) names
+         LEFT JOIN (
            SELECT ud.user_id, TRIM(ud.department) AS name
            FROM user_departments ud
            JOIN users u ON u.id = ud.user_id
@@ -98,10 +112,9 @@ export async function getCommunityOverview() {
                WHERE ud.user_id = u.id
                  AND ud.department = TRIM(u.department)
              )
-         ) departments
-         GROUP BY departments.name
-         ORDER BY memberCount DESC, departments.name ASC
-         LIMIT 12`,
+         ) members ON members.name = names.name
+         GROUP BY names.name
+         ORDER BY memberCount DESC, names.name ASC`,
       ),
       pool.execute(
         `SELECT cell_group AS name, COUNT(*) AS memberCount

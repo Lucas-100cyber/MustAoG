@@ -48,12 +48,17 @@ Password recovery uses `POST /api/v1/auth/forgot-password` with `email` and
 are random, stored hashed, expire after 30 minutes, and are single-use; a
 successful reset invalidates all earlier tokens for the account. The forgot
 response is always generic so it does not reveal whether an account exists.
-When `RESEND_API_KEY` and `EMAIL_FROM` (or `RESEND_EMAIL_FROM`) are configured,
-the reset link is delivered through Resend; otherwise the link is logged to the
-server console. `PASSWORD_RESET_URL_BASE` overrides the frontend base URL used
-in the link. In non-production environments the response also includes
-`devResetUrl`; set `EXPOSE_PASSWORD_RESET_TOKEN=true` to allow that only for
-controlled testing. Login, registration, and reset endpoints are rate limited.
+When `RESEND_API_KEY` and `EMAIL_FROM` (or `RESEND_EMAIL_FROM` / `RESEND_FROM`)
+are configured, the reset link is delivered through Resend; otherwise a warning
+and the link are logged to the server console, and the response reports
+`emailDeliveryConfigured: false` so the UI can warn operators without revealing
+whether an account exists. `PASSWORD_RESET_URL_BASE` overrides the frontend base
+URL used in the link; production defaults to
+`https://must-aog-frontend.onrender.com` and development to
+`http://localhost:5173`. In non-production environments the response also
+includes `devResetUrl`; set `EXPOSE_PASSWORD_RESET_TOKEN=true` to allow that only
+for controlled testing. Login, registration, and reset endpoints are rate
+limited.
 
 Unsafe cookie-authenticated cross-site requests are rejected when their
 `Origin` header is not allowed. Allowed origins come from `FRONTEND_ORIGIN`
@@ -200,11 +205,13 @@ member accounts.
 ## Departments and community chat
 
 Department memberships are stored in `user_departments`, allowing each member
-to belong to zero or more departments. The public community overview counts
-each member once per department, and authenticated members can access a
-department chat group for every department they belong to. Older records that
-still have only the legacy `users.department` value are included as a fallback.
-Account deletion removes the member's department memberships.
+to belong to zero or more departments. The public community overview lists
+configured departments from the `departments` table even when they currently
+have no members, counts each member once per department, and authenticated
+members can access a department chat group for every department they belong to.
+Older records that still have only the legacy `users.department` value are
+included as a fallback. Account deletion removes the member's department
+memberships.
 
 Department management is available under `/api/v1/departments`:
 `GET /` lists departments with member counts and the caller's membership

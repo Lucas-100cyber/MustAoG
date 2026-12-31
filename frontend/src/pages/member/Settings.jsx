@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -26,6 +26,7 @@ import useAuth from "../../context/useAuth.js";
 import {
   changePassword,
   deleteCurrentAccount,
+  getDepartmentList,
   updateCurrentUser,
 } from "../../lib/authApi.js";
 import {
@@ -33,7 +34,6 @@ import {
   normalizeDepartments,
 } from "../../lib/departments.js";
 
-const departments = ["Ushering", "Praise Team", "Media Team", "Evangelism", "Social Welfare"];
 const yearsOfStudy = ["First Year", "Second Year", "Third Year", "Fourth Year", "Fifth Year", "Other"];
 const cellGroups = ["Philadelphia", "Betsaida", "Jerusalem", "Antioch"];
 const profileSteps = [
@@ -62,7 +62,7 @@ const profileSteps = [
     prompt: "Which departments are you part of?",
     reason: "You can choose one, several, or none. Departments connect you to team activities, updates, and chats.",
     type: "multi-select",
-    options: departments,
+    options: [],
   },
   {
     key: "programme",
@@ -152,9 +152,18 @@ export default function Settings({
   const shouldReduceMotion = useReducedMotion();
   const { theme, toggleTheme } = useTheme();
   const { user, setUser } = useAuth();
-  const availableProfileSteps = profileSteps.filter(
-    (step) => user?.role !== "cell-admin" || step.key !== "cellGroup",
-  );
+  const [departmentOptions, setDepartmentOptions] = useState([]);
+  const departmentChoices = normalizeDepartments([
+    ...getDepartments(user),
+    ...departmentOptions,
+  ]);
+  const availableProfileSteps = profileSteps
+    .filter((step) => user?.role !== "cell-admin" || step.key !== "cellGroup")
+    .map((step) =>
+      step.key === "departments"
+        ? { ...step, options: departmentChoices }
+        : step,
+    );
   const [profile, setProfile] = useState(() => getProfileForm(user));
   const [activeProfileStep, setActiveProfileStep] = useState(
     () => getInitialProfileStep(
@@ -179,6 +188,25 @@ export default function Settings({
   const [deletionOtherReason, setDeletionOtherReason] = useState("");
   const [deletionError, setDeletionError] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getDepartmentList()
+      .then((rows) => {
+        if (!active) return;
+        setDepartmentOptions(
+          normalizeDepartments(
+            (Array.isArray(rows) ? rows : []).map((item) =>
+              typeof item === "string" ? item : item?.name,
+            ),
+          ),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const closeDeletionFlow = () => {
     if (deletingAccount) return;

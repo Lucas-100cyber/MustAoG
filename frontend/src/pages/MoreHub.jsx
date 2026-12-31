@@ -49,6 +49,7 @@ const buttonClass =
 function GroupChat() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
+  const requestedGroup = searchParams.get("group") || "";
   const [groups, setGroups] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [messages, setMessages] = useState([]);
@@ -84,7 +85,6 @@ function GroupChat() {
         if (!active) return;
         const groupList = Array.isArray(items) ? items : [];
         setGroups(groupList);
-        const requestedGroup = searchParams.get("group");
         setSelectedId(
           groupList.some((group) => group.id === requestedGroup)
             ? requestedGroup
@@ -100,10 +100,11 @@ function GroupChat() {
     return () => {
       active = false;
     };
-  }, [searchParams]);
+  }, [requestedGroup]);
 
   useEffect(() => {
-    if (!selectedGroup) {
+    const group = selectedGroup;
+    if (!selectedId || !group) {
       setMessages([]);
       return undefined;
     }
@@ -120,10 +121,11 @@ function GroupChat() {
       if (inFlight) return;
       inFlight = true;
       try {
-        const incoming = await getCommunityChatMessages(
-          selectedGroup,
+        const response = await getCommunityChatMessages(
+          group,
           initial ? "0" : cursorRef.current,
         );
+        const incoming = Array.isArray(response) ? response : [];
         if (!active) return;
         if (initial) {
           setMessages(incoming);
@@ -148,7 +150,7 @@ function GroupChat() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [selectedGroup]);
+  }, [selectedId]);
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
@@ -163,12 +165,14 @@ function GroupChat() {
       .then(() => {
         setGroups((current) =>
           current.map((group) =>
-            group.id === selectedGroup.id ? { ...group, unreadCount: 0 } : group,
+            group.id === selectedGroup.id && group.unreadCount !== 0
+              ? { ...group, unreadCount: 0 }
+              : group,
           ),
         );
       })
       .catch(() => {});
-  }, [messages, selectedGroup]);
+  }, [messages, selectedId]);
 
   const handleDeleteMessage = async (message) => {
     if (!selectedGroup) return;

@@ -66,6 +66,15 @@ export default function ForgotPassword() {
                 {result.message ||
                   "If that email belongs to an active account, a reset link has been sent."}
               </p>
+              {result.emailDeliveryConfigured === false && (
+                <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  Email delivery is not configured on this server yet. Ask an
+                  administrator to set <code>RESEND_API_KEY</code> and{" "}
+                  <code>EMAIL_FROM</code> (using a Resend-verified sender). Until
+                  then, the reset link is only written to the backend server
+                  logs.
+                </p>
+              )}
               {result.devResetUrl && (
                 <p className="rounded-2xl bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200">
                   Development reset link:{" "}

@@ -70,6 +70,10 @@ test("password reset issues a one-time token and replaces the password", async (
       .send({ email: user.email.toUpperCase() });
     assert.equal(forgot.status, 200);
     assert.equal(forgot.body.data.sent, true);
+    assert.equal(
+      typeof forgot.body.data.emailDeliveryConfigured,
+      "boolean",
+    );
     assert.ok(forgot.body.data.devResetUrl);
 
     const resetUrl = new URL(forgot.body.data.devResetUrl);
@@ -233,10 +237,25 @@ test("church administrators manage departments, leaders, and announcements", asy
       .send({ name });
     assert.equal(duplicate.status, 409);
 
+    const overviewBeforeMembers = await memberAgent.get(
+      "/api/v1/community/overview",
+    );
+    assert.equal(overviewBeforeMembers.status, 200);
+    const createdOverview = overviewBeforeMembers.body.data.departments.find(
+      (department) => department.name === name,
+    );
+    assert.equal(createdOverview?.memberCount, 0);
+
     await pool.execute(
       "INSERT INTO user_departments (user_id, department) VALUES (?, ?)",
       [member.id, name],
     );
+
+    const profileUpdated = await memberAgent
+      .patch("/api/v1/auth/me")
+      .send({ departments: [name] });
+    assert.equal(profileUpdated.status, 200);
+    assert.deepEqual(profileUpdated.body.data.departments, [name]);
 
     const leaders = await adminAgent
       .put(`/api/v1/departments/${departmentId}/leaders`)

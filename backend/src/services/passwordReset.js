@@ -43,13 +43,27 @@ export async function createPasswordResetToken(email) {
   };
 }
 
+export function isPasswordResetEmailConfigured() {
+  return Boolean(
+    process.env.RESEND_API_KEY &&
+      (process.env.EMAIL_FROM ||
+        process.env.RESEND_EMAIL_FROM ||
+        process.env.RESEND_FROM),
+  );
+}
+
 export async function deliverPasswordResetEmail({ to, fullName, resetUrl }) {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || process.env.RESEND_EMAIL_FROM;
+  const from =
+    process.env.EMAIL_FROM ||
+    process.env.RESEND_EMAIL_FROM ||
+    process.env.RESEND_FROM;
 
   if (!apiKey || !from) {
-    console.log(`Password reset link for ${to}: ${resetUrl}`);
-    return { delivered: false, provider: "none" };
+    console.warn(
+      `Password reset email not sent to ${to}: RESEND_API_KEY and EMAIL_FROM are not configured. Reset link: ${resetUrl}`,
+    );
+    return { delivered: false, provider: "none", reason: "not_configured" };
   }
 
   const response = await fetch("https://api.resend.com/emails", {

@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import {
   createPasswordResetToken,
   deliverPasswordResetEmail,
+  isPasswordResetEmailConfigured,
   resetPasswordWithToken,
 } from "../services/passwordReset.js";
 
@@ -20,10 +21,14 @@ export async function forgotPassword(request, response) {
   try {
     const reset = await createPasswordResetToken(email);
     if (reset) {
+      const fallbackBaseUrl =
+        process.env.NODE_ENV === "production"
+          ? "https://must-aog-frontend.onrender.com"
+          : "http://localhost:5173";
       const baseUrl = (
         process.env.PASSWORD_RESET_URL_BASE ||
         process.env.FRONTEND_ORIGIN ||
-        "http://localhost:5173"
+        fallbackBaseUrl
       ).replace(/\/+$/, "");
       const resetUrl = `${baseUrl}/reset-password?token=${reset.token}`;
       await deliverPasswordResetEmail({
@@ -42,13 +47,16 @@ export async function forgotPassword(request, response) {
     console.error("Password reset request failed.", error);
   }
 
+  const emailDeliveryConfigured = isPasswordResetEmailConfigured();
   return response.status(200).json({
     data: {
       sent: true,
+      emailDeliveryConfigured,
       ...(devResetUrl ? { devResetUrl } : {}),
     },
-    message:
-      "If that email belongs to an active account, a password reset link has been sent.",
+    message: emailDeliveryConfigured
+      ? "If that email belongs to an active account, a password reset link has been sent."
+      : "If that email belongs to an active account, a password reset link has been prepared, but email delivery is not configured on this server yet.",
   });
 }
 
