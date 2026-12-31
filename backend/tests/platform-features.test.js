@@ -491,3 +491,27 @@ test("push links are rewritten to the recipient's role workspace", () => {
     "/member/home?birthday-reminder=1",
   );
 });
+
+test("origin checks allow the deployed frontend and native shells but reject unknown origins", async () => {
+  const suffix = suffixValue();
+  const email = `origin-missing-${suffix}@example.test`;
+
+  const deployed = await request(app)
+    .post("/api/v1/auth/forgot-password")
+    .set("Origin", "https://must-aog-frontend.onrender.com")
+    .send({ email });
+  assert.equal(deployed.status, 200, deployed.text);
+
+  const mobile = await request(app)
+    .post("/api/v1/auth/forgot-password")
+    .set("Origin", "capacitor://localhost")
+    .send({ email });
+  assert.equal(mobile.status, 200, mobile.text);
+
+  const rejected = await request(app)
+    .post("/api/v1/auth/forgot-password")
+    .set("Origin", "https://evil.example")
+    .send({ email });
+  assert.equal(rejected.status, 403);
+  assert.equal(rejected.body.error, "Request origin is not allowed.");
+});

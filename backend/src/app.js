@@ -9,18 +9,56 @@ import apiRoutes from "./routes/index.js";
 
 const app = express();
 
+function normalizeOrigin(origin) {
+  return typeof origin === "string"
+    ? origin.trim().replace(/\/+$/, "").toLowerCase()
+    : "";
+}
+
+function parseOriginList(value) {
+  return String(value || "")
+    .split(",")
+    .map(normalizeOrigin)
+    .filter(Boolean);
+}
+
 const allowedOrigins = [
   "http://localhost",
   "https://localhost",
   "http://localhost:5173",
-  process.env.FRONTEND_ORIGIN,
-  ...(process.env.ALLOWED_ORIGINS || "").split(","),
-]
-  .map((origin) => origin?.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
+  "http://127.0.0.1:5173",
+  "https://127.0.0.1:5173",
+  "capacitor://localhost",
+  "ionic://localhost",
+  "https://must-aog-frontend.onrender.com",
+  ...parseOriginList(process.env.FRONTEND_ORIGIN),
+  ...parseOriginList(process.env.ALLOWED_ORIGINS),
+].filter((origin, index, list) => list.indexOf(origin) === index);
 
-function isAllowedOrigin(origin) {
-  return allowedOrigins.includes(origin);
+function requestOwnOrigins(request) {
+  const hosts = [request.get("x-forwarded-host"), request.get("host")]
+    .flatMap((value) => String(value || "").split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const protocols = [request.get("x-forwarded-proto"), request.protocol]
+    .flatMap((value) => String(value || "").split(","))
+    .map((value) => value.trim().replace(/:$/, "").toLowerCase())
+    .filter((value) => value === "http" || value === "https");
+  const origins = [];
+  for (const host of hosts) {
+    for (const protocol of protocols) {
+      origins.push(normalizeOrigin(`${protocol}://${host}`));
+    }
+  }
+  return origins;
+}
+
+function isAllowedOrigin(origin, request = null) {
+  const normalized = normalizeOrigin(origin);
+  if (!normalized) return false;
+  if (allowedOrigins.includes(normalized)) return true;
+  if (request && requestOwnOrigins(request).includes(normalized)) return true;
+  return false;
 }
 
 app.use((request, response, next) => {
@@ -34,15 +72,26 @@ app.use((request, response, next) => {
 
 app.use((request, response, next) => {
   if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return next();
+  const authorization = request.get("authorization");
+  if (
+    typeof authorization === "string" &&
+    authorization.toLowerCase().startsWith("bearer ")
+  ) {
+    return next();
+  }
   const originHeader = request.get("origin");
   if (!originHeader) return next();
-  const normalized = originHeader.trim().replace(/\/+$/, "");
-  if (isAllowedOrigin(normalized)) return next();
+  if (isAllowedOrigin(originHeader, request)) return next();
   return response.status(403).json({ error: "Request origin is not allowed." });
 });
 
 app.use(cors({
-  origin: allowedOrigins,
+  origin(origin, callback) {
+    if (!origin || isAllowedOrigin(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
   credentials: true,
 }));
 app.use(express.json({ limit: "2mb" }));

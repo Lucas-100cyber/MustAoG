@@ -55,10 +55,17 @@ in the link. In non-production environments the response also includes
 `devResetUrl`; set `EXPOSE_PASSWORD_RESET_TOKEN=true` to allow that only for
 controlled testing. Login, registration, and reset endpoints are rate limited.
 
-Unsafe cross-site requests are rejected when their `Origin` header is not in
-`FRONTEND_ORIGIN` or the comma-separated `ALLOWED_ORIGINS` list. Responses also
-set basic security headers (`X-Content-Type-Options`, `X-Frame-Options`,
-`Referrer-Policy`, `Permissions-Policy`, and `Cross-Origin-Opener-Policy`).
+Unsafe cookie-authenticated cross-site requests are rejected when their
+`Origin` header is not allowed. Allowed origins come from `FRONTEND_ORIGIN`
+(one or more comma-separated origins) and `ALLOWED_ORIGINS`, plus the local
+hosts, `capacitor://localhost` / `ionic://localhost` for native shells, the
+API's own origin, and the deployed frontend at
+`https://must-aog-frontend.onrender.com`. Requests carrying an
+`Authorization: Bearer` token are not subject to the cookie CSRF origin check.
+Set `FRONTEND_ORIGIN` and/or `ALLOWED_ORIGINS` if the frontend is hosted on a
+different custom domain. Responses also set basic security headers
+(`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+`Permissions-Policy`, and `Cross-Origin-Opener-Policy`).
 
 `POST /api/v1/auth/login` returns the session JWT in `data.token` for all
 clients and also sets the HttpOnly `must_aog_session` cookie for browser
