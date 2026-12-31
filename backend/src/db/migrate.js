@@ -1,10 +1,13 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import pool from "./pool.js";
 
 const migrationsDirectory = new URL("./migrations/", import.meta.url);
 
-export async function migrateDatabase(database = pool) {
+export async function migrateDatabase(database) {
+  if (!database) {
+    throw new Error("migrateDatabase requires a database connection pool.");
+  }
+
   await database.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       name VARCHAR(190) NOT NULL PRIMARY KEY,
@@ -45,8 +48,9 @@ export async function migrateDatabase(database = pool) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const { default: pool } = await import("./pool.js");
   try {
-    const applied = await migrateDatabase();
+    const applied = await migrateDatabase(pool);
     console.log(applied ? "Database migration applied." : "Database is up to date.");
   } catch (error) {
     console.error("Database migration failed.", error);

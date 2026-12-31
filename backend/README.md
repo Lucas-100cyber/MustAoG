@@ -12,6 +12,20 @@ npm run dev
 ```
 
 The health endpoint is available at `GET /api/v1/health`.
+
+To sync local development data to the TiDB destination configured in
+`.env.tidb`, run this from `backend/`:
+
+```sh
+node scripts/migrate-local-to-tidb.js --migrate --merge
+```
+
+`--migrate` applies pending migrations to the destination first. `--merge`
+upserts every local table except `schema_migrations` while preserving
+destination-only rows; without `--merge` the script refuses non-empty tables.
+Cell IDs are aligned to local IDs only when destination cell-dependent tables
+are empty and both sides have the same cell names. Back up destination data
+before running a merge against a live database.
 Public account registration is available at `POST /api/v1/auth/register`.
 It creates ordinary member accounts from a full name, email address, and
 password, and stores a bcrypt password hash rather than a password. Members
