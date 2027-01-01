@@ -6,6 +6,7 @@ import {
 } from "livekit-server-sdk";
 import { TrackSource } from "@livekit/protocol";
 import { roles } from "../constants/roles.js";
+import { normalizeLiveServiceDateTime } from "../services/liveServiceTime.js";
 import { findActiveUserById } from "../models/userRepository.js";
 import {
   addLiveServiceComment,
@@ -93,7 +94,7 @@ export async function postLiveService(request, response) {
   if (!title || title.length > 160) {
     return response.status(400).json({ error: "Enter a live service title." });
   }
-  if (!scheduledFor || Number.isNaN(new Date(scheduledFor).getTime())) {
+  if (!normalizeLiveServiceDateTime(scheduledFor)) {
     return response.status(400).json({ error: "Choose a valid live service date and time." });
   }
   if (description.length > 1000) {
@@ -167,7 +168,7 @@ export async function patchLiveServiceSchedule(request, response) {
   }
   const scheduledFor = String(request.body?.scheduledFor || "").trim();
   const description = String(request.body?.description || "").trim();
-  if (!scheduledFor || Number.isNaN(new Date(scheduledFor).getTime())) {
+  if (!normalizeLiveServiceDateTime(scheduledFor)) {
     return response.status(400).json({ error: "Choose a valid date and time." });
   }
   const updated = await updateLiveServiceSchedule(
@@ -176,6 +177,8 @@ export async function patchLiveServiceSchedule(request, response) {
     description,
   );
   if (liveService.serviceRecordId) {
+    const linkedRecordDate = scheduledFor.slice(0, 10);
+    const linkedRecordTime = scheduledFor.slice(11, 16);
     const record = await updateRecord(
       "services",
       request.user.role,
@@ -183,8 +186,8 @@ export async function patchLiveServiceSchedule(request, response) {
       {
         title: updated.title,
         description,
-        date: scheduledFor.slice(0, 10),
-        time: scheduledFor.slice(11, 16),
+        date: linkedRecordDate,
+        time: linkedRecordTime,
         convenerId: updated.facilitatorId,
         convenerName: updated.facilitatorName,
         liveServiceId: updated.id,

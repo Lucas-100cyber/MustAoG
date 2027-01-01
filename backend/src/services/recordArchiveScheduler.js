@@ -1,4 +1,5 @@
 import { archiveExpiredRecords } from "../models/recordRepository.js";
+import { expireOldLiveServices } from "../models/liveServiceRepository.js";
 
 export async function runRecordArchiveScheduler(now = new Date()) {
   return archiveExpiredRecords(now);
@@ -11,6 +12,7 @@ export function startRecordArchiveScheduler() {
     running = true;
     try {
       const result = await runRecordArchiveScheduler();
+      await expireOldLiveServices();
       if (
         result.archivedServices ||
         result.archivedAnnouncements ||

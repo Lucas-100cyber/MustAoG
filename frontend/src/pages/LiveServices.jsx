@@ -268,6 +268,7 @@ export default function LiveServices() {
       ? new Intl.DateTimeFormat(undefined, {
           dateStyle: "medium",
           timeStyle: "short",
+          timeZone: "Africa/Blantyre",
         }).format(new Date(value))
       : "Date not set";
 

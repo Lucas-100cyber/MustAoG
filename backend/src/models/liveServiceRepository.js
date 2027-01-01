@@ -1,4 +1,5 @@
 import pool from "../db/pool.js";
+import { normalizeLiveServiceDateTime } from "../services/liveServiceTime.js";
 
 export async function createLiveService({
   serviceRecordId,
@@ -9,11 +10,21 @@ export async function createLiveService({
   createdBy,
   facilitatorId,
 }) {
+  const normalizedScheduledFor = normalizeLiveServiceDateTime(scheduledFor);
+  if (!normalizedScheduledFor) throw new Error("Invalid live service start time.");
   const [result] = await pool.execute(
     `INSERT INTO live_services
        (service_record_id, room_name, title, scheduled_for, description, created_by, facilitator_id)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [serviceRecordId, roomName, title, scheduledFor, description, createdBy, facilitatorId],
+    [
+      serviceRecordId,
+      roomName,
+      title,
+      normalizedScheduledFor,
+      description,
+      createdBy,
+      facilitatorId,
+    ],
   );
   return findLiveServiceById(result.insertId);
 }
@@ -38,7 +49,11 @@ export async function listLiveServices() {
      FROM live_services ls
      JOIN users creator ON creator.id = ls.created_by
      JOIN users facilitator ON facilitator.id = ls.facilitator_id
-     WHERE ls.status <> 'ended'
+     WHERE ls.status NOT IN ('ended', 'disabled')
+       AND (
+         ls.status <> 'scheduled'
+         OR ls.scheduled_for >= UTC_TIMESTAMP() - INTERVAL 5 DAY
+       )
      ORDER BY FIELD(ls.status, 'live', 'scheduled'), ls.created_at DESC
      LIMIT 100`,
   );
@@ -124,11 +139,13 @@ export async function openLiveService(id) {
 }
 
 export async function updateLiveServiceSchedule(id, scheduledFor, description) {
+  const normalizedScheduledFor = normalizeLiveServiceDateTime(scheduledFor);
+  if (!normalizedScheduledFor) throw new Error("Invalid live service start time.");
   await pool.execute(
     `UPDATE live_services
      SET scheduled_for = ?, description = ?
      WHERE id = ?`,
-    [scheduledFor, description, id],
+    [normalizedScheduledFor, description, id],
   );
   return findLiveServiceById(id);
 }
@@ -170,6 +187,16 @@ export async function enableLiveService(id) {
 
 export async function deleteLiveService(id) {
   await pool.execute("DELETE FROM live_services WHERE id = ?", [id]);
+}
+
+export async function expireOldLiveServices() {
+  const [result] = await pool.execute(
+    `UPDATE live_services
+     SET status = 'ended', ended_at = COALESCE(ended_at, UTC_TIMESTAMP())
+     WHERE status IN ('scheduled', 'live', 'break')
+       AND scheduled_for < UTC_TIMESTAMP() - INTERVAL 5 DAY`,
+  );
+  return result.affectedRows;
 }
 
 export async function endLiveService(id) {
