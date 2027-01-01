@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { History, KeyRound, Search, ShieldCheck, UserCog } from "lucide-react";
+import { History, KeyRound, Search, ShieldCheck, Trash2, UserCog } from "lucide-react";
 
 import Header from "../../components/Header.jsx";
 import Navibar from "../../components/Navibar.jsx";
@@ -8,6 +8,7 @@ import SelectField from "../../components/SelectField.jsx";
 import {
   getAdminAuditLogs,
   getAdminUsers,
+  deleteAdminUser,
   resetAdminUserPassword,
   updateAdminUserRole,
   updateAdminUserStatus,
@@ -21,6 +22,14 @@ const roleOptions = [
   { value: "department-director", label: "Department director" },
   { value: "program-coordinator", label: "Program coordinator" },
   { value: "secretary", label: "Secretary" },
+  { value: "vice-secretary", label: "Vice secretary" },
+  { value: "treasurer", label: "Treasurer" },
+  { value: "chair", label: "Chair" },
+  { value: "vice-chair", label: "Vice chair" },
+  { value: "cell-director", label: "Cell director" },
+  { value: "media-director", label: "Media director" },
+  { value: "chief-usher", label: "Chief usher" },
+  { value: "prayer-director", label: "Prayer director" },
   { value: "superadmin", label: "Superadmin" },
 ];
 
@@ -102,6 +111,20 @@ export default function SuperadminUsers() {
     void runAction(user.id, async () => {
       await resetAdminUserPassword(user.id, newPassword);
       setFeedback(`Password reset for ${user.fullName}.`);
+    });
+  };
+
+  const handleDelete = (user) => {
+    if (
+      !window.confirm(
+        `Permanently remove ${user.fullName}? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+    void runAction(user.id, async () => {
+      await deleteAdminUser(user.id);
+      setFeedback(`${user.fullName} was removed.`);
     });
   };
 
@@ -234,6 +257,15 @@ export default function SuperadminUsers() {
                         >
                           <KeyRound size={13} />
                           Reset password
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleDelete(user)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 px-3.5 py-2 text-xs font-bold text-rose-700 disabled:opacity-50 dark:border-rose-900/60 dark:text-rose-300"
+                        >
+                          <Trash2 size={13} />
+                          Remove
                         </button>
                       </div>
                     </article>

@@ -132,7 +132,7 @@ export default function ServiceCard({
               : "bg-indigo-700 text-white hover:bg-indigo-800"
           }`}
         >
-          {registered ? "Registered" : "Register"}
+          {registered ? "Registered" : "Register for an activity"}
         </button>
         {(checkInOpen || attended) && (
           <button

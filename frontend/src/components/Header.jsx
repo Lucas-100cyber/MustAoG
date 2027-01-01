@@ -36,6 +36,7 @@ export default function Header({ className = "", title = "", backPath = "" }) {
   const { unreadCount } = useUnreadNotifications();
   const progress = getProfileProgress(user);
   const settingsPending = Math.max(0, progress.totalSteps - progress.completedSteps);
+  const profileBadgeCount = settingsPending + unreadCount;
   const photoPromptKey = `must-aog-profile-photo-prompt-seen:${user?.id || "guest"}`;
   const initials = String(user?.fullName || "")
     .trim()
@@ -204,9 +205,9 @@ export default function Header({ className = "", title = "", backPath = "" }) {
                 {initials || <UserRound size={19} />}
               </span>
             )}
-            {settingsPending > 0 && !profilePhoto && (
+            {profileBadgeCount > 0 && (
               <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
-                {settingsPending}
+                {profileBadgeCount > 99 ? "99+" : profileBadgeCount}
               </span>
             )}
           </button>

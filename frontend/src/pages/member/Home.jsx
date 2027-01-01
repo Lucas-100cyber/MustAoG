@@ -7,6 +7,7 @@ import { Share } from "@capacitor/share";
 import logo from "../../assets/logo.jpeg";
 import {
   AlertTriangle,
+  ArrowRight,
   BookOpen,
   CalendarDays,
   CheckCircle2,
@@ -1814,6 +1815,16 @@ export default function Home({ initialTab = "Home" }) {
                         {currentDevotion.prayer}
                       </p>
                     </div>
+
+                    <a
+                      href={`https://www.biblegateway.com/passage/?search=${encodeURIComponent(currentDevotion.reference)}&version=KJV`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-indigo-700 px-5 text-sm font-extrabold text-white transition hover:bg-indigo-800"
+                    >
+                      Read & reflect
+                      <ArrowRight size={16} />
+                    </a>
                   </div>
                 </article>
               </motion.section>
