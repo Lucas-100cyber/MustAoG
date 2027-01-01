@@ -9,6 +9,11 @@ import LogoutButton from "./LogoutButton.jsx";
 import OnboardingCoachmark from "./OnboardingCoachmark.jsx";
 import Sidebar from "./Sidebar.jsx";
 import useUnreadNotifications from "../hooks/useUnreadNotifications.js";
+import {
+  completeOnboardingStep,
+  setOnboardingSuppressed,
+  subscribeToOnboardingTour,
+} from "../lib/onboardingTour.js";
 import { getRolePaths, isPrimaryRoute } from "../lib/rolePaths.js";
 import {
   encodeProfilePhoto,
@@ -55,15 +60,12 @@ export default function Header({ className = "", title = "", backPath = "" }) {
   };
 
   useEffect(() => {
-    if (!user?.id || user?.profilePhoto) return;
-    let promptSeen = false;
-    try {
-      promptSeen = window.localStorage.getItem(photoPromptKey) === "true";
-    } catch {
-      promptSeen = false;
-    }
-    if (!promptSeen) setPhotoPromptOpen(true);
-  }, [user?.id, user?.profilePhoto, photoPromptKey]);
+    if (!user?.id) return undefined;
+    const unsubscribe = subscribeToOnboardingTour((activeStep) => {
+      setPhotoPromptOpen(activeStep === "profile-photo");
+    });
+    return unsubscribe;
+  }, [user?.id, user?.profilePhoto]);
 
   useEffect(() => {
     if (!profileMenuOpen) return undefined;
@@ -118,6 +120,21 @@ export default function Header({ className = "", title = "", backPath = "" }) {
     }
   };
 
+  const dismissPhotoPrompt = () => {
+    markPhotoPromptSeen();
+    setPhotoPromptOpen(false);
+    completeOnboardingStep("profile-photo");
+  };
+
+  const dontRemindAgain = () => {
+    try {
+      window.localStorage.setItem(`must-aog-tour-suppressed:${user?.id || "guest"}`, "true");
+    } catch {
+      // Ignore storage failures and suppress for this session.
+    }
+    setOnboardingSuppressed(true);
+  };
+
   const savePhoto = async (profilePhotoValue) => {
     setPhotoSaving(true);
     setPhotoError("");
@@ -126,6 +143,7 @@ export default function Header({ className = "", title = "", backPath = "" }) {
       setUser(updated);
       markPhotoPromptSeen();
       setPhotoPromptOpen(false);
+      completeOnboardingStep("profile-photo");
     } catch (error) {
       setPhotoError(error.message || "Could not save your profile picture.");
     } finally {
@@ -266,10 +284,10 @@ export default function Header({ className = "", title = "", backPath = "" }) {
         open={photoPromptOpen}
         targetId="profile-photo-control"
         title="Make your profile yours"
-        onDismiss={() => {
-          markPhotoPromptSeen();
-          setPhotoPromptOpen(false);
-        }}
+        onDismiss={dismissPhotoPrompt}
+        step={1}
+        total={4}
+        onDontRemind={dontRemindAgain}
       >
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           Choose the avatar or upload a photo shown here—tap the highlighted profile photo to return.

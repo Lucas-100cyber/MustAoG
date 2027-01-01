@@ -66,6 +66,7 @@ export default function Navibar() {
           return (
             <NavLink
               key={label}
+              id={label === "More" ? "quick-more" : undefined}
               to={href}
               aria-current={active ? "page" : undefined}
               className={`relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-[20px] px-2 py-2.5 transition-colors ${

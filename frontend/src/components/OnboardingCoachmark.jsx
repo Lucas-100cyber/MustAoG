@@ -10,14 +10,27 @@ export default function OnboardingCoachmark({
   onDismiss,
   children,
   className = "",
+  step = null,
+  total = null,
+  onDontRemind,
 }) {
   const cardRef = useRef(null);
-  const [position, setPosition] = useState({ top: 96, left: 16, arrow: "top" });
+  const [position, setPosition] = useState({
+    top: 96,
+    left: 16,
+    arrow: "top",
+    arrowLeft: 24,
+  });
+  const [targetReady, setTargetReady] = useState(false);
 
   useLayoutEffect(() => {
     if (!open) return undefined;
     const target = document.getElementById(targetId);
-    if (!target) return undefined;
+    if (!target) {
+      setTargetReady(false);
+      return undefined;
+    }
+    setTargetReady(true);
 
     const updatePosition = () => {
       const rect = target.getBoundingClientRect();
@@ -29,10 +42,15 @@ export default function OnboardingCoachmark({
         Math.max(12, viewportWidth - CARD_WIDTH - 12),
       );
       const below = rect.bottom + cardHeight + 20 <= viewportHeight;
+      const targetCenter = rect.left + rect.width / 2;
       setPosition({
         top: below ? rect.bottom + 14 : Math.max(12, rect.top - cardHeight - 14),
         left,
         arrow: below ? "top" : "bottom",
+        arrowLeft: Math.min(
+          Math.max(18, targetCenter - left),
+          CARD_WIDTH - 18,
+        ),
       });
     };
 
@@ -56,7 +74,7 @@ export default function OnboardingCoachmark({
     return () => window.removeEventListener("keydown", handleEscape);
   }, [open, onDismiss]);
 
-  if (!open) return null;
+  if (!open || !targetReady) return null;
 
   return createPortal(
     <>
@@ -83,16 +101,48 @@ export default function OnboardingCoachmark({
             position.arrow === "top" ? "-top-1.5" : "-bottom-1.5"
           }`}
           style={{
-            left: `clamp(18px, ${position.left >= 12 ? 50 : 18}px, calc(100% - 18px))`,
+            left: position.arrowLeft - 6,
           }}
         />
         <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-300">
-          Quick start
+          Quick start{step && total ? ` · ${step} of ${total}` : ""}
         </p>
         <h2 className="mt-1 pr-8 text-lg font-extrabold text-slate-900 dark:text-white">
           {title}
         </h2>
         <div className="mt-3">{children}</div>
+        {step && total && (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="flex gap-1.5" aria-label={`Step ${step} of ${total}`}>
+              {Array.from({ length: total }, (_, index) => (
+                <span
+                  key={index}
+                  className={`h-1.5 rounded-full ${
+                    index + 1 === step
+                      ? "w-5 bg-indigo-600 dark:bg-indigo-400"
+                      : "w-1.5 bg-slate-300 dark:bg-slate-600"
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="rounded-full bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-indigo-700"
+            >
+              Got it
+            </button>
+          </div>
+        )}
+        {onDontRemind && (
+          <button
+            type="button"
+            onClick={onDontRemind}
+            className="mt-3 w-full text-center text-xs font-bold text-slate-500 underline underline-offset-2 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            Don’t remind me again
+          </button>
+        )}
       </section>
     </>,
     document.body,

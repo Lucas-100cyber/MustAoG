@@ -364,6 +364,13 @@ html[data-theme="dark"] .ui-input:focus {
   background: #ffffff;
 }
 
+.onboarding-coachmark-arrow[class*="-bottom-"] {
+  border-right: 1px solid rgba(99, 102, 241, 0.28);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.28);
+  border-left: 0;
+  border-top: 0;
+}
+
 html[data-theme="dark"] .onboarding-coachmark {
   border-color: rgba(139, 147, 255, 0.35);
   background: rgba(20, 22, 31, 0.98);

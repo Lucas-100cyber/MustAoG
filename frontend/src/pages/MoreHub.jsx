@@ -46,6 +46,7 @@ import {
 import { getRolePaths } from "../lib/rolePaths.js";
 import { getDepartments } from "../lib/departments.js";
 import { mustagEmail, mustagPhone, mustagWhatsApp } from "../lib/mustagLinks.js";
+import { startOnboardingTour } from "../lib/onboardingTour.js";
 
 const cardClass = "ui-card rounded-[26px] border p-5 sm:p-6";
 const buttonClass =
@@ -865,6 +866,27 @@ export default function MoreHub() {
           </MoreSection>
 
           <MoreSection id="support" title="Support">
+            <MoreRow
+              label="Replay quick start"
+              description="See the guided tips for profile, settings, devotions, and More again."
+              icon={CircleHelp}
+              onClick={() => {
+                try {
+                  window.localStorage.removeItem(
+                    `must-aog-tour-suppressed:${user?.id || "guest"}`,
+                  );
+                } catch {
+                  // Replay is still available for this session.
+                }
+                startOnboardingTour([
+                  ...(user?.profilePhoto ? [] : ["profile-photo"]),
+                  "settings",
+                  "devotions",
+                  "more",
+                ]);
+                navigate(paths.home);
+              }}
+            />
             <MoreRow
               label="Help center"
               description="Browse answers and support articles for your account and community."

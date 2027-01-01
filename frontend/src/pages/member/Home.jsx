@@ -59,6 +59,14 @@ import ServiceCard from "../../components/ServiceCard.jsx";
 import { formatDate } from "../../lib/formatDate.js";
 import Header from "../../components/Header.jsx";
 import OnboardingCoachmark from "../../components/OnboardingCoachmark.jsx";
+import {
+  clearOnboardingTour,
+  completeOnboardingStep,
+  isOnboardingSuppressed,
+  requestOnboardingStep,
+  setOnboardingSuppressed,
+  subscribeToOnboardingTour,
+} from "../../lib/onboardingTour.js";
 import Modal from "../../components/Modal.jsx";
 import ServiceArchive from "../../components/ServiceArchive.jsx";
 import HomeBelowSections from "../../components/HomeBelowSections.jsx";
@@ -248,6 +256,7 @@ export default function Home({ initialTab = "Home" }) {
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [activeDevotion, setActiveDevotion] = useState(() => todaysDevotionIndex());
   const [settingsPromptOpen, setSettingsPromptOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(null);
   const { markRead, unreadCount } = useUnreadNotifications();
   const {
     unreadCount: devotionUnreadCount,
@@ -1200,16 +1209,53 @@ export default function Home({ initialTab = "Home" }) {
     : 0;
 
   useEffect(() => {
-    if (!authenticatedUser?.id || profilePendingCount <= 0) return;
-    const key = `must-aog-settings-onboarding-seen:${authenticatedUser.id}`;
+    if (!authenticatedUser?.id) return;
+    let suppressed = false;
     try {
-      if (window.localStorage.getItem(key) === "true") return;
-      window.localStorage.setItem(key, "true");
+      suppressed =
+        window.localStorage.getItem(
+          `must-aog-tour-suppressed:${authenticatedUser.id}`,
+        ) === "true";
     } catch {
-      // Ignore storage failures and show the prompt for this session.
+      suppressed = isOnboardingSuppressed();
     }
-    setSettingsPromptOpen(true);
-  }, [authenticatedUser?.id, profilePendingCount]);
+    setOnboardingSuppressed(suppressed);
+    if (suppressed) return;
+    if (!authenticatedUser.profilePhoto) requestOnboardingStep("profile-photo");
+    if (profilePendingCount > 0) requestOnboardingStep("settings");
+    requestOnboardingStep("devotions");
+    requestOnboardingStep("more");
+  }, [
+    authenticatedUser?.id,
+    authenticatedUser?.profilePhoto,
+    profilePendingCount,
+  ]);
+
+  useEffect(
+    () => () => clearOnboardingTour(),
+    [],
+  );
+
+  const dontRemindAgain = () => {
+    try {
+      window.localStorage.setItem(
+        `must-aog-tour-suppressed:${authenticatedUser?.id || "guest"}`,
+        "true",
+      );
+    } catch {
+      // Ignore storage failures and suppress for this session.
+    }
+    setOnboardingSuppressed(true);
+  };
+
+  useEffect(
+    () =>
+      subscribeToOnboardingTour((activeStep) => {
+        setTourStep(activeStep);
+        setSettingsPromptOpen(activeStep === "settings");
+      }),
+    [],
+  );
   const shortcuts = [
     {
       label: "Services",
@@ -1346,7 +1392,15 @@ export default function Home({ initialTab = "Home" }) {
                   <div className="grid grid-cols-4 gap-3 sm:flex sm:flex-wrap sm:items-start sm:gap-10 lg:gap-14">
                     {shortcuts.map((item) => (
                       <Shortcut
-                        id={item.label === "Settings" ? "quick-settings" : undefined}
+                        id={
+                          item.label === "Settings"
+                            ? "quick-settings"
+                            : item.label === "Devotions"
+                              ? "quick-devotions"
+                              : item.label === "More"
+                                ? "quick-more"
+                                : undefined
+                        }
                         key={item.label}
                         icon={item.icon}
                         label={item.label}
@@ -2110,7 +2164,13 @@ export default function Home({ initialTab = "Home" }) {
         open={settingsPromptOpen}
         targetId="quick-settings"
         title="Complete your profile"
-        onDismiss={() => setSettingsPromptOpen(false)}
+        step={2}
+        total={4}
+        onDontRemind={dontRemindAgain}
+        onDismiss={() => {
+          setSettingsPromptOpen(false);
+          completeOnboardingStep("settings");
+        }}
       >
         <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
           Finish your profile so we can connect you to your department, cell, and
@@ -2149,6 +2209,34 @@ export default function Home({ initialTab = "Home" }) {
             Maybe later
           </button>
         </div>
+      </OnboardingCoachmark>
+
+      <OnboardingCoachmark
+        open={tourStep === "devotions"}
+        targetId="quick-devotions"
+        title="Start with today’s devotion"
+        step={3}
+        total={4}
+        onDontRemind={dontRemindAgain}
+        onDismiss={() => completeOnboardingStep("devotions")}
+      >
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          Tap Devotions to open today’s scripture, reflection, and prayer focus.
+        </p>
+      </OnboardingCoachmark>
+
+      <OnboardingCoachmark
+        open={tourStep === "more"}
+        targetId="quick-more"
+        title="Find your tools and support"
+        step={4}
+        total={4}
+        onDontRemind={dontRemindAgain}
+        onDismiss={() => completeOnboardingStep("more")}
+      >
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          Open More for downloads, help, feedback, notebook, and community tools.
+        </p>
       </OnboardingCoachmark>
 
       {/* SERVICE DETAILS MODAL */}
