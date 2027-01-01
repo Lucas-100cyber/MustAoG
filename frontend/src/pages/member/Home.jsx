@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Plus,
   Quote,
+  Radio,
   Send,
   Share2,
   Settings,
@@ -2288,7 +2289,11 @@ export default function Home({ initialTab = "Home" }) {
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-800 to-indigo-950">
-                    <CalendarDays size={45} className="text-white" />
+                    {selectedService.isLiveService ? (
+                      <Radio size={45} className="text-white" />
+                    ) : (
+                      <CalendarDays size={45} className="text-white" />
+                    )}
                   </div>
                 )}
 
@@ -2313,7 +2318,9 @@ export default function Home({ initialTab = "Home" }) {
 
               <div className="p-6">
                 <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                  {selectedService.category || "Church event"}
+                  {selectedService.isLiveService
+                    ? "Live service"
+                    : selectedService.category || "Church event"}
                 </span>
 
                 <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -2372,19 +2379,21 @@ export default function Home({ initialTab = "Home" }) {
                 </div>
 
                 <section className="mt-6">
-                  <button
-                    type="button"
-                    onClick={() => void toggleRegistration(selectedService.id)}
-                    className={`mb-4 h-12 w-full rounded-full text-sm font-extrabold transition ${
-                      registered.has(selectedService.id)
-                        ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-200"
-                        : "bg-indigo-700 text-white hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
-                    }`}
-                  >
-                    {registered.has(selectedService.id)
-                      ? "Cancel registration"
-                      : "Register for an activity"}
-                  </button>
+                  {!selectedService.isLiveService && (
+                    <button
+                      type="button"
+                      onClick={() => void toggleRegistration(selectedService.id)}
+                      className={`mb-4 h-12 w-full rounded-full text-sm font-extrabold transition ${
+                        registered.has(selectedService.id)
+                          ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-200"
+                          : "bg-indigo-700 text-white hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                      }`}
+                    >
+                      {registered.has(selectedService.id)
+                        ? "Cancel registration"
+                        : "Register for an activity"}
+                    </button>
+                  )}
                   <h3 className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white">
                     <MessageCircle size={18} />
                     Comments ({serviceEngagements[String(selectedService.id)]?.commentCount ?? 0})

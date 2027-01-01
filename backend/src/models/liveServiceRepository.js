@@ -4,14 +4,16 @@ export async function createLiveService({
   serviceRecordId,
   roomName,
   title,
+  scheduledFor,
+  description,
   createdBy,
   facilitatorId,
 }) {
   const [result] = await pool.execute(
     `INSERT INTO live_services
-       (service_record_id, room_name, title, created_by, facilitator_id)
-     VALUES (?, ?, ?, ?, ?)`,
-    [serviceRecordId, roomName, title, createdBy, facilitatorId],
+       (service_record_id, room_name, title, scheduled_for, description, created_by, facilitator_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [serviceRecordId, roomName, title, scheduledFor, description, createdBy, facilitatorId],
   );
   return findLiveServiceById(result.insertId);
 }
@@ -43,10 +45,70 @@ export async function listLiveServices() {
   return rows.map(mapLiveService);
 }
 
+export async function listLiveServiceParticipants(liveServiceId) {
+  const [rows] = await pool.execute(
+    `SELECT u.id, u.full_name
+     FROM users u
+     JOIN live_service_participants p ON p.user_id = u.id
+     WHERE p.live_service_id = ? AND p.left_at IS NULL
+     ORDER BY u.full_name ASC`,
+    [liveServiceId],
+  );
+  return rows.map((row) => ({
+    id: String(row.id),
+    fullName: row.full_name,
+  }));
+}
+
+export async function markLiveServiceParticipantJoined(liveServiceId, userId) {
+  await pool.execute(
+    `INSERT INTO live_service_participants (live_service_id, user_id)
+     VALUES (?, ?) ON DUPLICATE KEY UPDATE
+       joined_at = CURRENT_TIMESTAMP, left_at = NULL`,
+    [liveServiceId, userId],
+  );
+}
+
+export async function markLiveServiceParticipantLeft(liveServiceId, userId) {
+  await pool.execute(
+    `UPDATE live_service_participants
+     SET left_at = CURRENT_TIMESTAMP
+     WHERE live_service_id = ? AND user_id = ?`,
+    [liveServiceId, userId],
+  );
+}
+
+export async function markLiveServiceParticipantScreenShare(liveServiceId, userId) {
+  await pool.execute(
+    `UPDATE live_service_participants
+     SET can_share_screen = 1
+     WHERE live_service_id = ? AND user_id = ?`,
+    [liveServiceId, userId],
+  );
+}
+
+export async function liveServiceParticipantCanShareScreen(liveServiceId, userId) {
+  const [rows] = await pool.execute(
+    `SELECT can_share_screen
+     FROM live_service_participants
+     WHERE live_service_id = ? AND user_id = ? LIMIT 1`,
+    [liveServiceId, userId],
+  );
+  return Boolean(rows[0]?.can_share_screen);
+}
+
 export async function updateLiveServiceFacilitator(id, facilitatorId) {
   await pool.execute(
     "UPDATE live_services SET facilitator_id = ? WHERE id = ?",
     [facilitatorId, id],
+  );
+  return findLiveServiceById(id);
+}
+
+export async function updateLiveServiceRecord(id, serviceRecordId) {
+  await pool.execute(
+    "UPDATE live_services SET service_record_id = ? WHERE id = ?",
+    [serviceRecordId, id],
   );
   return findLiveServiceById(id);
 }
@@ -59,6 +121,55 @@ export async function openLiveService(id) {
     [id],
   );
   return findLiveServiceById(id);
+}
+
+export async function updateLiveServiceSchedule(id, scheduledFor, description) {
+  await pool.execute(
+    `UPDATE live_services
+     SET scheduled_for = ?, description = ?
+     WHERE id = ?`,
+    [scheduledFor, description, id],
+  );
+  return findLiveServiceById(id);
+}
+
+export async function setLiveServiceBreak(id, onBreak, breakEndsAt = null) {
+  await pool.execute(
+    `UPDATE live_services
+     SET status = ?,
+         break_started_at = ?,
+         break_ends_at = ?
+     WHERE id = ?`,
+    [
+      onBreak ? "break" : "live",
+      onBreak ? new Date() : null,
+      onBreak ? breakEndsAt : null,
+      id,
+    ],
+  );
+  return findLiveServiceById(id);
+}
+
+export async function disableLiveService(id) {
+  await pool.execute(
+    "UPDATE live_services SET status = 'disabled', ended_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [id],
+  );
+  return findLiveServiceById(id);
+}
+
+export async function enableLiveService(id) {
+  await pool.execute(
+    `UPDATE live_services
+     SET status = 'scheduled', ended_at = NULL
+     WHERE id = ?`,
+    [id],
+  );
+  return findLiveServiceById(id);
+}
+
+export async function deleteLiveService(id) {
+  await pool.execute("DELETE FROM live_services WHERE id = ?", [id]);
 }
 
 export async function endLiveService(id) {
@@ -137,11 +248,14 @@ function mapLiveService(row) {
     serviceRecordId: row.service_record_id ? String(row.service_record_id) : null,
     roomName: row.room_name,
     title: row.title,
+    scheduledFor: row.scheduled_for,
+    description: row.description,
     createdBy: String(row.created_by),
     createdByName: row.created_by_name,
     facilitatorId: String(row.facilitator_id),
     facilitatorName: row.facilitator_name,
     status: row.status,
+    breakEndsAt: row.break_ends_at,
     startedAt: row.started_at,
     endedAt: row.ended_at,
   };

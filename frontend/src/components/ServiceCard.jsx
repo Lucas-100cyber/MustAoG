@@ -3,6 +3,7 @@ import {
   Heart,
   CalendarDays,
   Clock3,
+  Radio,
   MapPin,
   MessageCircle,
   Pencil,
@@ -48,12 +49,16 @@ export default function ServiceCard({
             />
           ) : (
             <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-800 to-indigo-950">
-              <CalendarDays size={42} className="text-white/80" />
+              {service.isLiveService ? (
+                <Radio size={42} className="text-white/80" />
+              ) : (
+                <CalendarDays size={42} className="text-white/80" />
+              )}
             </div>
           )}
 
           <span className="absolute left-3 top-3 rounded-full border border-white/60 bg-white/85 px-3 py-1 text-xs font-bold capitalize text-indigo-800 shadow-sm backdrop-blur-md">
-            {service.category || "Church event"}
+            {service.isLiveService ? "Live service" : service.category || "Church event"}
           </span>
         </div>
 
@@ -88,6 +93,15 @@ export default function ServiceCard({
       </button>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+        {service.isLiveService && (
+          <a
+            href="/live-services"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-rose-600 px-3 text-xs font-bold text-white"
+          >
+            <Radio size={15} />
+            {service.liveStatus === "live" ? "Join live now" : "View live service"}
+          </a>
+        )}
         <button
           type="button"
           onClick={onLike}
@@ -123,18 +137,20 @@ export default function ServiceCard({
           <Share2 size={17} />
         </button>
 
-        <button
-          type="button"
-          onClick={onRegister}
-          className={`ml-auto rounded-full px-3 py-2 text-xs font-bold transition ${
-            registered
-              ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-              : "bg-indigo-700 text-white hover:bg-indigo-800"
-          }`}
-        >
-          {registered ? "Registered" : "Register for an activity"}
-        </button>
-        {(checkInOpen || attended) && (
+        {!service.isLiveService && (
+          <button
+            type="button"
+            onClick={onRegister}
+            className={`ml-auto rounded-full px-3 py-2 text-xs font-bold transition ${
+              registered
+                ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                : "bg-indigo-700 text-white hover:bg-indigo-800"
+            }`}
+          >
+            {registered ? "Registered" : "Register for an activity"}
+          </button>
+        )}
+        {!service.isLiveService && (checkInOpen || attended) && (
           <button
             type="button"
             onClick={onCheckIn}
@@ -149,7 +165,7 @@ export default function ServiceCard({
             {attendancePending ? "Saving..." : attended ? "Attended" : "Check in"}
           </button>
         )}
-        {canManage && (
+        {canManage && !service.isLiveService && (
           <>
             <button
               type="button"

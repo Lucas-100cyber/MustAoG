@@ -196,6 +196,7 @@ export async function checkInMemberToService(userId, serviceId) {
     );
     payload = archivedServices[0]?.payload;
   }
+
   if (!payload) return null;
   if (typeof payload === "string") payload = JSON.parse(payload);
   if (!isServiceCheckInOpen(payload.date)) {
@@ -203,6 +204,20 @@ export async function checkInMemberToService(userId, serviceId) {
   }
 
   const serviceTitle = String(payload.title || "Church service").slice(0, 150);
+  const [result] = await pool.execute(
+    `INSERT IGNORE INTO member_service_attendance (
+      user_id, service_id, service_title
+    ) VALUES (?, ?, ?)`,
+    [userId, serviceId, serviceTitle],
+  );
+  return {
+    serviceId,
+    serviceTitle,
+    alreadyAttended: result.affectedRows === 0,
+  };
+}
+
+export async function checkInMemberToLiveService(userId, serviceId, serviceTitle) {
   const [result] = await pool.execute(
     `INSERT IGNORE INTO member_service_attendance (
       user_id, service_id, service_title

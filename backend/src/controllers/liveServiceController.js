@@ -1,7 +1,11 @@
 import crypto from "node:crypto";
-import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
+import {
+  AccessToken,
+  ParticipantPermission,
+  RoomServiceClient,
+} from "livekit-server-sdk";
 import { TrackSource } from "@livekit/protocol";
-import { churchLeadershipRoles, roles } from "../constants/roles.js";
+import { roles } from "../constants/roles.js";
 import { findActiveUserById } from "../models/userRepository.js";
 import {
   addLiveServiceComment,
@@ -10,13 +14,35 @@ import {
   findLiveServiceById,
   listLiveServiceComments,
   listLiveServiceHands,
+  listLiveServiceParticipants,
   listLiveServices,
+  liveServiceParticipantCanShareScreen,
+  markLiveServiceParticipantJoined,
+  markLiveServiceParticipantLeft,
+  markLiveServiceParticipantScreenShare,
   openLiveService,
   setLiveServiceHand,
   updateLiveServiceFacilitator,
+  updateLiveServiceRecord,
+  updateLiveServiceSchedule,
+  setLiveServiceBreak,
+  disableLiveService,
+  enableLiveService,
+  deleteLiveService,
 } from "../models/liveServiceRepository.js";
+import {
+  createRecord,
+  updateRecord,
+  deleteRecord,
+} from "../models/recordRepository.js";
+import { checkInMemberToLiveService } from "../models/memberActivityRepository.js";
 
-const creators = new Set([...churchLeadershipRoles, roles.SUPERADMIN]);
+const creators = new Set([
+  roles.SECRETARY,
+  roles.VICE_SECRETARY,
+  roles.CHURCH_ADMIN,
+  roles.SUPERADMIN,
+]);
 
 function liveKitConfiguration() {
   const url = process.env.LIVEKIT_URL;
@@ -50,6 +76,8 @@ export async function postLiveService(request, response) {
     });
   }
   const title = String(request.body?.title || "").trim();
+  const description = String(request.body?.description || "").trim();
+  const scheduledFor = String(request.body?.scheduledFor || "").trim();
   const serviceRecordId =
     request.body?.serviceRecordId === undefined ||
     request.body?.serviceRecordId === null ||
@@ -64,6 +92,12 @@ export async function postLiveService(request, response) {
       : String(request.body.facilitatorId);
   if (!title || title.length > 160) {
     return response.status(400).json({ error: "Enter a live service title." });
+  }
+  if (!scheduledFor || Number.isNaN(new Date(scheduledFor).getTime())) {
+    return response.status(400).json({ error: "Choose a valid live service date and time." });
+  }
+  if (description.length > 1000) {
+    return response.status(400).json({ error: "Description must be 1000 characters or fewer." });
   }
   if (serviceRecordId && !/^\d+$/.test(serviceRecordId)) {
     return response.status(400).json({ error: "Choose a valid service." });
@@ -80,9 +114,28 @@ export async function postLiveService(request, response) {
     serviceRecordId,
     roomName,
     title,
+    scheduledFor,
+    description,
     createdBy: request.user.id,
     facilitatorId,
   });
+  const serviceRecord = await createRecord(
+    "services",
+    request.user.role,
+    {
+      title,
+      description,
+      date: scheduledFor.slice(0, 10),
+      time: scheduledFor.slice(11, 16),
+      convenerId: String(facilitatorId),
+      convenerName: facilitator.fullName,
+      liveServiceId: liveService.id,
+      isLiveService: true,
+      liveStatus: "scheduled",
+    },
+    request.user.id,
+  );
+  await updateLiveServiceRecord(liveService.id, serviceRecord.id);
   return response.status(201).json({ data: liveService });
 }
 
@@ -103,11 +156,73 @@ export async function patchLiveServiceFacilitator(request, response) {
   });
 }
 
+export async function patchLiveServiceSchedule(request, response) {
+  const liveService = await findLiveServiceById(request.params.liveServiceId);
+  if (!liveService) return response.status(404).json({ error: "Live service not found." });
+  const canEdit =
+    creators.has(request.user.role) ||
+    String(liveService.facilitatorId) === String(request.user.id);
+  if (!canEdit) {
+    return response.status(403).json({ error: "Live service edit access required." });
+  }
+  const scheduledFor = String(request.body?.scheduledFor || "").trim();
+  const description = String(request.body?.description || "").trim();
+  if (!scheduledFor || Number.isNaN(new Date(scheduledFor).getTime())) {
+    return response.status(400).json({ error: "Choose a valid date and time." });
+  }
+  const updated = await updateLiveServiceSchedule(
+    liveService.id,
+    scheduledFor,
+    description,
+  );
+  if (liveService.serviceRecordId) {
+    const record = await updateRecord(
+      "services",
+      request.user.role,
+      liveService.serviceRecordId,
+      {
+        title: updated.title,
+        description,
+        date: scheduledFor.slice(0, 10),
+        time: scheduledFor.slice(11, 16),
+        convenerId: updated.facilitatorId,
+        convenerName: updated.facilitatorName,
+        liveServiceId: updated.id,
+        isLiveService: true,
+        liveStatus: updated.status,
+      },
+      request.user.id,
+    );
+    if (!record) return response.status(404).json({ error: "Linked service not found." });
+  }
+  return response.status(200).json({ data: updated });
+}
+
 export async function openLiveServiceRoom(request, response) {
   const liveService = await findLiveServiceById(request.params.liveServiceId);
   if (!liveService) return response.status(404).json({ error: "Live service not found." });
   if (String(liveService.facilitatorId) !== String(request.user.id)) {
     return response.status(403).json({ error: "Only the delegated facilitator can open this live service." });
+  }
+  const scheduledTime = liveService.scheduledFor
+    ? new Date(liveService.scheduledFor).getTime()
+    : 0;
+  const earlyStart = scheduledTime > Date.now();
+  const confirmedEarly = request.body?.confirmEarly === true;
+  if (earlyStart && !confirmedEarly) {
+    return response.status(409).json({
+      code: "EARLY_START_CONFIRMATION",
+      error: "This service is scheduled for a later time. Open it early?",
+      scheduledFor: liveService.scheduledFor,
+    });
+  }
+  if (
+    liveService.scheduledFor &&
+    new Date(liveService.scheduledFor).getTime() > Date.now()
+  ) {
+    return response.status(409).json({
+      error: "The scheduled start time has not arrived yet.",
+    });
   }
   const configuration = liveKitConfiguration();
   if (!configuration) {
@@ -133,8 +248,10 @@ export async function openLiveServiceRoom(request, response) {
 export async function endLiveServiceRoom(request, response) {
   const liveService = await findLiveServiceById(request.params.liveServiceId);
   if (!liveService) return response.status(404).json({ error: "Live service not found." });
-  if (!canManageLiveService(request.user, liveService)) {
-    return response.status(403).json({ error: "Live service management access required." });
+  if (String(liveService.facilitatorId) !== String(request.user.id)) {
+    return response.status(403).json({
+      error: "Only the delegated facilitator can end this live service.",
+    });
   }
   const configuration = liveKitConfiguration();
   if (configuration) {
@@ -145,7 +262,27 @@ export async function endLiveServiceRoom(request, response) {
     );
     await roomService.deleteRoom(liveService.roomName);
   }
-  return response.status(200).json({ data: await endLiveService(liveService.id) });
+  const ended = await endLiveService(liveService.id);
+  if (liveService.serviceRecordId) {
+    await updateRecord(
+      "services",
+      request.user.role,
+      liveService.serviceRecordId,
+      {
+        title: ended.title,
+        description: ended.description,
+        date: ended.scheduledFor?.slice(0, 10),
+        time: ended.scheduledFor?.slice(11, 16),
+        convenerId: ended.facilitatorId,
+        convenerName: ended.facilitatorName,
+        liveServiceId: ended.id,
+        isLiveService: true,
+        liveStatus: "ended",
+      },
+      request.user.id,
+    );
+  }
+  return response.status(200).json({ data: ended });
 }
 
 export async function getLiveServiceAccess(request, response) {
@@ -159,6 +296,20 @@ export async function getLiveServiceAccess(request, response) {
     return response.status(503).json({ error: "LiveKit is not configured." });
   }
   const facilitator = String(liveService.facilitatorId) === String(request.user.id);
+  await markLiveServiceParticipantJoined(liveService.id, request.user.id);
+  if (liveService.serviceRecordId) {
+    await checkInMemberToLiveService(
+      String(request.user.id),
+      liveService.serviceRecordId,
+      liveService.title,
+    ).catch(() => {});
+  }
+  const canShareScreen =
+    facilitator ||
+    (await liveServiceParticipantCanShareScreen(
+      liveService.id,
+      request.user.id,
+    ));
   const token = new AccessToken(
     configuration.apiKey,
     configuration.apiSecret,
@@ -183,6 +334,7 @@ export async function getLiveServiceAccess(request, response) {
       token: await token.toJwt(),
       roomName: liveService.roomName,
       facilitator,
+      canShareScreen,
       cameraAllowed: false,
     },
   });
@@ -191,11 +343,12 @@ export async function getLiveServiceAccess(request, response) {
 export async function getLiveServiceInteraction(request, response) {
   const liveService = await findLiveServiceById(request.params.liveServiceId);
   if (!liveService) return response.status(404).json({ error: "Live service not found." });
-  const [comments, hands] = await Promise.all([
+  const [comments, hands, participants] = await Promise.all([
     listLiveServiceComments(liveService.id),
     listLiveServiceHands(liveService.id),
+    listLiveServiceParticipants(liveService.id),
   ]);
-  return response.status(200).json({ data: { comments, hands } });
+  return response.status(200).json({ data: { comments, hands, participants } });
 }
 
 export async function postLiveServiceComment(request, response) {
@@ -216,5 +369,115 @@ export async function putLiveServiceHand(request, response) {
   await setLiveServiceHand(liveService.id, request.user.id, Boolean(request.body?.raised));
   return response.status(200).json({
     data: await listLiveServiceHands(liveService.id),
+  });
+}
+
+export async function postLiveServiceLeave(request, response) {
+  const liveService = await findLiveServiceById(request.params.liveServiceId);
+  if (!liveService) return response.status(404).json({ error: "Live service not found." });
+  await markLiveServiceParticipantLeft(liveService.id, request.user.id);
+  return response.status(200).json({ data: { left: true } });
+}
+
+export async function postLiveServiceScreenShare(request, response) {
+  const liveService = await findLiveServiceById(request.params.liveServiceId);
+  if (!liveService) return response.status(404).json({ error: "Live service not found." });
+  if (String(liveService.facilitatorId) !== String(request.user.id)) {
+    return response.status(403).json({
+      error: "Only the facilitator can delegate material sharing.",
+    });
+  }
+  const participantIdentity = String(request.body?.participantId || "");
+  if (!/^\d+$/.test(participantIdentity)) {
+    return response.status(400).json({ error: "Choose a joined participant." });
+  }
+  const participant = await findActiveUserById(participantIdentity);
+  if (!participant) return response.status(404).json({ error: "Participant not found." });
+  const configuration = liveKitConfiguration();
+  if (!configuration) return response.status(503).json({ error: "LiveKit is not configured." });
+  const roomService = new RoomServiceClient(
+    configuration.url,
+    configuration.apiKey,
+    configuration.apiSecret,
+  );
+  await roomService.updateParticipant(
+    liveService.roomName,
+    participantIdentity,
+    {
+      permission: new ParticipantPermission({
+        canSubscribe: true,
+        canPublish: true,
+        canPublishData: true,
+        canPublishSources: [TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE],
+      }),
+    },
+  );
+  await markLiveServiceParticipantScreenShare(liveService.id, participantIdentity);
+  return response.status(200).json({
+    data: {
+      participantId: participantIdentity,
+      canShareScreen: true,
+    },
+  });
+}
+
+export async function postLiveServiceBreak(request, response) {
+  const liveService = await findLiveServiceById(request.params.liveServiceId);
+  if (!liveService) return response.status(404).json({ error: "Live service not found." });
+  if (String(liveService.facilitatorId) !== String(request.user.id)) {
+    return response.status(403).json({ error: "Only the facilitator can manage breaks." });
+  }
+  const onBreak = Boolean(request.body?.onBreak);
+  const breakEndsAt = onBreak
+    ? String(request.body?.breakEndsAt || "").trim()
+    : null;
+  if (onBreak && (!breakEndsAt || Number.isNaN(new Date(breakEndsAt).getTime()))) {
+    return response.status(400).json({ error: "Choose a valid break end time." });
+  }
+  return response.status(200).json({
+    data: await setLiveServiceBreak(liveService.id, onBreak, breakEndsAt),
+  });
+}
+
+export async function deleteLiveServiceRoom(request, response) {
+  const liveService = await findLiveServiceById(request.params.liveServiceId);
+  if (!liveService) return response.status(404).json({ error: "Live service not found." });
+  if (!creators.has(request.user.role)) {
+    return response.status(403).json({ error: "Only an administrator or secretary can delete a live service." });
+  }
+  const configuration = liveKitConfiguration();
+  if (configuration) {
+    const roomService = new RoomServiceClient(
+      configuration.url,
+      configuration.apiKey,
+      configuration.apiSecret,
+    );
+    await roomService.deleteRoom(liveService.roomName).catch(() => {});
+  }
+  if (liveService.serviceRecordId) {
+    await deleteRecord("services", request.user.role, liveService.serviceRecordId);
+  }
+  await deleteLiveService(liveService.id);
+  return response.status(200).json({ data: { deleted: true } });
+}
+
+export async function disableLiveServiceRoom(request, response) {
+  const liveService = await findLiveServiceById(request.params.liveServiceId);
+  if (!liveService) return response.status(404).json({ error: "Live service not found." });
+  if (!creators.has(request.user.role)) {
+    return response.status(403).json({ error: "Only an administrator or secretary can disable a live service." });
+  }
+  await disableLiveService(liveService.id);
+  return response.status(200).json({ data: await findLiveServiceById(liveService.id) });
+}
+
+export async function enableLiveServiceRoom(request, response) {
+  const liveService = await findLiveServiceById(request.params.liveServiceId);
+  if (!liveService) return response.status(404).json({ error: "Live service not found." });
+  if (!creators.has(request.user.role)) {
+    return response.status(403).json({ error: "Only an administrator or secretary can enable a live service." });
+  }
+  return response.status(200).json({
+    data: await enableLiveService(liveService.id),
   });
 }

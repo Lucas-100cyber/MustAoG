@@ -135,9 +135,11 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(
+    const requestError = new Error(
       payload.error || "The request could not be completed.",
     );
+    requestError.code = payload.code;
+    throw requestError;
   }
 
   return payload.data ?? payload;
@@ -763,9 +765,17 @@ export function delegateLiveService(liveServiceId, facilitatorId) {
   });
 }
 
-export function openLiveService(liveServiceId) {
+export function updateLiveServiceSchedule(liveServiceId, details) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/schedule`, {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });
+}
+
+export function openLiveService(liveServiceId, confirmEarly = false) {
   return request(`/live-services/${encodeURIComponent(liveServiceId)}/open`, {
     method: "POST",
+    body: JSON.stringify({ confirmEarly }),
   });
 }
 
@@ -796,6 +806,44 @@ export function setLiveServiceHand(liveServiceId, raised) {
   return request(`/live-services/${encodeURIComponent(liveServiceId)}/hands`, {
     method: "PUT",
     body: JSON.stringify({ raised }),
+  });
+}
+
+export function leaveLiveService(liveServiceId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/leave`, {
+    method: "POST",
+  });
+}
+
+export function allowLiveServiceScreenShare(liveServiceId, participantId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/share-screen`, {
+    method: "POST",
+    body: JSON.stringify({ participantId }),
+  });
+}
+
+export function updateLiveServiceBreak(liveServiceId, details) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/break`, {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function disableLiveService(liveServiceId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/disable`, {
+    method: "POST",
+  });
+}
+
+export function enableLiveService(liveServiceId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/enable`, {
+    method: "POST",
+  });
+}
+
+export function deleteLiveService(liveServiceId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}`, {
+    method: "DELETE",
   });
 }
 
