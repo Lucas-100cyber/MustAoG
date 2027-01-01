@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 
-function Shortcut({ icon: Icon, label, onClick, badge = 0, badgeLabel = "new" }) {
+function Shortcut({ icon: Icon, label, onClick, badge = 0, badgeLabel = "new", id }) {
   const shouldReduceMotion = useReducedMotion();
   const badgeCount = Number.isFinite(Number(badge))
     ? Math.max(0, Math.floor(Number(badge)))
@@ -9,6 +9,7 @@ function Shortcut({ icon: Icon, label, onClick, badge = 0, badgeLabel = "new" })
   return (
     <motion.button
       type="button"
+      id={id}
       whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
       whileHover={shouldReduceMotion ? undefined : { y: -3 }}
       transition={{ type: "spring", stiffness: 420, damping: 26 }}

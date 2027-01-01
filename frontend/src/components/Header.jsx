@@ -6,7 +6,7 @@ import { ArrowLeft, Inbox, Settings, UserRound } from "lucide-react";
 import useAuth from "../context/useAuth.js";
 import logo from "../assets/logo.jpeg";
 import LogoutButton from "./LogoutButton.jsx";
-import Modal from "./Modal.jsx";
+import OnboardingCoachmark from "./OnboardingCoachmark.jsx";
 import Sidebar from "./Sidebar.jsx";
 import useUnreadNotifications from "../hooks/useUnreadNotifications.js";
 import { getRolePaths, isPrimaryRoute } from "../lib/rolePaths.js";
@@ -188,6 +188,7 @@ export default function Header({ className = "", title = "", backPath = "" }) {
         <div className="relative">
           <button
             ref={buttonRef}
+            id="profile-photo-control"
             type="button"
             aria-label="Open profile menu"
             aria-expanded={profileMenuOpen}
@@ -261,16 +262,17 @@ export default function Header({ className = "", title = "", backPath = "" }) {
           document.body,
         )}
 
-      <Modal
-        isOpen={photoPromptOpen}
-        onClose={() => {
+      <OnboardingCoachmark
+        open={photoPromptOpen}
+        targetId="profile-photo-control"
+        title="Make your profile yours"
+        onDismiss={() => {
           markPhotoPromptSeen();
           setPhotoPromptOpen(false);
         }}
-        title="Set up your profile photo"
       >
-        <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-          Choose an avatar or upload a picture so the community can recognize you.
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          Choose the avatar or upload a photo shown here—tap the highlighted profile photo to return.
         </p>
         {photoError && (
           <p
@@ -329,7 +331,7 @@ export default function Header({ className = "", title = "", backPath = "" }) {
             Maybe later
           </button>
         </div>
-      </Modal>
+      </OnboardingCoachmark>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import {
   Heart,
@@ -145,12 +146,32 @@ export default function BirthdayPostCard({
 
   const shareNatively = async () => {
     try {
-      await Share.share({
+      const shareData = {
         title: `Birthday: ${memberName}`,
         text: caption,
         url: shareUrl.toString(),
         dialogTitle: `Celebrate ${memberName}`,
-      });
+      };
+      if (photo) {
+        const response = await fetch(photo);
+        if (!response.ok) throw new Error("The birthday poster could not be loaded.");
+        const blob = await response.blob();
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1]);
+          reader.onerror = () => reject(new Error("The birthday poster could not be prepared."));
+          reader.readAsDataURL(blob);
+        });
+        const extension = blob.type.split("/")[1]?.split(";")[0] || "jpg";
+        const path = `birthday-${birthday.id}.${extension}`;
+        const saved = await Filesystem.writeFile({
+          path,
+          data: base64,
+          directory: Directory.Cache,
+        });
+        shareData.files = [saved.uri];
+      }
+      await Share.share(shareData);
     } catch (error) {
       setFeedback(error.message || "Could not open the share sheet.");
     }

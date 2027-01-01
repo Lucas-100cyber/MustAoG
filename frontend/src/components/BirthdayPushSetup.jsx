@@ -204,10 +204,10 @@ export default function BirthdayPushSetup() {
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="font-bold text-slate-900 dark:text-white">
-            Birthday reminders
+            Push notifications
           </h3>
           <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-            Get a reminder the day before your birthday and see community birthday updates.
+            Receive birthday reminders and community birthday updates on this device.
           </p>
         </div>
       </div>

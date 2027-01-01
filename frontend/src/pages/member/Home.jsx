@@ -58,6 +58,7 @@ import Shortcut from "../../components/Shortcut.jsx";
 import ServiceCard from "../../components/ServiceCard.jsx";
 import { formatDate } from "../../lib/formatDate.js";
 import Header from "../../components/Header.jsx";
+import OnboardingCoachmark from "../../components/OnboardingCoachmark.jsx";
 import Modal from "../../components/Modal.jsx";
 import ServiceArchive from "../../components/ServiceArchive.jsx";
 import HomeBelowSections from "../../components/HomeBelowSections.jsx";
@@ -1345,6 +1346,7 @@ export default function Home({ initialTab = "Home" }) {
                   <div className="grid grid-cols-4 gap-3 sm:flex sm:flex-wrap sm:items-start sm:gap-10 lg:gap-14">
                     {shortcuts.map((item) => (
                       <Shortcut
+                        id={item.label === "Settings" ? "quick-settings" : undefined}
                         key={item.label}
                         icon={item.icon}
                         label={item.label}
@@ -2104,10 +2106,11 @@ export default function Home({ initialTab = "Home" }) {
         )}
       </Modal>
 
-      <Modal
-        isOpen={settingsPromptOpen}
-        onClose={() => setSettingsPromptOpen(false)}
+      <OnboardingCoachmark
+        open={settingsPromptOpen}
+        targetId="quick-settings"
         title="Complete your profile"
+        onDismiss={() => setSettingsPromptOpen(false)}
       >
         <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
           Finish your profile so we can connect you to your department, cell, and
@@ -2146,7 +2149,7 @@ export default function Home({ initialTab = "Home" }) {
             Maybe later
           </button>
         </div>
-      </Modal>
+      </OnboardingCoachmark>
 
       {/* SERVICE DETAILS MODAL */}
       <AnimatePresence>
