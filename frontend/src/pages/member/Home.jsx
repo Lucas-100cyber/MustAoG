@@ -1221,6 +1221,22 @@ export default function Home({ initialTab = "Home" }) {
     }
     setOnboardingSuppressed(suppressed);
     if (suppressed) return;
+
+    const sessionKey = `must-aog-tour-started:${authenticatedUser.id}`;
+    let startedThisSession = false;
+    try {
+      startedThisSession =
+        window.sessionStorage.getItem(sessionKey) === "true";
+    } catch {
+      startedThisSession = false;
+    }
+    if (startedThisSession) return;
+    try {
+      window.sessionStorage.setItem(sessionKey, "true");
+    } catch {
+      // The in-memory tour still runs for this mount.
+    }
+
     if (!authenticatedUser.profilePhoto) requestOnboardingStep("profile-photo");
     if (profilePendingCount > 0) requestOnboardingStep("settings");
     requestOnboardingStep("devotions");

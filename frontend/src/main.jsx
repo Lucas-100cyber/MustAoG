@@ -25,6 +25,7 @@ import LearnHub from "./pages/LearnHub.jsx";
 import MoreHub, { GroupChatsPage, NotebookPage } from "./pages/MoreHub.jsx";
 import EmbeddedTool from "./pages/EmbeddedTool.jsx";
 import HelpCenter from "./pages/HelpCenter.jsx";
+import LiveServices from "./pages/LiveServices.jsx";
 import FeedbackCenter from "./pages/FeedbackCenter.jsx";
 import { RoleProfile, RoleSettings } from "./pages/RoleAccountPages.jsx";
 import { AuthProvider } from "./context/AuthProvider.jsx";
@@ -67,6 +68,7 @@ createRoot(document.getElementById("root")).render(
                 <Route path="/learn" element={<LearnHub />} />
                 <Route path="/more" element={<MoreHub />} />
                 <Route path="/help" element={<HelpCenter />} />
+                <Route path="/live-services" element={<LiveServices />} />
                 <Route path="/feedback" element={<FeedbackCenter />} />
                 <Route path="/notebook" element={<NotebookPage />} />
                 <Route path="/group-chats" element={<GroupChatsPage />} />

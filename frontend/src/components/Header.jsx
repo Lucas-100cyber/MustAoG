@@ -328,12 +328,12 @@ export default function Header({ className = "", title = "", backPath = "" }) {
           onChange={handlePhotoUpload}
           className="hidden"
         />
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
           <button
             type="button"
             disabled={photoSaving}
             onClick={() => photoInputRef.current?.click()}
-            className="h-11 flex-1 rounded-full bg-indigo-700 text-sm font-bold text-white transition hover:bg-indigo-800 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-indigo-700 px-3 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-indigo-800 active:scale-[0.98] disabled:opacity-50"
           >
             {photoSaving ? "Saving..." : "Upload a picture"}
           </button>
@@ -344,7 +344,7 @@ export default function Header({ className = "", title = "", backPath = "" }) {
               markPhotoPromptSeen();
               setPhotoPromptOpen(false);
             }}
-            className="h-11 flex-1 rounded-full border border-slate-200 text-sm font-bold text-slate-700 disabled:opacity-50 dark:border-white/10 dark:text-slate-200"
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-extrabold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
           >
             Maybe later
           </button>

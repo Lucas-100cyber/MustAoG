@@ -745,6 +745,60 @@ export function getPrayerPartner(cellOnly = false) {
   return request(`/prayer/partner${cellOnly ? "?cellOnly=1" : ""}`);
 }
 
+export function getLiveServices() {
+  return request("/live-services");
+}
+
+export function createLiveService(details) {
+  return request("/live-services", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function delegateLiveService(liveServiceId, facilitatorId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/facilitator`, {
+    method: "PATCH",
+    body: JSON.stringify({ facilitatorId }),
+  });
+}
+
+export function openLiveService(liveServiceId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/open`, {
+    method: "POST",
+  });
+}
+
+export function endLiveService(liveServiceId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/end`, {
+    method: "POST",
+  });
+}
+
+export function getLiveServiceAccess(liveServiceId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/token`, {
+    method: "POST",
+  });
+}
+
+export function getLiveServiceInteractions(liveServiceId) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/interactions`);
+}
+
+export function sendLiveServiceComment(liveServiceId, message) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/comments`, {
+    method: "POST",
+    body: JSON.stringify({ message }),
+  });
+}
+
+export function setLiveServiceHand(liveServiceId, raised) {
+  return request(`/live-services/${encodeURIComponent(liveServiceId)}/hands`, {
+    method: "PUT",
+    body: JSON.stringify({ raised }),
+  });
+}
+
 export function getAdminAuditLogs(limit = 100) {
   return request(`/admin/audit-logs?limit=${encodeURIComponent(limit)}`);
 }

@@ -17,6 +17,7 @@
     "express": "^5.1.0",
     "firebase-admin": "^13.10.0",
     "jsonwebtoken": "^9.0.2",
+    "livekit-server-sdk": "^2.21.0",
     "mysql2": "^3.14.1",
     "nodemailer": "^7.0.13",
     "web-push": "^4.0.0"

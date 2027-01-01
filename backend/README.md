@@ -78,6 +78,25 @@ different custom domain. Responses also set basic security headers
 (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
 `Permissions-Policy`, and `Cross-Origin-Opener-Policy`).
 
+## Live services
+
+Live services use LiveKit for facilitator audio and material sharing. Create a
+LiveKit Cloud project or run a self-hosted LiveKit server, then set:
+
+```env
+LIVEKIT_URL=wss://your-project.livekit.cloud
+LIVEKIT_API_KEY=your-livekit-api-key
+LIVEKIT_API_SECRET=your-livekit-api-secret
+```
+
+The browser loads the LiveKit client from jsDelivr. For strict offline/CSP
+deployments, bundle `livekit-client` instead and update
+`frontend/src/pages/LiveServices.jsx`.
+
+Facilitators may publish microphone audio and screen/material sharing.
+Members may join, publish data messages, write comments, and raise hands.
+Camera publishing is disabled by the server-issued access grant.
+
 `POST /api/v1/auth/login` returns the session JWT in `data.token` for all
 clients and also sets the HttpOnly `must_aog_session` cookie for browser
 clients. Browser requests use the bearer token when available, with the cookie

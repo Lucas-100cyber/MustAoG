@@ -23,6 +23,7 @@ import {
   Smartphone,
   Users,
   UsersRound,
+  Radio,
 } from "lucide-react";
 import Header from "../components/Header.jsx";
 import Modal from "../components/Modal.jsx";
@@ -46,7 +47,6 @@ import {
 import { getRolePaths } from "../lib/rolePaths.js";
 import { getDepartments } from "../lib/departments.js";
 import { mustagEmail, mustagPhone, mustagWhatsApp } from "../lib/mustagLinks.js";
-import { startOnboardingTour } from "../lib/onboardingTour.js";
 
 const cardClass = "ui-card rounded-[26px] border p-5 sm:p-6";
 const buttonClass =
@@ -669,6 +669,12 @@ export default function MoreHub() {
 
           <MoreSection id="tools" title="Tools">
             <MoreRow
+              label="Live services"
+              description="Join live worship, see shared material, comment, and raise hands."
+              icon={Radio}
+              to="/live-services"
+            />
+            <MoreRow
               label="Hymnbook"
               description="Browse hymns and worship resources."
               icon={BookOpen}
@@ -875,15 +881,12 @@ export default function MoreHub() {
                   window.localStorage.removeItem(
                     `must-aog-tour-suppressed:${user?.id || "guest"}`,
                   );
+                  window.sessionStorage.removeItem(
+                    `must-aog-tour-started:${user?.id || "guest"}`,
+                  );
                 } catch {
                   // Replay is still available for this session.
                 }
-                startOnboardingTour([
-                  ...(user?.profilePhoto ? [] : ["profile-photo"]),
-                  "settings",
-                  "devotions",
-                  "more",
-                ]);
                 navigate(paths.home);
               }}
             />

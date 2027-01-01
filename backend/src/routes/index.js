@@ -18,6 +18,7 @@ import personalRoutes from "./personalRoutes.js";
 import feedbackRoutes from "./feedbackRoutes.js";
 import gameRoutes from "./gameRoutes.js";
 import prayerRoutes from "./prayerRoutes.js";
+import liveServiceRoutes from "./liveServiceRoutes.js";
 
 const apiRoutes = Router();
 
@@ -40,5 +41,6 @@ apiRoutes.use("/personal", personalRoutes);
 apiRoutes.use("/feedback", feedbackRoutes);
 apiRoutes.use("/games", gameRoutes);
 apiRoutes.use("/prayer", prayerRoutes);
+apiRoutes.use("/live-services", liveServiceRoutes);
 
 export default apiRoutes;
