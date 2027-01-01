@@ -217,8 +217,8 @@ export async function openLiveServiceRoom(request, response) {
     });
   }
   if (
-    liveService.scheduledFor &&
-    new Date(liveService.scheduledFor).getTime() > Date.now()
+    earlyStart &&
+    !confirmedEarly
   ) {
     return response.status(409).json({
       error: "The scheduled start time has not arrived yet.",
@@ -239,6 +239,13 @@ export async function openLiveServiceRoom(request, response) {
     name: liveService.roomName,
     emptyTimeout: 60 * 60,
     maxParticipants: 500,
+  }).catch((createError) => {
+    if (
+      createError?.code !== "already_exists" &&
+      !String(createError?.message || "").toLowerCase().includes("already exists")
+    ) {
+      throw createError;
+    }
   });
   return response.status(200).json({
     data: await openLiveService(liveService.id),

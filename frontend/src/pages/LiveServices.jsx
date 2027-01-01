@@ -299,7 +299,10 @@ export default function LiveServices() {
       setEarlyStartSession(null);
       await loadSessions();
     } catch (openError) {
-      setError(openError.message || "The live service could not be opened.");
+      setError(
+        openError?.message ||
+          "The live service could not be opened. Verify the LiveKit credentials and try again.",
+      );
     } finally {
       setBusy(false);
     }
