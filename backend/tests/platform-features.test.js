@@ -215,6 +215,7 @@ test("church administrators manage departments, leaders, and announcements", asy
     email: `dept-member-${suffix}@example.test`,
   });
   let departmentId = "";
+  let secretary = null;
   try {
     const adminAgent = await loginAgent(admin.email, admin.password);
     const memberAgent = await loginAgent(member.email, member.password);
@@ -237,14 +238,18 @@ test("church administrators manage departments, leaders, and announcements", asy
       .send({ name });
     assert.equal(duplicate.status, 409);
 
-    const overviewBeforeMembers = await memberAgent.get(
-      "/api/v1/community/overview",
+    const directoryBeforeMembership = await memberAgent.get(
+      "/api/v1/departments",
     );
-    assert.equal(overviewBeforeMembers.status, 200);
-    const createdOverview = overviewBeforeMembers.body.data.departments.find(
+    assert.equal(directoryBeforeMembership.status, 200);
+    const hiddenDepartment = directoryBeforeMembership.body.data.find(
       (department) => department.name === name,
     );
-    assert.equal(createdOverview?.memberCount, 0);
+    assert.equal(hiddenDepartment, undefined);
+    const restrictedDetail = await memberAgent.get(
+      `/api/v1/departments/${departmentId}`,
+    );
+    assert.equal(restrictedDetail.status, 403);
 
     await pool.execute(
       "INSERT INTO user_departments (user_id, department) VALUES (?, ?)",
@@ -276,6 +281,48 @@ test("church administrators manage departments, leaders, and announcements", asy
     assert.equal(detail.body.data.isLeader, true);
     assert.equal(detail.body.data.announcements.length, 1);
 
+    secretary = await createUser({
+      role: "secretary",
+      name: "Department Secretary",
+      email: `dept-secretary-${suffix}@example.test`,
+    });
+    const secretaryAgent = await loginAgent(secretary.email, secretary.password);
+    const selfOffice = await secretaryAgent.put(
+      `/api/v1/departments/${departmentId}/offices/secretary`,
+    ).send({ userId: secretary.id });
+    assert.equal(selfOffice.status, 403);
+
+    const officeAssigned = await adminAgent
+      .put(`/api/v1/departments/${departmentId}/offices/secretary`)
+      .send({ userId: member.id });
+    assert.equal(officeAssigned.status, 200);
+    assert.equal(officeAssigned.body.data.changed, true);
+    assert.equal(officeAssigned.body.data.user.id, member.id);
+    const officeDuplicate = await adminAgent
+      .put(`/api/v1/departments/${departmentId}/offices/chair`)
+      .send({ userId: member.id });
+    assert.equal(officeDuplicate.status, 409);
+    const overviewWithOffice = await adminAgent.get("/api/v1/departments");
+    const listed = overviewWithOffice.body.data.find(
+      (department) => department.id === departmentId,
+    );
+    assert.equal(listed.offices.length, 1);
+    assert.equal(listed.offices[0].position, "secretary");
+    const leadership = await adminAgent.get("/api/v1/church-leadership");
+    assert.ok(
+      leadership.body.data.departmentLeaders.some(
+        (item) =>
+          item.id === member.id &&
+          item.departmentId === departmentId &&
+          item.role === "department-secretary",
+      ),
+    );
+    const officeRemoved = await adminAgent
+      .put(`/api/v1/departments/${departmentId}/offices/secretary`)
+      .send({ userId: null });
+    assert.equal(officeRemoved.status, 200);
+    assert.equal(officeRemoved.body.data.changed, true);
+
     const updated = await adminAgent
       .patch(`/api/v1/departments/${departmentId}`)
       .send({ name: renamed, description: "Serving team updated" });
@@ -298,7 +345,7 @@ test("church administrators manage departments, leaders, and announcements", asy
     if (departmentId) {
       await pool.execute("DELETE FROM departments WHERE id = ?", [departmentId]);
     }
-    await cleanupUsers([admin.id, member.id]);
+    await cleanupUsers([admin.id, member.id, secretary?.id]);
   }
 });
 

@@ -8,17 +8,21 @@ import {
   CircleDollarSign,
   CircleHelp,
   CalendarDays,
+  Download,
   FileSpreadsheet,
   ExternalLink,
   Mail,
   Megaphone,
   MessageCircle,
-  Network,
+  MessageSquarePlus,
   NotebookPen,
   Phone,
   Send,
+  Share2,
   ShieldCheck,
+  Smartphone,
   Users,
+  UsersRound,
 } from "lucide-react";
 import Header from "../components/Header.jsx";
 import Modal from "../components/Modal.jsx";
@@ -393,7 +397,7 @@ function GroupChat() {
   );
 }
 
-function MoreRow({ label, description, icon: Icon, to, href, onClick, external = false }) {
+function MoreRow({ label, description, icon: Icon, to, href, onClick, external = false, download = "" }) {
   const className =
     "group flex w-full items-center gap-4 rounded-2xl px-3 py-3.5 text-left transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-white/[0.05]";
   const content = (
@@ -417,7 +421,13 @@ function MoreRow({ label, description, icon: Icon, to, href, onClick, external =
 
   if (href) {
     return (
-      <a className={className} href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
+      <a
+        className={className}
+        href={href}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noreferrer" : undefined}
+        download={download || undefined}
+      >
         {content}
       </a>
     );
@@ -508,8 +518,9 @@ export default function MoreHub() {
   const [semesterFeedback, setSemesterFeedback] = useState(null);
   const [semesterLoadError, setSemesterLoadError] = useState("");
   const [semesterModalOpen, setSemesterModalOpen] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState("");
   const workspaceTools = [
-    ...(user?.role === "secretary"
+    ...(["secretary", "vice-secretary"].includes(user?.role)
       ? [
           ["Manage announcements", "/secretary/notices?type=announcements", Megaphone],
           ["Manage services & notices", "/secretary/notices?type=services", BookMarked],
@@ -518,22 +529,59 @@ export default function MoreHub() {
           ["Records", "/secretary/records", BookOpen],
         ]
       : []),
-    ...(user?.role === "superadmin"
+    ...(["superadmin"].includes(user?.role)
       ? [
           ["Users & roles", "/superadmin/users", Users],
           ["Leadership", "/superadmin/leadership", ShieldCheck],
         ]
       : []),
-    ...(user?.role === "church-admin"
+    ...(["church-admin"].includes(user?.role)
       ? [["Leadership", "/church-admin/leadership", Users]]
       : []),
-    ...(user?.role === "cell-admin"
-      ? [["Cell oversight", "/cell-admin/cells", Network]]
+    ...(["cell-admin", "cell-director"].includes(user?.role)
+      ? [["Cell oversight", "/cell-admin/cells", UsersRound]]
       : []),
-    ...(user?.role === "department-director"
+    ...(["department-director", "chair", "vice-chair", "treasurer", "media-director", "prayer-director"].includes(user?.role)
       ? [["Department workspace", "/departments", Building2]]
       : []),
+    ...(["church-admin", "superadmin", "secretary"].includes(user?.role)
+      ? [["Feedback inbox", "/feedback", MessageSquarePlus]]
+      : []),
   ];
+
+  const shareAppLink = async () => {
+    const shareUrl = window.location.origin;
+    const shareData = {
+      title: "MustAG",
+      text: "Join us on the MustAG community portal.",
+      url: shareUrl,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        setShareFeedback("App link shared.");
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const input = document.createElement("textarea");
+        input.value = shareUrl;
+        input.setAttribute("readonly", "");
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        input.remove();
+      }
+      setShareFeedback("App link copied to clipboard.");
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        setShareFeedback(error.message || "The app link could not be shared.");
+      }
+    }
+  };
 
   useEffect(() => {
     if (!location.hash) return;
@@ -632,10 +680,10 @@ export default function MoreHub() {
               to="/notebook"
             />
             <MoreRow
-              label="Bible Gateway"
+              label="Bible"
               description="Read and search Scripture."
               icon={BookMarked}
-              to="/tools/bible-gateway"
+              to="/tools/bible"
             />
           </MoreSection>
 
@@ -774,14 +822,14 @@ export default function MoreHub() {
               <MoreRow
                 label={`${cellGroup} cell`}
                 description="Open your cell community."
-                icon={Network}
+                icon={UsersRound}
                 to={paths.cell}
               />
             ) : (
               <MoreRow
                 label="Cell not set"
                 description="Add your cell in Profile settings to see its community link."
-                icon={Network}
+                icon={UsersRound}
                 to={`${paths.settings}?step=cellGroup`}
               />
             )}
@@ -818,18 +866,58 @@ export default function MoreHub() {
 
           <MoreSection id="support" title="Support">
             <MoreRow
+              label="Help center"
+              description="Browse answers and support articles for your account and community."
+              icon={CircleHelp}
+              to="/help"
+            />
+            <MoreRow
+              label="Feedback & issue reports"
+              description="Send a suggestion, report a problem, or raise a complaint."
+              icon={MessageSquarePlus}
+              to="/feedback"
+            />
+            <MoreRow
               label="Donate"
               description="Ask about approved giving options. Payments are not collected here."
               icon={CircleDollarSign}
               href={`mailto:${mustagEmail}?subject=${encodeURIComponent("MustAG giving information")}`}
             />
             <MoreRow
-              label="Help"
-              description="Contact MustAG about account or community access."
-              icon={CircleHelp}
-              to="/more#help"
+              label="Contact MustAG"
+              description="Reach the team by email, phone, or WhatsApp."
+              icon={Mail}
+              href={`mailto:${mustagEmail}`}
             />
           </MoreSection>
+
+          <MoreSection id="resources" title="Resources">
+            <MoreRow
+              label="Share app link"
+              description="Invite others to join the MustAG portal."
+              icon={Share2}
+              onClick={() => void shareAppLink()}
+            />
+            <MoreRow
+              label="Download MustAG app (Android APK)"
+              description="Download the latest MustAG Android app package."
+              icon={Smartphone}
+              href="/downloads/mustag-app.apk"
+              download="mustag-app.apk"
+            />
+            <MoreRow
+              label="Download Hymnbook app (Android APK)"
+              description="Download the Hymnbook Android app package."
+              icon={Download}
+              href="/downloads/hymn-app.apk"
+              download="hymn-app.apk"
+            />
+          </MoreSection>
+          {shareFeedback && (
+            <p role="status" className="rounded-2xl bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200">
+              {shareFeedback}
+            </p>
+          )}
 
           <section id="help" className={`${cardClass} scroll-mt-28`}>
             <SectionHeading

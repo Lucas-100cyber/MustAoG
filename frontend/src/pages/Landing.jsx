@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   Plus,
   Minus,
   Pause,
+  Flame,
 } from "lucide-react";
 import logo from "../assets/logo.jpeg";
 import fellowshipImage from "../assets/images/IMG-20260320-WA0005.jpg";
@@ -64,7 +65,7 @@ const highlightSlides = [
     alt: "Students gathered for a MustAG service",
   },
   {
-    label: "MIDWEEK PRAYER",
+    label: "MIDNIGNT PRAYERS",
     title: "Seek God together.",
     detail: "Wednesday and Saturday nights.",
     image: communityImage,
@@ -84,6 +85,14 @@ export default function Landing() {
   const location = useLocation();
   const { user, isLoading } = useAuth();
   const shouldReduceMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [servicesExpanded, setServicesExpanded] = useState(true);
   const [openQuestion, setOpenQuestion] = useState(null);
@@ -92,12 +101,14 @@ export default function Landing() {
   const [services, setServices] = useState([]);
   const [servicesStatus, setServicesStatus] = useState("loading");
   const [communityStatus, setCommunityStatus] = useState("loading");
+
   const [community, setCommunity] = useState({
     memberCount: 0,
     serviceCount: 0,
     departments: [],
     cells: [],
   });
+
   const homePath = getRolePaths(user?.role).home;
   const primaryActionHref = user ? homePath : "/register";
   const primaryActionLabel = isLoading
@@ -105,6 +116,7 @@ export default function Landing() {
     : user
       ? "Return home"
       : "Get started";
+
   const secondaryActionHref = user ? homePath : "/login";
   const secondaryActionLabel = user ? "Return home" : "Member login";
 
@@ -116,16 +128,19 @@ export default function Landing() {
     };
 
     window.addEventListener("keydown", handleKeyDown);
+
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
   useEffect(() => {
     if (location.hash) {
       document.getElementById(location.hash.slice(1))?.scrollIntoView({
-        behavior: "auto",
+        behavior: shouldReduceMotion ? "auto" : "smooth",
       });
+
       return;
     }
+
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [location.hash, location.pathname, shouldReduceMotion]);
 
@@ -135,11 +150,13 @@ export default function Landing() {
     getRecords("services")
       .then((serviceRecords) => {
         if (!active) return;
+
         setServices(Array.isArray(serviceRecords) ? serviceRecords : []);
         setServicesStatus("ready");
       })
       .catch((error) => {
         if (!active) return;
+
         console.error("Unable to load upcoming activities.", error);
         setServicesStatus("error");
       });
@@ -147,6 +164,7 @@ export default function Landing() {
     getCommunityOverview()
       .then((overview) => {
         if (!active) return;
+
         setCommunity({
           memberCount: Number(overview?.memberCount || 0),
           serviceCount: Number(overview?.serviceCount || 0),
@@ -155,10 +173,12 @@ export default function Landing() {
             : [],
           cells: Array.isArray(overview?.cells) ? overview.cells : [],
         });
+
         setCommunityStatus("ready");
       })
       .catch((error) => {
         if (!active) return;
+
         console.error("Unable to load community overview.", error);
         setCommunityStatus("error");
       });
@@ -180,8 +200,10 @@ export default function Landing() {
 
   const scrollToSection = (id) => {
     setMenuOpen(false);
+
     document.getElementById(id)?.scrollIntoView({
-      behavior: "auto",
+      behavior: shouldReduceMotion ? "auto" : "smooth",
+      block: "start",
     });
   };
 
@@ -221,36 +243,62 @@ export default function Landing() {
     [community.departments.length, "Departments", Building2],
     [community.serviceCount, "Activities", CalendarDays],
   ];
+
   const hasCommunityStats = communityStats.some(([value]) => value > 0);
 
   return (
     <div className="landing-page app-shell min-h-screen bg-[#f8f9fb] text-slate-900 transition-colors dark:bg-[#0c0d12] dark:text-white">
+
+      <motion.div
+        aria-hidden="true"
+        className="fixed left-0 right-0 top-0 z-[80] h-1 origin-left bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-400"
+        style={{ scaleX: shouldReduceMotion ? 0 : scrollProgress }}
+      />
+
       <header className={`app-navbar sticky top-3 ${menuOpen ? "z-[60]" : "z-40"} mx-auto w-[calc(100%-1.5rem)] max-w-7xl rounded-full border text-slate-900 dark:text-white`}>
         <div className="relative mx-auto flex max-w-7xl items-center justify-between px-3 py-2 sm:px-5 lg:px-7">
-          <Link to="/" className="flex items-center gap-2.5 rounded-xl" aria-label="MustAG home">
-            <img src={logo} alt="" className="h-10 w-10 rounded-full border border-slate-200 object-cover shadow-sm dark:border-white/15" />
+
+          <Link
+            to="/"
+            className="group flex items-center gap-2.5 rounded-xl"
+            aria-label="MustAG home"
+          >
+            <motion.img
+              src={logo}
+              alt=""
+              whileHover={shouldReduceMotion ? {} : { rotate: -7, scale: 1.06 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className="h-10 w-10 rounded-full border border-slate-200 object-cover shadow-sm dark:border-white/15"
+            />
+
             <span>
-              <span className="block text-sm font-extrabold tracking-tight">MustAG</span>
+              <span className="block text-sm font-extrabold tracking-tight">
+                MustAG
+              </span>
+
               <span className="block text-[10px] font-semibold tracking-[0.12em] text-slate-500 dark:text-white/55">
-                CAMPUS FELLOWSHIP
+                  OnFire4Jesus
               </span>
             </span>
           </Link>
 
           <div className="flex items-center gap-2">
-            <button
+            <motion.button
               type="button"
+              whileHover={shouldReduceMotion ? {} : { scale: 1.08 }}
+              whileTap={shouldReduceMotion ? {} : { scale: 0.92 }}
               onClick={() => setMenuOpen((open) => !open)}
               className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
             >
               {menuOpen ? <X size={21} /> : <Menu size={21} />}
-            </button>
+            </motion.button>
           </div>
         </div>
       </header>
 
       <main>
+
         <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-10">
           <motion.div
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
@@ -259,39 +307,51 @@ export default function Landing() {
             className="neon-mist relative overflow-hidden rounded-[32px] border border-white/10 bg-gradient-to-br from-[#0a0d1b] via-[#10142b] to-[#1b1742] text-white shadow-[0_34px_90px_-36px_rgba(18,16,60,0.8)] sm:rounded-[40px]"
           >
             <div className="hero-mesh pointer-events-none absolute inset-0 z-[1] opacity-70" />
+
             <div className="pointer-events-none absolute -right-20 -top-20 z-[1] h-80 w-80 rounded-full bg-indigo-500/20 blur-[110px]" />
+
             <div className="pointer-events-none absolute -bottom-32 left-[28%] z-[1] h-72 w-72 rounded-full bg-sky-400/10 blur-[110px]" />
+
             <div className="relative z-10 grid min-h-[460px] grid-cols-1 items-center gap-10 p-6 py-10 sm:p-10 sm:py-12 lg:min-h-[560px] lg:grid-cols-[1.05fr_0.95fr] lg:p-14">
+
               <div className="mx-auto flex max-w-3xl flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
+
                 <span className="mb-6 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-indigo-200/15 bg-white/[0.04] px-4 py-2 text-[10px] font-bold tracking-[0.08em] text-indigo-100/85 backdrop-blur sm:text-xs sm:tracking-[0.12em]">
-                  <Heart size={14} className="text-indigo-300" fill="currentColor" />
-                  MustAG · CAMPUS FELLOWSHIP
+                  <Flame size={14} className="text-indigo-300" fill="currentColor" />
+                  MustAG · OnFire4Jesus
                 </span>
-                <h1 className="text-balance text-[clamp(2.15rem,10vw,4.4rem)] font-extrabold leading-[0.98] tracking-[-0.05em] sm:text-6xl lg:text-7xl">
-                  Grow in faith.
+
+                <h1 className="text-balance text-[clamp(2.15rem,10vw,4.4rem)] font-extrabold leading-[0.98] tracking-[-0.05em] sm:text-5xl lg:text-6xl">
+                  Abiding in annointing
                   <span className="mt-1 block bg-gradient-to-r from-white via-indigo-100 to-indigo-300 bg-clip-text text-transparent">
-                    Find your people.
+                    without measure .
                   </span>
                 </h1>
+
                 <p className="mt-6 max-w-xl text-balance text-base leading-7 text-slate-300 sm:text-lg">
                   A campus fellowship for worship, friendship, and meaningful
                   service. Come as you are; grow with us.
                 </p>
+
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-400 lg:justify-start">
                   <span className="inline-flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
                     Worship
                   </span>
+
                   <span className="inline-flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
                     Community
                   </span>
+
                   <span className="inline-flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-violet-300" />
                     Purpose
                   </span>
                 </div>
+
                 <div className="mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap lg:justify-start">
+
                   <Link
                     to={primaryActionHref}
                     aria-disabled={isLoading}
@@ -303,6 +363,7 @@ export default function Landing() {
                     {primaryActionLabel}
                     <ArrowRight size={17} />
                   </Link>
+
                   <button
                     type="button"
                     onClick={() => scrollToSection("activities")}
@@ -311,6 +372,7 @@ export default function Landing() {
                     Upcoming services
                     <ChevronRight size={17} />
                   </button>
+
                 </div>
               </div>
 
@@ -324,7 +386,9 @@ export default function Landing() {
                 aria-roledescription="carousel"
                 aria-label="Featured fellowship moments"
               >
+
                 <div className="relative overflow-hidden rounded-[30px] border border-white/10 bg-white/[0.04] p-2 shadow-2xl shadow-black/30">
+
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={highlightSlides[featureIndex].label}
@@ -337,23 +401,30 @@ export default function Landing() {
                       transition={{ duration: shouldReduceMotion ? 0 : 0.28 }}
                       className="relative aspect-[4/3] overflow-hidden rounded-[24px]"
                     >
+
                       <img
                         src={highlightSlides[featureIndex].image}
                         alt={highlightSlides[featureIndex].alt}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                       />
+
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d12]/95 via-[#0c0d12]/10 to-transparent" />
+
                       <div className="absolute bottom-5 left-5 right-5">
                         <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-200">
                           {highlightSlides[featureIndex].label}
                         </p>
+
                         <p className="mt-2 text-xl font-extrabold text-white">
                           {highlightSlides[featureIndex].title}
                         </p>
                       </div>
+
                     </motion.div>
                   </AnimatePresence>
+
                   <div className="px-3 py-3 sm:px-4">
+
                     <button
                       type="button"
                       onClick={() => scrollToSection("about")}
@@ -362,17 +433,22 @@ export default function Landing() {
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
                         <CalendarDays size={19} />
                       </span>
+
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-bold text-white">
                           Explore our gatherings
                         </span>
+
                         <span className="mt-0.5 block text-xs text-slate-400">
                           {highlightSlides[featureIndex].detail}
                         </span>
                       </span>
+
                       <ChevronRight size={17} className="shrink-0 text-indigo-200" />
                     </button>
+
                     <div className="mt-2 flex items-center justify-between">
+
                       <div className="flex items-center">
                         {highlightSlides.map((slide, index) => (
                           <button
@@ -393,7 +469,9 @@ export default function Landing() {
                           </button>
                         ))}
                       </div>
+
                       <div className="flex items-center gap-1">
+
                         <button
                           type="button"
                           aria-label="Previous featured gathering"
@@ -408,6 +486,7 @@ export default function Landing() {
                         >
                           <ChevronLeft size={18} />
                         </button>
+
                         <button
                           type="button"
                           aria-label={
@@ -421,6 +500,7 @@ export default function Landing() {
                         >
                           {featurePaused ? <Play size={16} /> : <Pause size={16} />}
                         </button>
+
                         <button
                           type="button"
                           aria-label="Next featured gathering"
@@ -433,10 +513,12 @@ export default function Landing() {
                         >
                           <ChevronRight size={18} />
                         </button>
+
                       </div>
                     </div>
                   </div>
                 </div>
+
                 <motion.div
                   aria-hidden="true"
                   animate={shouldReduceMotion ? {} : { y: [0, -7, 0] }}
@@ -450,36 +532,55 @@ export default function Landing() {
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-200">
                     <Users size={19} />
                   </span>
+
                   <span>
-                    <span className="block text-sm font-bold text-white">Find your community</span>
-                    <span className="mt-0.5 block text-xs text-slate-400">Faith grows together</span>
+                    <span className="block text-sm font-bold text-white">
+                      Find your community
+                    </span>
+
+                    <span className="mt-0.5 block text-xs text-slate-400">
+                      Faith grows together
+                    </span>
                   </span>
                 </motion.div>
+
               </motion.div>
             </div>
           </motion.div>
         </section>
-
-        <section
+                <motion.section
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.08 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.65, ease: "easeOut" }}
           className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10"
           id="about"
         >
           <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+
             <div>
-              <H1 color="!text-indigo-700 dark:!text-indigo-300">About Our Community</H1>
-              <H2 color="text-slate-900 dark:text-white">A family growing together in faith.</H2>
+              <H1 color="!text-indigo-700 dark:!text-indigo-300">
+                About Our Community
+              </H1>
+
+              <H2 color="text-slate-900 dark:text-white">
+                A family growing together in faith.
+              </H2>
+
               <P className="!text-slate-600 dark:!text-slate-300">
                 We are a Christ-centered student community committed to worship,
                 discipleship,                 and meaningful service. Through gatherings, cells,
                 and church teams, there is a place for every person to
                 connect.
               </P>
+
               <button
                 type="button"
                 onClick={() => scrollToSection("community")}
                 className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-bold text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/15 dark:bg-white/[0.05] dark:text-indigo-100 dark:hover:border-indigo-400/40 dark:hover:bg-white/10"
               >
                 Explore departments & cells
+
                 <ArrowRight
                   size={16}
                   className="transition-transform duration-150 group-hover:translate-x-0.5"
@@ -513,6 +614,7 @@ export default function Landing() {
               </div>
             ) : hasCommunityStats ? (
               <div className="grid grid-cols-2 gap-4">
+
                 {communityStats.map(([value, label, Icon], index) => (
                   <motion.div
                     key={label}
@@ -523,6 +625,8 @@ export default function Landing() {
                       duration: shouldReduceMotion ? 0 : 0.35,
                       delay: shouldReduceMotion ? 0 : index * 0.06,
                     }}
+                    whileHover={shouldReduceMotion ? {} : { y: -6, scale: 1.02 }}
+                    whileTap={shouldReduceMotion ? {} : { scale: 0.985 }}
                     className={`relative overflow-hidden rounded-[24px] border p-6 ${
                       index === 0
                         ? "border-indigo-400/25 bg-gradient-to-br from-[#121529] to-[#272161] text-white shadow-[0_22px_48px_-24px_rgba(35,29,105,0.75)]"
@@ -533,21 +637,28 @@ export default function Landing() {
                       size={20}
                       aria-hidden="true"
                       className={`absolute right-5 top-5 ${
-                        index === 0 ? "text-white/45" : "text-indigo-500/60 dark:text-indigo-300/45"
+                        index === 0
+                          ? "text-white/45"
+                          : "text-indigo-500/60 dark:text-indigo-300/45"
                       }`}
                     />
+
                     <p className="text-4xl font-extrabold tabular-nums tracking-tight">
                       {value}
                     </p>
+
                     <p
                       className={`mt-1.5 text-sm font-medium ${
-                        index === 0 ? "text-indigo-100" : "text-slate-600 dark:text-slate-400"
+                        index === 0
+                          ? "text-indigo-100"
+                          : "text-slate-600 dark:text-slate-400"
                       }`}
                     >
                       {label}
                     </p>
                   </motion.div>
                 ))}
+
               </div>
             ) : (
               <div className="ui-card rounded-[24px] p-6 text-sm text-slate-600 dark:text-slate-300">
@@ -557,13 +668,18 @@ export default function Landing() {
           </div>
 
           <div className="mt-14">
+
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
-                <H1 color="!text-indigo-700 dark:!text-indigo-300">Our Services</H1>
+                <H1 color="!text-indigo-700 dark:!text-indigo-300">
+                  Our Services
+                </H1>
+
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
                   Gather, grow, and serve together throughout the week.
                 </p>
               </div>
+
               <button
                 type="button"
                 onClick={() => setServicesExpanded((current) => !current)}
@@ -599,6 +715,7 @@ export default function Landing() {
                   className="overflow-hidden"
                 >
                   <div className="grid gap-5 lg:grid-cols-3">
+
                     <motion.div
                       initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
                       whileInView={{ opacity: 1, y: 0 }}
@@ -607,30 +724,47 @@ export default function Landing() {
                       className="flex"
                     >
                       <Card variant="outlined" padding="lg" className="flex w-full flex-col">
-                        <H3 color="text-slate-900 dark:text-white">Sunday services</H3>
+
+                        <H3 color="text-slate-900 dark:text-white">
+                          Sunday services
+                        </H3>
+
                         <P className="!mt-2 !text-sm !text-slate-600 dark:!text-slate-300">
                           Each Sunday gathering includes three main parts:
                         </P>
 
                         <ul className="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+
                           <li className="border-l-2 border-indigo-400/70 pl-3">
-                            <span className="block font-bold text-slate-900 dark:text-white">Intercession</span>
+                            <span className="block font-bold text-slate-900 dark:text-white">
+                              Intercession
+                            </span>
+
                             <span className="text-slate-500 dark:text-slate-400">
                               Prayer for our church, leaders, campus, and nations.
                             </span>
                           </li>
+
                           <li className="border-l-2 border-indigo-400/70 pl-3">
-                            <span className="block font-bold text-slate-900 dark:text-white">School of the Bible</span>
+                            <span className="block font-bold text-slate-900 dark:text-white">
+                              School of the Bible
+                            </span>
+
                             <span className="text-slate-500 dark:text-slate-400">
                               Practical, scripture-centered teaching for daily life.
                             </span>
                           </li>
+
                           <li className="border-l-2 border-indigo-400/70 pl-3">
-                            <span className="block font-bold text-slate-900 dark:text-white">Main service</span>
+                            <span className="block font-bold text-slate-900 dark:text-white">
+                              Main service
+                            </span>
+
                             <span className="text-slate-500 dark:text-slate-400">
                               Worship, preaching, prayer, and welcoming fellowship.
                             </span>
                           </li>
+
                         </ul>
 
                         <ScheduleStrip
@@ -638,6 +772,7 @@ export default function Landing() {
                           days="Sundays"
                           time="See weekly schedule"
                         />
+
                       </Card>
                     </motion.div>
 
@@ -652,17 +787,23 @@ export default function Landing() {
                       className="flex"
                     >
                       <Card variant="outlined" padding="lg" className="flex w-full flex-col">
-                        <H3 color="text-slate-900 dark:text-white">Midnight Prayers</H3>
+
+                        <H3 color="text-slate-900 dark:text-white">
+                          Midnight Prayers
+                        </H3>
+
                         <P className="!mt-2 !text-sm !text-slate-600 dark:!text-slate-300">
                           Dedicated nights of prayer and spiritual watchfulness
                           as we seek God for breakthrough, direction, protection,
                           and revival.
                         </P>
+
                         <ScheduleStrip
                           location="Volleyball court"
                           days="Wednesday & Saturday"
                           time="11:00 pm – 12:00 am"
                         />
+
                       </Card>
                     </motion.div>
 
@@ -677,40 +818,54 @@ export default function Landing() {
                       className="flex"
                     >
                       <Card variant="outlined" padding="lg" className="flex w-full flex-col">
-                        <H3 color="text-slate-900 dark:text-white">Friday Programs</H3>
+
+                        <H3 color="text-slate-900 dark:text-white">
+                          Friday Programs
+                        </H3>
+
                         <P className="!mt-2 !text-sm !text-slate-600 dark:!text-slate-300">
                           Designed to help you unwind after a full week of
                           classes, Friday gatherings bring students together for
                           games, fellowship, prayer, and worship.
                         </P>
+
                         <ScheduleStrip
                           location="Check announcements"
                           days="Fridays"
                           time="Termly schedule"
                         />
+
                       </Card>
                     </motion.div>
+
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
-        </section>
+        </motion.section>
 
-        <section
+        <motion.section
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.06 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.65, ease: "easeOut" }}
           className="pt-8 pb-12 sm:py-12"
           id="activities"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+
             <div className="mb-7 flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-300">
                   What's new
                 </p>
+
                 <h2 className="mt-2 text-3xl font-extrabold tracking-tight">
                   Recent & upcoming
                 </h2>
               </div>
+
               <button
                 type="button"
                 onClick={() => navigate("/login")}
@@ -721,11 +876,13 @@ export default function Landing() {
             </div>
 
             <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+
               {servicesStatus === "loading" && (
                 <>
                   <span className="sr-only" role="status">
                     Loading upcoming activities
                   </span>
+
                   {[0, 1, 2].map((item) => (
                     <div
                       key={item}
@@ -740,27 +897,38 @@ export default function Landing() {
                   ))}
                 </>
               )}
+
               {servicesStatus === "error" && (
                 <div
                   className="ui-card flex min-h-40 w-full flex-col items-center justify-center rounded-[26px] p-6 text-center text-slate-900 dark:text-slate-100 sm:col-span-2 lg:col-span-3"
                   role="status"
                 >
                   <CalendarDays size={26} className="mb-3 text-indigo-400" aria-hidden="true" />
-                  <p className="font-bold">Upcoming activities are unavailable right now.</p>
+
+                  <p className="font-bold">
+                    Upcoming activities are unavailable right now.
+                  </p>
+
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Please check back soon.
                   </p>
                 </div>
               )}
+
               {servicesStatus === "ready" && services.length === 0 && (
                 <div className="ui-card flex min-h-40 w-full flex-col items-center justify-center rounded-[26px] p-6 text-center text-slate-900 dark:text-slate-100 sm:col-span-2 lg:col-span-3">
                   <CalendarDays size={26} className="mb-3 text-indigo-400" aria-hidden="true" />
-                  <p className="font-bold">No upcoming events posted yet.</p>
+
+                  <p className="font-bold">
+                    No upcoming events posted yet.
+                  </p>
+
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Check back soon for what&apos;s next.
                   </p>
                 </div>
               )}
+
               {servicesStatus === "ready" && services.map((service, index) => (
                 <motion.article
                   key={service.id}
@@ -775,12 +943,13 @@ export default function Landing() {
                   whileTap={shouldReduceMotion ? {} : { scale: 0.985 }}
                   className="ui-card w-[min(78vw,280px)] shrink-0 overflow-hidden rounded-[26px] border text-slate-900 dark:text-slate-100 sm:w-auto"
                 >
-                  <div className="h-40 overflow-hidden bg-indigo-100 dark:bg-slate-800">
+                  <motion.div className="h-40 overflow-hidden bg-indigo-100 dark:bg-slate-800">
+
                     {service.poster ? (
                       <img
                         src={service.poster}
                         alt=""
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                       />
                     ) : (
                       <img
@@ -789,29 +958,42 @@ export default function Landing() {
                         className="h-full w-full object-cover"
                       />
                     )}
-                  </div>
+
+                  </motion.div>
+
                   <div className="p-5">
+
                     <span className="inline-flex rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-500/10 dark:text-indigo-300">
                       {service.category || "Fellowship"}
                     </span>
-                    <h3 className="mt-3 font-bold">{service.title}</h3>
+
+                    <h3 className="mt-3 font-bold">
+                      {service.title}
+                    </h3>
+
                     <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
                       {service.description}
                     </p>
+
                     <div className="mt-4 space-y-2 text-xs text-slate-500 dark:text-slate-400">
+
                       <p className="flex items-center gap-2">
                         <CalendarDays size={14} />
                         {service.date}
                       </p>
+
                       <p className="flex items-center gap-2">
                         <Clock3 size={14} />
                         {service.time}
                       </p>
+
                       <p className="flex items-center gap-2">
                         <MapPin size={14} />
                         {service.venue}
                       </p>
+
                     </div>
+
                     <button
                       type="button"
                       onClick={() => navigate("/login")}
@@ -819,14 +1001,19 @@ export default function Landing() {
                     >
                       View details <ArrowRight size={16} />
                     </button>
+
                   </div>
                 </motion.article>
               ))}
+
             </div>
           </div>
-        </section>
-
-        <section
+        </motion.section>
+                <motion.section
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.08 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.65, ease: "easeOut" }}
           className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10"
           id="community"
         >
@@ -834,14 +1021,19 @@ export default function Landing() {
             <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-300">
               Find your place
             </p>
+
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight">
               Departments & cells
             </h2>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
+
             <div className="ui-card rounded-[28px] border p-6 text-slate-900 dark:text-slate-100">
-              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Departments</h3>
+              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Departments
+              </h3>
+
               <div className="space-y-3">
                 {community.departments.length === 0 ? (
                   <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
@@ -849,33 +1041,43 @@ export default function Landing() {
                   </p>
                 ) : (
                   community.departments.map(({ name, memberCount }) => (
-                    <button
+                    <motion.button
                       key={name}
                       type="button"
-                      onClick={() => navigate("/login")}
+                      whileHover={shouldReduceMotion ? {} : { x: 5, scale: 1.01 }}
+                      whileTap={shouldReduceMotion ? {} : { scale: 0.98 }}
+                      onClick={() => navigate("/departments")}
                       className="group flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-left transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-indigo-400/40 dark:hover:bg-white/[0.07]"
                     >
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                         <Users size={20} />
                       </span>
+
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold text-slate-900 dark:text-white">{name}</span>
+                        <span className="block truncate font-bold text-slate-900 dark:text-white">
+                          {name}
+                        </span>
+
                         <span className="mt-0.5 block text-xs tabular-nums text-slate-500 dark:text-slate-400">
                           {memberCount} members
                         </span>
                       </span>
+
                       <ChevronRight
                         size={18}
                         className="shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-200"
                       />
-                    </button>
+                    </motion.button>
                   ))
                 )}
               </div>
             </div>
 
             <div className="ui-card rounded-[28px] border p-6 text-slate-900 dark:text-slate-100">
-              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Community cells</h3>
+              <h3 className="mb-4 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Community cells
+              </h3>
+
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {community.cells.length === 0 ? (
                   <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
@@ -883,34 +1085,45 @@ export default function Landing() {
                   </p>
                 ) : (
                   community.cells.map((cell) => (
-                    <button
+                    <motion.button
                       key={cell.name}
                       type="button"
-                      onClick={() => navigate("/login")}
+                      whileHover={shouldReduceMotion ? {} : { x: 5, scale: 1.01 }}
+                      whileTap={shouldReduceMotion ? {} : { scale: 0.98 }}
+                      onClick={() => navigate("/cell")}
                       className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-indigo-400/40 dark:hover:bg-white/[0.07]"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate font-bold text-slate-900 dark:text-white">{cell.name}</span>
+                        <span className="block truncate font-bold text-slate-900 dark:text-white">
+                          {cell.name}
+                        </span>
+
                         <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                           Community cell
                         </span>
                       </span>
+
                       <span className="ml-3 rounded-full bg-indigo-100 px-3 py-1 text-sm font-extrabold tabular-nums text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
                         {cell.memberCount}
                       </span>
-                    </button>
+                    </motion.button>
                   ))
                 )}
               </div>
             </div>
+
           </div>
-        </section>
+        </motion.section>
 
         <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
           <StayConnectedCard />
         </section>
 
-        <section
+        <motion.section
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.08 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.65, ease: "easeOut" }}
           className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10"
           id="faq"
         >
@@ -918,11 +1131,14 @@ export default function Landing() {
             <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-indigo-700 dark:text-indigo-300">
               Good to know
             </p>
+
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight">
               Common questions
             </h2>
           </div>
+
           <div className="max-w-3xl divide-y divide-slate-200 border-y border-slate-200 dark:divide-white/10 dark:border-white/10">
+
             {faqItems.map(([question, answer], index) => {
               const isOpen = openQuestion === index;
               const answerId = `faq-answer-${index}`;
@@ -938,8 +1154,10 @@ export default function Landing() {
                     delay: shouldReduceMotion ? 0 : index * 0.04,
                   }}
                 >
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={shouldReduceMotion ? {} : { x: 3 }}
+                    whileTap={shouldReduceMotion ? {} : { scale: 0.995 }}
                     aria-expanded={isOpen}
                     aria-controls={answerId}
                     onClick={() =>
@@ -950,10 +1168,12 @@ export default function Landing() {
                     className="flex min-h-16 w-full items-center justify-between gap-5 py-5 text-left text-base font-bold text-slate-900 transition hover:text-indigo-700 dark:text-white dark:hover:text-indigo-200"
                   >
                     {question}
+
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-indigo-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-indigo-200">
                       {isOpen ? <Minus size={18} /> : <Plus size={18} />}
                     </span>
-                  </button>
+                  </motion.button>
+
                   <AnimatePresence initial={false}>
                     {isOpen && (
                       <motion.div
@@ -976,12 +1196,14 @@ export default function Landing() {
                 </motion.div>
               );
             })}
+
           </div>
-        </section>
+        </motion.section>
       </main>
 
       <footer className="border-t border-slate-200 bg-transparent dark:border-white/10">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-7 px-4 py-8 sm:px-6 md:grid-cols-3 lg:px-10">
+
           <div className="col-span-2 md:col-span-1">
             <div className="flex items-center gap-3">
               <img
@@ -989,14 +1211,20 @@ export default function Landing() {
                 alt=""
                 className="h-11 w-11 rounded-full object-cover"
               />
-              <p className="font-extrabold">MUST Assemblies of God</p>
+
+              <p className="font-extrabold">
+                MUST Assemblies of God
+              </p>
             </div>
+
             <p className="mt-3 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-300">
               A place to worship, find family and grow in purpose on campus.
             </p>
           </div>
+
           <div>
             <p className="font-bold">Explore</p>
+
             <div className="mt-2 space-y-1">
               {navLinks.map(([label, id]) => (
                 <button
@@ -1010,12 +1238,15 @@ export default function Landing() {
               ))}
             </div>
           </div>
+
           <div>
             <p className="font-bold">Visit & connect</p>
+
             <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
               <MapPin size={16} className="mt-1 shrink-0" />
               Malawi University of Science and Technology
             </p>
+
             <Link
               to={secondaryActionHref}
               aria-disabled={isLoading}
@@ -1028,7 +1259,9 @@ export default function Landing() {
               <ArrowRight size={15} />
             </Link>
           </div>
+
         </div>
+
         <div className="border-t border-slate-200 py-5 text-center text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
           © {new Date().getFullYear()} MUST Assemblies of God
         </div>
@@ -1048,6 +1281,7 @@ export default function Landing() {
               transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
               className="menu-backdrop fixed inset-0 z-40"
             />
+
             <motion.aside
               key="navigation-menu"
               initial={shouldReduceMotion ? false : { opacity: 0, y: -8, scale: 0.985 }}
@@ -1064,20 +1298,34 @@ export default function Landing() {
                   Explore MustAG
                 </p>
               </div>
+
               <nav className="mt-3" aria-label="Menu">
                 {navLinks.map(([label, id]) => (
-                  <button
+                  <motion.button
                     key={id}
                     type="button"
+                    initial={shouldReduceMotion ? false : { opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      duration: shouldReduceMotion ? 0 : 0.22,
+                      delay: shouldReduceMotion
+                        ? 0
+                        : navLinks.findIndex((item) => item[1] === id) * 0.055,
+                    }}
+                    whileHover={shouldReduceMotion ? {} : { x: 5 }}
+                    whileTap={shouldReduceMotion ? {} : { scale: 0.99 }}
                     onClick={() => scrollToSection(id)}
                     className="flex min-h-12 w-full items-center justify-between rounded-xl px-4 py-3 text-left text-lg font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:text-white/90 dark:hover:bg-white/[0.07] dark:hover:text-white"
                   >
                     {label}
+
                     <ChevronRight size={18} className="text-indigo-500/70 dark:text-indigo-300/60" />
-                  </button>
+                  </motion.button>
                 ))}
               </nav>
+
               <div className="mt-5 grid gap-3">
+
                 <Link
                   to={primaryActionHref}
                   aria-disabled={isLoading}
@@ -1089,6 +1337,7 @@ export default function Landing() {
                 >
                   {primaryActionLabel}
                 </Link>
+
                 {!user && !isLoading && (
                   <Link
                     to="/login"
@@ -1098,11 +1347,13 @@ export default function Landing() {
                     Member login
                   </Link>
                 )}
+
               </div>
             </motion.aside>
           </>
         )}
       </AnimatePresence>
+
     </div>
   );
 }

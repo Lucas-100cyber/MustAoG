@@ -15,6 +15,9 @@ import adminRoutes from "./adminRoutes.js";
 import departmentRoutes from "./departmentRoutes.js";
 import exportRoutes from "./exportRoutes.js";
 import personalRoutes from "./personalRoutes.js";
+import feedbackRoutes from "./feedbackRoutes.js";
+import gameRoutes from "./gameRoutes.js";
+import prayerRoutes from "./prayerRoutes.js";
 
 const apiRoutes = Router();
 
@@ -34,5 +37,8 @@ apiRoutes.use("/admin", adminRoutes);
 apiRoutes.use("/departments", departmentRoutes);
 apiRoutes.use("/exports", exportRoutes);
 apiRoutes.use("/personal", personalRoutes);
+apiRoutes.use("/feedback", feedbackRoutes);
+apiRoutes.use("/games", gameRoutes);
+apiRoutes.use("/prayer", prayerRoutes);
 
 export default apiRoutes;

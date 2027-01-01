@@ -852,6 +852,12 @@ html[data-theme="dark"] .landing-page .text-slate-500 {
   color: #121727;
 }
 
+@media (min-width: 1024px) {
+  html.sidebar-collapsed .authenticated-shell {
+    padding-left: 5rem;
+  }
+}
+
 html[data-theme="dark"] .authenticated-shell {
   background: transparent;
   color: #f4f6ff;

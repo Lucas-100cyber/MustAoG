@@ -15,6 +15,7 @@ import {
 const allowedScopes = new Set(["fellowship", "cell", "department"]);
 const reportManagers = new Set([
   roles.SECRETARY,
+  roles.VICE_SECRETARY,
   roles.CHURCH_ADMIN,
   roles.SUPERADMIN,
   roles.CELL_ADMIN,
@@ -149,7 +150,7 @@ export async function deleteCommunityChatMessageController(request, response) {
   }
   const isAuthor = message.authorId === String(request.user.id);
   const isModerator =
-    [roles.SECRETARY, roles.CHURCH_ADMIN, roles.SUPERADMIN].includes(
+    [roles.SECRETARY, roles.VICE_SECRETARY, roles.CHURCH_ADMIN, roles.SUPERADMIN].includes(
       request.user.role,
     ) ||
     (request.user.role === roles.CELL_ADMIN && scope.scopeType === "cell");

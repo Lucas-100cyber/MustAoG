@@ -6,6 +6,7 @@ import {
   postDepartment,
   postDepartmentAnnouncement,
   putDepartmentLeaders,
+  putDepartmentOffice,
   removeDepartment,
   removeDepartmentAnnouncement,
 } from "../controllers/departmentController.js";
@@ -20,6 +21,7 @@ departmentRoutes.post("/", postDepartment);
 departmentRoutes.patch("/:departmentId", patchDepartment);
 departmentRoutes.delete("/:departmentId", removeDepartment);
 departmentRoutes.put("/:departmentId/leaders", putDepartmentLeaders);
+departmentRoutes.put("/:departmentId/offices/:position", putDepartmentOffice);
 departmentRoutes.post("/:departmentId/announcements", postDepartmentAnnouncement);
 departmentRoutes.delete(
   "/:departmentId/announcements/:announcementId",

@@ -19,7 +19,7 @@ test("birthday scheduling uses Africa/Blantyre calendar dates across midnight", 
   assert.equal(dateKey(getDateParts(afterBlantyreMidnight)), "2026-12-29");
 });
 
-test("birthday auto-post uses only content saved for the current birthday", () => {
+test("birthday auto-post uses content saved within seven days before the birthday", () => {
   const birthdayDate = "2026-12-29";
   const member = {
     fullName: "Birthday Test",
@@ -41,6 +41,28 @@ test("birthday auto-post uses only content saved for the current birthday", () =
     {
       photo: member.birthdayPhoto,
       caption: member.birthdayCaption,
+    },
+  );
+  // Seven days before the birthday in Blantyre (2026-12-22 00:00 = 2026-12-21 22:00 UTC).
+  assert.deepEqual(
+    getBirthdayPostContent(
+      { ...member, birthdayContentUpdatedAt: new Date("2026-12-21T22:00:00.000Z") },
+      birthdayDate,
+    ),
+    {
+      photo: member.birthdayPhoto,
+      caption: member.birthdayCaption,
+    },
+  );
+  assert.deepEqual(
+    getBirthdayPostContent(
+      { ...member, birthdayContentUpdatedAt: new Date("2026-12-21T21:59:59.000Z") },
+      birthdayDate,
+    ),
+    {
+      photo: null,
+      caption:
+        "Today we celebrate Birthday Test! Wishing you a joyful birthday and a blessed year ahead.",
     },
   );
 });

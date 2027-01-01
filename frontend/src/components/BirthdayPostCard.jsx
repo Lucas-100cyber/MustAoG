@@ -156,6 +156,32 @@ export default function BirthdayPostCard({
     }
   };
 
+  const shareMore = async () => {
+    const link = shareUrl.toString();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Birthday: ${memberName}`,
+          text: caption,
+          url: link,
+        });
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+    await copyLink();
+  };
+
+  const openPosterNetwork = (label, url) => {
+    setFeedback(
+      photo
+        ? `Opening ${label}. Download the photo to attach it to your post.`
+        : `Opening ${label} to share this birthday message.`,
+    );
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const copyLink = async () => {
     try {
       if (navigator.clipboard?.writeText) {
@@ -295,6 +321,27 @@ export default function BirthdayPostCard({
             >
               Facebook
             </a>
+            <button
+              type="button"
+              onClick={() => openPosterNetwork("Instagram", "https://www.instagram.com/")}
+              className="rounded-full border border-slate-200 px-3 py-2 text-center text-xs font-bold dark:border-white/10"
+            >
+              Instagram
+            </button>
+            <button
+              type="button"
+              onClick={() => openPosterNetwork("TikTok", "https://www.tiktok.com/")}
+              className="rounded-full border border-slate-200 px-3 py-2 text-center text-xs font-bold dark:border-white/10"
+            >
+              TikTok
+            </button>
+            <button
+              type="button"
+              onClick={() => void shareMore()}
+              className="rounded-full border border-slate-200 px-3 py-2 text-center text-xs font-bold dark:border-white/10"
+            >
+              More
+            </button>
             <button
               type="button"
               onClick={copyLink}

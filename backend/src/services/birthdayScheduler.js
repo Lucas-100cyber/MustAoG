@@ -9,17 +9,29 @@ import { listBirthdaysByMonthDay } from "../models/birthdayRepository.js";
 import { addDays, dateKey, getDateParts } from "./birthdayDate.js";
 import { sendPushJob } from "./pushDelivery.js";
 
-async function enqueueBirthdayReminders(parts) {
-  const birthdayDate = dateKey(parts);
-  const people = await listBirthdaysByMonthDay(parts.month, parts.day);
-  for (const person of people) {
-    await enqueueBirthdayPush({
-      eventKey: `birthday-reminder:${person.id}:${birthdayDate}`,
-      recipientUserId: person.id,
-      title: "Your birthday is tomorrow",
-      body: "Choose your birthday photo and caption before your post goes live.",
-      targetUrl: "/member/home?birthday-reminder=1",
-    });
+async function enqueueBirthdayReminders(today) {
+  // Remind once when a birthday enters the 7-day window and keep the same
+  // event key so a member is not notified repeatedly each day.
+  for (let daysAhead = 7; daysAhead >= 0; daysAhead -= 1) {
+    const target = addDays(today, daysAhead);
+    const birthdayDate = dateKey(target);
+    const people = await listBirthdaysByMonthDay(target.month, target.day);
+    for (const person of people) {
+      const title =
+        daysAhead === 0
+          ? "Happy birthday!"
+          : daysAhead === 1
+            ? "Your birthday is tomorrow"
+            : `Your birthday is in ${daysAhead} days`;
+      await enqueueBirthdayPush({
+        eventKey: `birthday-reminder:${person.id}:${birthdayDate}`,
+        recipientUserId: person.id,
+        title,
+        body:
+          "You can prepare your birthday photo and caption up to seven days ahead in your birthday settings.",
+        targetUrl: "/member/home?birthday-reminder=1",
+      });
+    }
   }
 }
 
@@ -58,8 +70,7 @@ async function deliverPendingBirthdayPushes() {
 
 export async function runBirthdayScheduler(now = new Date()) {
   const today = getDateParts(now);
-  const tomorrow = addDays(today, 1);
-  await enqueueBirthdayReminders(tomorrow);
+  await enqueueBirthdayReminders(today);
   await publishTodaysBirthdays(today);
   await deliverPendingBirthdayPushes();
 }

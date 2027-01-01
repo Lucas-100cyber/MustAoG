@@ -35,6 +35,9 @@ test("registration creates a member with only the minimum account details", asyn
       });
 
     assert.equal(response.status, 201);
+    assert.equal(typeof response.body.data.token, "string");
+    assert.ok(response.body.data.token.length > 20);
+    assert.match(String(response.headers["set-cookie"]), /must_aog_session=/);
     assert.equal(response.body.data.email, email);
     assert.equal(response.body.data.role, "member");
     assert.equal(response.body.data.phone, null);

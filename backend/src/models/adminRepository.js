@@ -1,6 +1,7 @@
 import pool from "../db/pool.js";
 import { roles } from "../constants/roles.js";
 import { listDepartmentsByUserIds } from "./userDepartmentRepository.js";
+import { anonymizeUserWithConnection } from "./userRepository.js";
 
 export async function insertAuditLog(executor, {
   actorUserId = null,
@@ -265,6 +266,66 @@ export async function resetUserPasswordByAdmin(adminUserId, targetUserId, passwo
     });
     await connection.commit();
     return { changed: true };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function deleteUserByAdmin(adminUserId, targetUserId) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const actor = await lockActor(connection, adminUserId);
+    if (!actor || actor.status !== "active" || actor.role !== roles.SUPERADMIN) {
+      await connection.rollback();
+      return { forbidden: true };
+    }
+    if (String(adminUserId) === String(targetUserId)) {
+      await connection.rollback();
+      return { selfChange: true };
+    }
+    const [targets] = await connection.execute(
+      `SELECT id, full_name, email, role, status
+       FROM users WHERE id = ? LIMIT 1 FOR UPDATE`,
+      [targetUserId],
+    );
+    const target = targets[0];
+    if (!target || target.status !== "active") {
+      await connection.rollback();
+      return { notFound: true };
+    }
+    if (target.role === roles.SUPERADMIN) {
+      const remaining = await countOtherActiveSuperadmins(
+        connection,
+        targetUserId,
+      );
+      if (remaining === 0) {
+        await connection.rollback();
+        return { lastSuperadmin: true };
+      }
+    }
+    const deleted = await anonymizeUserWithConnection(connection, targetUserId);
+    if (!deleted) {
+      await connection.rollback();
+      return { notFound: true };
+    }
+    await insertAuditLog(connection, {
+      actorUserId: adminUserId,
+      actorName: actor.full_name,
+      action: "user.deleted",
+      targetType: "user",
+      targetId: targetUserId,
+      details: {
+        email: target.email,
+        fullName: target.full_name,
+        role: target.role,
+      },
+    });
+    await connection.commit();
+    return { deleted: true };
   } catch (error) {
     await connection.rollback();
     throw error;

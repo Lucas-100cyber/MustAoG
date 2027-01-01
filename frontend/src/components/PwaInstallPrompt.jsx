@@ -106,8 +106,8 @@ export default function PwaInstallPrompt() {
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-[var(--app-muted)]">
             {hasNativePrompt
-              ? "Add MustAG to your home screen for quick, app-like access."
-              : "Add MustAG to your Home Screen for quick, app-like access."}
+              ? "Add MustAG to your home screen for quick,native feel access."
+              : "Add MustAG to your Home Screen for quick,native feel access."}
           </p>
         </div>
         <button

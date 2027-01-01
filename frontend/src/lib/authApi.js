@@ -164,11 +164,16 @@ export async function loginAccount(email, password, rememberMe = false) {
   return userDetails;
 }
 
-export function registerAccount(details) {
-  return request("/auth/register", {
+export async function registerAccount(details) {
+  const payload = await request("/auth/register", {
     method: "POST",
     body: JSON.stringify(details),
   });
+  const { token, ...userDetails } = payload || {};
+  if (token) {
+    await saveToken(token, false);
+  }
+  return userDetails;
 }
 
 export function getCurrentUser() {
@@ -641,6 +646,105 @@ export function resetAdminUserPassword(userId, newPassword) {
   });
 }
 
+export function deleteAdminUser(userId) {
+  return request(`/admin/users/${encodeURIComponent(userId)}`, {
+    method: "DELETE",
+  });
+}
+
+// -------------------- FEEDBACK --------------------
+
+export function createFeedback(details) {
+  return request("/feedback", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function getMyFeedback() {
+  return request("/feedback/mine");
+}
+
+export function getFeedbackList() {
+  return request("/feedback");
+}
+
+export function updateFeedback(feedbackId, details) {
+  return request(`/feedback/${encodeURIComponent(feedbackId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });
+}
+
+// -------------------- GAMES & PRAYER --------------------
+
+export function getGameMembers() {
+  return request("/games/members");
+}
+
+export function getGameCells() {
+  return request("/games/cells");
+}
+
+export function getGameRooms() {
+  return request("/games/rooms");
+}
+
+export function createGameRoom(details) {
+  return request("/games/rooms", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function joinGameRoom(roomId) {
+  return request(`/games/rooms/${encodeURIComponent(roomId)}/join`, {
+    method: "POST",
+  });
+}
+
+export function joinGameRoomByCode(inviteCode) {
+  return request("/games/rooms/join", {
+    method: "POST",
+    body: JSON.stringify({ inviteCode }),
+  });
+}
+
+export function submitGameRoomScore(roomId, score) {
+  return request(`/games/rooms/${encodeURIComponent(roomId)}/score`, {
+    method: "POST",
+    body: JSON.stringify({ score }),
+  });
+}
+
+export function updateGameRoom(roomId, details) {
+  return request(`/games/rooms/${encodeURIComponent(roomId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(details),
+  });
+}
+
+export function deleteGameRoom(roomId) {
+  return request(`/games/rooms/${encodeURIComponent(roomId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function getAdminGameRooms() {
+  return request("/games/admin/rooms");
+}
+
+export function createAdminGameRoom(details) {
+  return request("/games/admin/rooms", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export function getPrayerPartner(cellOnly = false) {
+  return request(`/prayer/partner${cellOnly ? "?cellOnly=1" : ""}`);
+}
+
 export function getAdminAuditLogs(limit = 100) {
   return request(`/admin/audit-logs?limit=${encodeURIComponent(limit)}`);
 }
@@ -680,6 +784,16 @@ export function updateDepartmentLeaders(departmentId, userIds) {
     method: "PUT",
     body: JSON.stringify({ userIds }),
   });
+}
+
+export function updateDepartmentOffice(departmentId, position, userId) {
+  return request(
+    `/departments/${encodeURIComponent(departmentId)}/offices/${encodeURIComponent(position)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ userId }),
+    },
+  );
 }
 
 export function createDepartmentAnnouncement(departmentId, details) {

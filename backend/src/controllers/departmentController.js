@@ -1,4 +1,4 @@
-import { roles } from "../constants/roles.js";
+import { departmentLeadershipPositions, roles } from "../constants/roles.js";
 import {
   createDepartment,
   createDepartmentAnnouncement,
@@ -9,15 +9,36 @@ import {
   getDepartmentDetail,
   listDepartmentsForOverview,
   replaceDepartmentLeaders,
+  setDepartmentOffice,
   updateDepartment,
 } from "../models/departmentRepository.js";
 
 const departmentAdministrators = new Set([roles.CHURCH_ADMIN, roles.SUPERADMIN]);
+const fullDirectoryRoles = new Set([
+  roles.CHURCH_ADMIN,
+  roles.SUPERADMIN,
+  roles.SECRETARY,
+  roles.VICE_SECRETARY,
+]);
 const announcementManagers = new Set([
   roles.SECRETARY,
+  roles.VICE_SECRETARY,
   roles.CHURCH_ADMIN,
   roles.SUPERADMIN,
 ]);
+
+function canViewAllDepartments(user) {
+  return fullDirectoryRoles.has(user.role);
+}
+
+function canViewDepartment(user, department) {
+  return (
+    canViewAllDepartments(user) ||
+    department.isMember ||
+    department.isLeader ||
+    department.isOfficeHolder
+  );
+}
 
 function canManageAnnouncements(user, department, leaders, isMember) {
   if (announcementManagers.has(user.role)) return true;
@@ -43,11 +64,15 @@ function parseDepartmentBody(body) {
 
 export async function getDepartments(request, response) {
   const departments = await listDepartmentsForOverview(request.user.id);
+  const visible = canViewAllDepartments(request.user)
+    ? departments
+    : departments.filter((department) => canViewDepartment(request.user, department));
   return response.status(200).json({
-    data: departments.map((department) => ({
+    data: visible.map((department) => ({
       ...department,
       canManageDepartment: departmentAdministrators.has(request.user.role),
       canManageLeaders: departmentAdministrators.has(request.user.role),
+      canManageOffices: departmentAdministrators.has(request.user.role),
       canManageAnnouncements: canManageAnnouncements(
         request.user,
         department,
@@ -73,6 +98,20 @@ export async function getDepartment(request, response) {
   const isLeader = detail.leaders.some(
     (leader) => leader.id === String(request.user.id),
   );
+  const isOfficeHolder = detail.offices.some(
+    (office) => office.id === String(request.user.id),
+  );
+  if (
+    !canViewDepartment(request.user, {
+      isMember,
+      isLeader,
+      isOfficeHolder,
+    })
+  ) {
+    return response.status(403).json({
+      error: "You can only view departments you belong to.",
+    });
+  }
   const canAnnounce = canManageAnnouncements(
     request.user,
     detail.department,
@@ -84,8 +123,10 @@ export async function getDepartment(request, response) {
       ...detail,
       isMember,
       isLeader,
+      isOfficeHolder,
       canManageDepartment: departmentAdministrators.has(request.user.role),
       canManageLeaders: departmentAdministrators.has(request.user.role),
+      canManageOffices: departmentAdministrators.has(request.user.role),
       canManageAnnouncements: canAnnounce,
     },
   });
@@ -233,4 +274,64 @@ export async function removeDepartmentAnnouncement(request, response) {
   }
   await deleteDepartmentAnnouncement(id, announcementId);
   return response.status(200).json({ data: { deleted: true } });
+}
+
+export async function putDepartmentOffice(request, response) {
+  if (!departmentAdministrators.has(request.user.role)) {
+    return response.status(403).json({
+      error: "Church administrator access required.",
+    });
+  }
+  const departmentId = String(request.params.departmentId || "");
+  const position = String(request.params.position || "");
+  if (!/^\d+$/.test(departmentId)) {
+    return response.status(400).json({ error: "Choose a valid department." });
+  }
+  if (!departmentLeadershipPositions.includes(position)) {
+    return response.status(400).json({ error: "Choose a valid department office." });
+  }
+  const body = request.body ?? {};
+  if (!Object.hasOwn(body, "userId")) {
+    return response.status(400).json({
+      error: "Select a department member or provide null to remove the assignment.",
+    });
+  }
+  const userId =
+    body.userId === null || body.userId === "" ? null : String(body.userId);
+  if (userId !== null && !/^\d+$/.test(userId)) {
+    return response.status(400).json({ error: "Choose a valid department member." });
+  }
+  const result = await setDepartmentOffice({
+    departmentId,
+    position,
+    userId,
+    actorUserId: request.user.id,
+    actorName: request.user.fullName,
+  });
+  if (result.notFound) {
+    return response.status(404).json({ error: "Department not found." });
+  }
+  if (result.selfAssignment) {
+    return response.status(400).json({
+      error: "You cannot change your own department office.",
+    });
+  }
+  if (result.protectedRole) {
+    return response.status(403).json({
+      error: "Super administrator accounts cannot be appointed to department offices here.",
+    });
+  }
+  if (result.invalidMember) {
+    return response.status(400).json({
+      error: "The selected member must be active and belong to this department.",
+    });
+  }
+  if (result.duplicateLeader) {
+    return response.status(409).json({
+      error: "A member cannot hold more than one office in the same department.",
+    });
+  }
+  return response.status(200).json({
+    data: { user: result.user, changed: result.changed },
+  });
 }

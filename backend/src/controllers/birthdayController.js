@@ -9,19 +9,15 @@ import {
   updateBirthdayPost,
 } from "../models/birthdayRepository.js";
 import { dateKey, getDateParts } from "../services/birthdayDate.js";
-import { roles } from "../constants/roles.js";
+import { churchLeadershipRoles, roles } from "../constants/roles.js";
 
 function validPostId(value) {
   return typeof value === "string" && /^\d{1,20}$/.test(value);
 }
 
 const birthdayPostManagers = new Set([
-  roles.CELL_ADMIN,
-  roles.CHURCH_ADMIN,
-  roles.DEPARTMENT_DIRECTOR,
+  ...churchLeadershipRoles,
   roles.SUPERADMIN,
-  roles.PROGRAM_COORDINATOR,
-  roles.SECRETARY,
 ]);
 
 async function findPost(postId, response) {

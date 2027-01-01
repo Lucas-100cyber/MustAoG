@@ -64,7 +64,7 @@ import {
   MAX_PHOTO_UPLOAD_BYTES,
   MAX_PHOTO_UPLOAD_LABEL,
 } from "../../lib/uploadLimits.js";
-import { getProfileProgress } from "../../lib/profileStatus.js";
+import { getFirstIncompleteProfileField, getProfileProgress } from "../../lib/profileStatus.js";
 
 const homeBasePathsByRole = {
   member: "/member",
@@ -74,6 +74,14 @@ const homeBasePathsByRole = {
   superadmin: "/superadmin",
   "program-coordinator": "/program-coordinator",
   secretary: "/secretary",
+  treasurer: "/treasurer",
+  chair: "/chair",
+  "vice-chair": "/vice-chair",
+  "vice-secretary": "/vice-secretary",
+  "cell-director": "/cell-director",
+  "media-director": "/media-director",
+  "chief-usher": "/chief-usher",
+  "prayer-director": "/prayer-director",
 };
 
 const communityContentManagers = new Set([
@@ -84,6 +92,13 @@ const communityContentManagers = new Set([
   "program-coordinator",
   "secretary",
 ]);
+
+function todaysDevotionIndex() {
+  const start = new Date(new Date().getFullYear(), 0, 0);
+  const today = new Date();
+  const day = Math.floor((today - start) / 86400000);
+  return ((day % dailyDevotions.length) + dailyDevotions.length) % dailyDevotions.length;
+}
 
 const dailyDevotions = [
   {
@@ -229,7 +244,8 @@ export default function Home({ initialTab = "Home" }) {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentDraft, setCommentDraft] = useState("");
   const [commentSubmitting, setCommentSubmitting] = useState(false);
-  const [activeDevotion, setActiveDevotion] = useState(0);
+  const [activeDevotion, setActiveDevotion] = useState(() => todaysDevotionIndex());
+  const [settingsPromptOpen, setSettingsPromptOpen] = useState(false);
   const { markRead, unreadCount } = useUnreadNotifications();
   const {
     unreadCount: devotionUnreadCount,
@@ -1110,6 +1126,58 @@ export default function Home({ initialTab = "Home" }) {
     }
   };
 
+  const shareToPosterNetwork = async (url) => {
+    if (sharingService?.poster) {
+      try {
+        if (
+          sharePosterFile &&
+          navigator.clipboard?.write &&
+          typeof ClipboardItem !== "undefined"
+        ) {
+          const png = await posterAsPng(sharePosterFile);
+          await navigator.clipboard.write([
+            new ClipboardItem({ "image/png": png }),
+          ]);
+          setFeedback({
+            type: "success",
+            message: "Poster copied. Paste it into your post, then attach the link if needed.",
+          });
+        } else {
+          downloadPoster();
+        }
+      } catch {
+        downloadPoster();
+      }
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const shareServiceMore = async () => {
+    const url = sharingUrl?.toString();
+    if (!url) return;
+    const data = {
+      title: sharingService?.title || "MustAG service",
+      text: sharingText || `Join us for ${sharingService?.title || "this service"}.`,
+      url,
+    };
+    if (navigator.share) {
+      try {
+        if (
+          sharePosterFile &&
+          navigator.canShare?.({ files: [sharePosterFile] })
+        ) {
+          await navigator.share({ ...data, files: [sharePosterFile] });
+          return;
+        }
+        await navigator.share(data);
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+    await copyServiceLink();
+  };
+
   const navigate = (tab) => {
     if (tab === "Profile") {
       routeTo(`${basePath}/profile`);
@@ -1128,6 +1196,18 @@ export default function Home({ initialTab = "Home" }) {
   const profilePendingCount = authenticatedUser
     ? profileProgress.totalSteps - profileProgress.completedSteps
     : 0;
+
+  useEffect(() => {
+    if (!authenticatedUser?.id || profilePendingCount <= 0) return;
+    const key = `must-aog-settings-onboarding-seen:${authenticatedUser.id}`;
+    try {
+      if (window.localStorage.getItem(key) === "true") return;
+      window.localStorage.setItem(key, "true");
+    } catch {
+      // Ignore storage failures and show the prompt for this session.
+    }
+    setSettingsPromptOpen(true);
+  }, [authenticatedUser?.id, profilePendingCount]);
   const shortcuts = [
     {
       label: "Services",
@@ -1154,7 +1234,8 @@ export default function Home({ initialTab = "Home" }) {
       color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
       action: () => {
         markDevotionRead();
-        routeTo("/learn");
+        setActiveDevotion(todaysDevotionIndex());
+        navigate("Devotions");
       },
     },
     {
@@ -1163,7 +1244,13 @@ export default function Home({ initialTab = "Home" }) {
       badge: profilePendingCount,
       badgeLabel: "to complete",
       color: "bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200",
-      action: () => routeTo(`${basePath}/settings`),
+      action: () => {
+        if (profilePendingCount > 0) {
+          setSettingsPromptOpen(true);
+          return;
+        }
+        routeTo(`${basePath}/settings`);
+      },
     },
   ];
 
@@ -1271,18 +1358,33 @@ export default function Home({ initialTab = "Home" }) {
                 <section>
                   <SectionHeading
                     title="Birthday celebrations"
-                    subtitle="Celebrate with members whose birthdays are today"
+                    subtitle="Celebrate members and prepare your own birthday post ahead of time"
                   />
-                  {canManageContent && (
-                    <button
-                      type="button"
-                      onClick={() => openBirthdayEditor()}
-                      className="mb-4 inline-flex h-10 items-center gap-2 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800"
-                    >
-                      <Plus size={16} />
-                      Add birthday
-                    </button>
-                  )}
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    {authenticatedUser?.dateOfBirth && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          window.dispatchEvent(
+                            new Event("mustag:open-birthday-modal"),
+                          )
+                        }
+                        className="inline-flex h-10 items-center gap-2 rounded-full border border-indigo-200 bg-white px-4 text-sm font-bold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-500/30 dark:bg-transparent dark:text-indigo-200 dark:hover:bg-indigo-950/40"
+                      >
+                        Prepare birthday post
+                      </button>
+                    )}
+                    {canManageContent && (
+                      <button
+                        type="button"
+                        onClick={() => openBirthdayEditor()}
+                        className="inline-flex h-10 items-center gap-2 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800"
+                      >
+                        <Plus size={16} />
+                        Add birthday
+                      </button>
+                    )}
+                  </div>
                   {activeBirthdays.length > 0 ? (
                     <div className="grid gap-4 sm:grid-cols-2">
                       {activeBirthdays.map((birthday) => (
@@ -1991,6 +2093,50 @@ export default function Home({ initialTab = "Home" }) {
         )}
       </Modal>
 
+      <Modal
+        isOpen={settingsPromptOpen}
+        onClose={() => setSettingsPromptOpen(false)}
+        title="Complete your profile"
+      >
+        <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+          Finish your profile so we can connect you to your department, cell, and
+          community. You can update these details now or come back later.
+        </p>
+        <div className="mt-4 rounded-2xl bg-indigo-50 px-4 py-3 text-sm text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">
+          <p className="font-bold">
+            {profileProgress.completedSteps} of {profileProgress.totalSteps} profile
+            steps complete
+          </p>
+          <p className="mt-1 text-xs opacity-80">
+            Add your phone number, departments, cell, and other details from Settings.
+          </p>
+        </div>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => {
+              setSettingsPromptOpen(false);
+              const firstField = getFirstIncompleteProfileField(authenticatedUser);
+              routeTo(
+                firstField
+                  ? `${basePath}/settings?step=${encodeURIComponent(firstField)}`
+                  : `${basePath}/settings`,
+              );
+            }}
+            className="h-11 flex-1 rounded-full bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800"
+          >
+            Complete profile
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsPromptOpen(false)}
+            className="h-11 flex-1 rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200"
+          >
+            Maybe later
+          </button>
+        </div>
+      </Modal>
+
       {/* SERVICE DETAILS MODAL */}
       <AnimatePresence>
         {selectedService && (
@@ -2079,7 +2225,48 @@ export default function Home({ initialTab = "Home" }) {
                   </p>
                 </div>
 
+                <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => void toggleLike(selectedService.id)}
+                    disabled={pendingLikes.has(String(selectedService.id))}
+                    aria-pressed={serviceEngagements[String(selectedService.id)]?.liked ?? false}
+                    className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold transition disabled:opacity-50 ${
+                      serviceEngagements[String(selectedService.id)]?.liked
+                        ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300"
+                    }`}
+                  >
+                    <Heart
+                      size={17}
+                      fill={
+                        serviceEngagements[String(selectedService.id)]?.liked
+                          ? "currentColor"
+                          : "none"
+                      }
+                    />
+                    {serviceEngagements[String(selectedService.id)]?.likeCount ?? 0} Like
+                  </button>
+                  <span className="inline-flex h-10 items-center gap-2 rounded-full bg-slate-100 px-4 text-sm font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                    <MessageCircle size={17} />
+                    {serviceEngagements[String(selectedService.id)]?.commentCount ?? 0} Comments
+                  </span>
+                </div>
+
                 <section className="mt-6">
+                  <button
+                    type="button"
+                    onClick={() => void toggleRegistration(selectedService.id)}
+                    className={`mb-4 h-12 w-full rounded-full text-sm font-extrabold transition ${
+                      registered.has(selectedService.id)
+                        ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-200"
+                        : "bg-indigo-700 text-white hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                    }`}
+                  >
+                    {registered.has(selectedService.id)
+                      ? "Cancel registration"
+                      : "Register for an activity"}
+                  </button>
                   <h3 className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white">
                     <MessageCircle size={18} />
                     Comments ({serviceEngagements[String(selectedService.id)]?.commentCount ?? 0})
@@ -2142,19 +2329,6 @@ export default function Home({ initialTab = "Home" }) {
                   </div>
                 </section>
 
-                <button
-                  type="button"
-                  onClick={() => toggleRegistration(selectedService.id)}
-                  className={`mt-6 h-12 w-full rounded-full text-sm font-extrabold transition ${
-                    registered.has(selectedService.id)
-                      ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-200"
-                      : "bg-indigo-700 text-white hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
-                  }`}
-                >
-                  {registered.has(selectedService.id)
-                    ? "Cancel registration"
-                    : "Register for this event"}
-                </button>
               </div>
             </motion.div>
           </div>
@@ -2366,9 +2540,9 @@ export default function Home({ initialTab = "Home" }) {
               )}
 
               <p className="mt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Or share the service link
+                Share poster directly
               </p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(`${sharingText}\n${sharingUrl?.toString() || ""}`)}`}
                   target="_blank"
@@ -2378,14 +2552,6 @@ export default function Home({ initialTab = "Home" }) {
                   WhatsApp
                 </a>
                 <a
-                  href={`https://t.me/share/url?url=${encodedSharingUrl}&text=${encodedSharingText}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
-                >
-                  Telegram
-                </a>
-                <a
                   href={`https://www.facebook.com/sharer/sharer.php?u=${encodedSharingUrl}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -2393,6 +2559,35 @@ export default function Home({ initialTab = "Home" }) {
                 >
                   Facebook
                 </a>
+                <a
+                  href={`https://t.me/share/url?url=${encodedSharingUrl}&text=${encodedSharingText}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  Telegram
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void shareToPosterNetwork("https://www.instagram.com/")}
+                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  Instagram
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void shareToPosterNetwork("https://www.tiktok.com/")}
+                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  TikTok
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void shareServiceMore()}
+                  className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  More
+                </button>
                 <a
                   href={`mailto:?subject=${encodeURIComponent(sharingService.title)}&body=${encodeURIComponent(`${sharingText}\n${sharingUrl?.toString() || ""}`)}`}
                   className="rounded-full border border-[#e5e7eb] px-4 py-2.5 text-center text-sm font-bold text-slate-700 hover:bg-[#f8f9fb] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"

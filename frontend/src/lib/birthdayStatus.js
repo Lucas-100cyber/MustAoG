@@ -41,23 +41,25 @@ export function getBirthdayStatus(dateOfBirth, referenceDate = new Date()) {
   }
 
   if (month < 0 || month > 11 || day < 1 || day > 31) return null;
-  const isBeforeThisYearsBirthday =
-    month < todayParts.month - 1 ||
-    (month === todayParts.month - 1 && day < todayParts.day);
-  const birthdayYear = todayParts.year + (isBeforeThisYearsBirthday ? 1 : 0);
-  const birthday = new Date(Date.UTC(birthdayYear, month, day));
+  const todayUtc = Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day);
+  let birthdayUtc = Date.UTC(todayParts.year, month, day);
+  let birthday = new Date(birthdayUtc);
   if (birthday.getUTCMonth() !== month || birthday.getUTCDate() !== day) {
     return null;
   }
-  const oneDayBefore = new Date(birthday.getTime() - 24 * 60 * 60 * 1000);
-  const isPromptDay =
-    todayParts.year === oneDayBefore.getUTCFullYear() &&
-    todayParts.month - 1 === oneDayBefore.getUTCMonth() &&
-    todayParts.day === oneDayBefore.getUTCDate();
-  const isBirthday =
-    todayParts.year === birthdayYear &&
-    todayParts.month - 1 === birthday.getUTCMonth() &&
-    todayParts.day === birthday.getUTCDate();
+  if (birthdayUtc < todayUtc) {
+    birthdayUtc = Date.UTC(todayParts.year + 1, month, day);
+    birthday = new Date(birthdayUtc);
+    if (birthday.getUTCMonth() !== month || birthday.getUTCDate() !== day) {
+      return null;
+    }
+  }
+  const daysUntil = Math.round((birthdayUtc - todayUtc) / (24 * 60 * 60 * 1000));
+  // Users can prepare their birthday post from seven days before their
+  // birthday through the birthday itself.
+  const isPromptDay = daysUntil >= 1 && daysUntil <= 7;
+  const isBirthday = daysUntil === 0;
+  const isReminderWindow = daysUntil >= 0 && daysUntil <= 7;
   const dateKey = `${todayParts.year}-${String(todayParts.month).padStart(2, "0")}-${String(todayParts.day).padStart(2, "0")}`;
-  return { isPromptDay, isBirthday, dateKey };
+  return { isPromptDay, isBirthday, isReminderWindow, daysUntil, dateKey };
 }

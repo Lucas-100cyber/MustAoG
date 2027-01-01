@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  deleteAdminUser,
   getAdminAuditLogs,
   getAdminUsers,
   patchAdminUserRole,
@@ -17,6 +18,7 @@ adminRoutes.get("/users", getAdminUsers);
 adminRoutes.patch("/users/:userId/role", patchAdminUserRole);
 adminRoutes.patch("/users/:userId/status", patchAdminUserStatus);
 adminRoutes.post("/users/:userId/reset-password", postAdminUserPasswordReset);
+adminRoutes.delete("/users/:userId", deleteAdminUser);
 adminRoutes.get("/audit-logs", getAdminAuditLogs);
 
 export default adminRoutes;

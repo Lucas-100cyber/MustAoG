@@ -12,10 +12,13 @@ import {
 } from "lucide-react";
 
 import logo from "../assets/logo.jpeg";
+import useAuth from "../context/useAuth.js";
 import { registerAccount } from "../lib/authApi.js";
+import { getRolePaths } from "../lib/rolePaths.js";
 
 export default function Register() {
   const navigate = useNavigate();
+  const { setUser } = useAuth();
   const shouldReduceMotion = useReducedMotion();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,7 +51,13 @@ export default function Register() {
 
     setIsSubmitting(true);
     try {
-      await registerAccount(formData);
+      const newUser = await registerAccount(formData);
+      if (newUser?.id) {
+        setUser(newUser);
+        setFormData((current) => ({ ...current, password: "" }));
+        navigate(getRolePaths(newUser.role).home, { replace: true });
+        return;
+      }
       setSuccess("Account created successfully. You can add the rest of your profile in Settings anytime.");
       setFormData((current) => ({ ...current, password: "" }));
     } catch (registrationError) {

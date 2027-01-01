@@ -1,4 +1,4 @@
-import { roles } from "../constants/roles.js";
+import { churchLeadershipRoles, roleHasCapability, roles } from "../constants/roles.js";
 import {
   createRecord,
   deleteRecord,
@@ -19,13 +19,10 @@ const sections = new Set([
 ]);
 const roleValues = new Set(Object.values(roles));
 const communityContentManagers = new Set([
-  roles.CELL_ADMIN,
-  roles.CHURCH_ADMIN,
-  roles.DEPARTMENT_DIRECTOR,
+  ...churchLeadershipRoles,
   roles.SUPERADMIN,
-  roles.PROGRAM_COORDINATOR,
-  roles.SECRETARY,
 ]);
+const allAccountRoles = new Set(Object.values(roles));
 const archiveViewRoles = new Set([
   roles.SECRETARY,
   roles.CHURCH_ADMIN,
@@ -35,25 +32,19 @@ const sectionWriters = {
   announcements: new Set([roles.SECRETARY]),
   birthdays: communityContentManagers,
   services: communityContentManagers,
-  cell: new Set([
-    roles.MEMBER,
-    roles.CELL_ADMIN,
-    roles.CHURCH_ADMIN,
-    roles.DEPARTMENT_DIRECTOR,
-    roles.SUPERADMIN,
-    roles.PROGRAM_COORDINATOR,
-    roles.SECRETARY,
-  ]),
-  profile: new Set([
-    roles.MEMBER,
-    roles.CELL_ADMIN,
-    roles.CHURCH_ADMIN,
-    roles.DEPARTMENT_DIRECTOR,
-    roles.SUPERADMIN,
-    roles.PROGRAM_COORDINATOR,
-    roles.SECRETARY,
-  ]),
+  cell: allAccountRoles,
+  profile: allAccountRoles,
 };
+
+function canWriteSection(section, role) {
+  if (section === "announcements") {
+    return roleHasCapability(role, "secretary:manage-announcements");
+  }
+  if ((section === "services" || section === "birthdays") && role === roles.SUPERADMIN) {
+    return true;
+  }
+  return Boolean(sectionWriters[section]?.has(role));
+}
 
 export async function getRecords(request, response) {
   const { section } = request.params;
@@ -76,7 +67,7 @@ export async function postRecord(request, response) {
     return response.status(404).json({ error: "Unknown record section." });
   }
 
-  if (!roleValues.has(role) || !sectionWriters[section].has(role)) {
+  if (!roleValues.has(role) || !canWriteSection(section, role)) {
     return response.status(403).json({
       error: "Your account role cannot create records in this section.",
     });
@@ -131,7 +122,7 @@ export async function patchRecord(request, response) {
   const { payload } = request.body ?? {};
   const role = request.user.role;
 
-  if (!sections.has(section) || !sectionWriters[section]?.has(role)) {
+  if (!sections.has(section) || !canWriteSection(section, role)) {
     return response.status(403).json({
       error: "This role cannot edit records in this section.",
     });
@@ -179,7 +170,7 @@ export async function deleteRecordController(request, response) {
   const { section, id } = request.params;
   const role = request.user.role;
 
-  if (!sections.has(section) || !sectionWriters[section]?.has(role)) {
+  if (!sections.has(section) || !canWriteSection(section, role)) {
     return response.status(403).json({
       error: "This role cannot delete records in this section.",
     });

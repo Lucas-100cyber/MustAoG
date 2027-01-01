@@ -7,11 +7,13 @@ import { roles } from "../constants/roles.js";
 
 const semesterManagers = new Set([
   roles.CELL_ADMIN,
+  roles.CELL_DIRECTOR,
   roles.CHURCH_ADMIN,
   roles.DEPARTMENT_DIRECTOR,
   roles.SUPERADMIN,
   roles.PROGRAM_COORDINATOR,
   roles.SECRETARY,
+  roles.VICE_SECRETARY,
 ]);
 
 export async function getCommunityOverview(_request, response) {

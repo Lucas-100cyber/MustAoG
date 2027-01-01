@@ -247,6 +247,8 @@ export default function NotesApp({
   const canvasRef = useRef(null);
   const drawingRef = useRef(false);
   const pressTimerRef = useRef(null);
+  const folderPressTimerRef = useRef(null);
+  const folderLongPressedRef = useRef("");
   const toastTimerRef = useRef(null);
 
   const showToast = (msg) => {
@@ -521,6 +523,25 @@ export default function NotesApp({
     setActiveSheet({ type: "newFolder" });
   };
 
+  const deleteFolder = (folder) => {
+    if (!folder || folder === "All") return;
+    setState((prev) => {
+      const remainingFolders = prev.folders.filter((name) => name !== folder);
+      const fallbackFolder =
+        remainingFolders.find((name) => name !== "All") || "Personal";
+      return {
+        ...prev,
+        folders: remainingFolders,
+        notes: prev.notes.map((note) =>
+          note.folder === folder ? { ...note, folder: fallbackFolder } : note,
+        ),
+        activeFolder: prev.activeFolder === folder ? "All" : prev.activeFolder,
+      };
+    });
+    setActiveSheet(null);
+    showToast(`Folder “${folder}” deleted`);
+  };
+
   const openTaskSheet = (task = null) => {
     const reminder = getReminderValuesFromTask(task);
     setSheetInput(task ? task.text : "");
@@ -650,27 +671,48 @@ export default function NotesApp({
                   })}
                 </div>
 
-                <div className="flex h-11 w-full items-center gap-2.5 rounded-2xl bg-slate-100 px-3.5 transition focus-within:bg-white focus-within:shadow-sm dark:bg-white/[0.06] dark:focus-within:bg-white/[0.09] sm:max-w-sm">
+                <div className="flex h-11 w-full items-center gap-2.5 rounded-[18px] border border-[var(--app-border)] bg-[var(--app-surface)] px-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition focus-within:border-indigo-300 focus-within:shadow-[0_8px_24px_-14px_rgba(79,70,229,0.55)] dark:focus-within:border-indigo-400/50 sm:max-w-sm">
                   <Search size={17} className="shrink-0 text-[var(--app-muted)]" />
                   <input
-                    type="text"
+                    type="search"
                     value={state.search}
                     onChange={(e) => setState((prev) => ({ ...prev, search: e.target.value }))}
-                    placeholder={state.tab === "notes" ? "Search notes" : "Search tasks"}
-                    className="w-full border-0 bg-transparent p-0 text-[14.5px] text-[var(--app-text)] outline-none ring-0 placeholder:text-[var(--app-muted)] focus:border-0 focus:outline-none focus:ring-0"
+                    placeholder={state.tab === "notes" ? "Search notes, text, folders" : "Search tasks"}
+                    aria-label={state.tab === "notes" ? "Search notes" : "Search tasks"}
+                    className="w-full border-0 bg-transparent p-0 text-[14.5px] text-[var(--app-text)] outline-none ring-0 placeholder:text-[var(--app-muted)] focus:border-0 focus:outline-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden"
                   />
                   {state.search && (
                     <button
                       type="button"
                       onClick={() => setState((prev) => ({ ...prev, search: "" }))}
-                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[var(--app-muted)] transition hover:text-[var(--app-text)] dark:bg-white/10"
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[var(--app-muted)] transition hover:bg-slate-300 hover:text-[var(--app-text)] dark:bg-white/10 dark:hover:bg-white/15"
                       aria-label="Clear search"
                     >
-                      <X size={12} />
+                      <X size={13} />
                     </button>
                   )}
                 </div>
               </div>
+              {query && (
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-indigo-50/80 px-3.5 py-2.5 text-xs font-semibold text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200">
+                  <span className="min-w-0 truncate">
+                    {state.tab === "notes"
+                      ? `${filteredNotes.length} note${filteredNotes.length === 1 ? "" : "s"} found`
+                      : `${filteredTasks.length} task${filteredTasks.length === 1 ? "" : "s"} found`}
+                    {" for "}“{state.search.trim()}”
+                    {state.tab === "notes" && state.activeFolder !== "All"
+                      ? ` in ${state.activeFolder}`
+                      : ""}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setState((prev) => ({ ...prev, search: "" }))}
+                    className="shrink-0 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-indigo-700 shadow-sm dark:bg-white/10 dark:text-indigo-200"
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
             </div>
           </header>
         ) : (
@@ -710,8 +752,31 @@ export default function NotesApp({
                   <button
                     key={folder}
                     type="button"
-                    onClick={() => setState((prev) => ({ ...prev, activeFolder: folder }))}
-                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13.5px] transition ${
+                    onPointerDown={() => {
+                      if (folder === "All") return;
+                      clearTimeout(folderPressTimerRef.current);
+                      folderPressTimerRef.current = setTimeout(() => {
+                        folderLongPressedRef.current = folder;
+                        setActiveSheet({ type: "deleteFolder", payload: folder });
+                      }, 520);
+                    }}
+                    onPointerUp={() => clearTimeout(folderPressTimerRef.current)}
+                    onPointerLeave={() => clearTimeout(folderPressTimerRef.current)}
+                    onPointerCancel={() => clearTimeout(folderPressTimerRef.current)}
+                    onContextMenu={(event) => {
+                      if (folder === "All") return;
+                      event.preventDefault();
+                      setActiveSheet({ type: "deleteFolder", payload: folder });
+                    }}
+                    onClick={() => {
+                      if (folderLongPressedRef.current === folder) {
+                        folderLongPressedRef.current = "";
+                        return;
+                      }
+                      setState((prev) => ({ ...prev, activeFolder: folder }));
+                    }}
+                    title={folder === "All" ? folder : `${folder} · long-press to delete`}
+                    className={`inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13.5px] transition active:scale-95 ${
                       active
                         ? "bg-indigo-50 font-semibold text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400"
                         : "bg-slate-100 font-medium text-[var(--app-muted)] hover:text-[var(--app-text)] dark:bg-white/[0.06]"
@@ -742,6 +807,15 @@ export default function NotesApp({
               <div className="flex flex-col items-center justify-center px-6 py-[72px] text-center text-[var(--app-muted)]">
                 <FileText size={60} strokeWidth={1.2} className="mb-3.5 text-[var(--app-muted)] opacity-40" />
                 <p className="text-[15px]">{query ? "No matching notes" : "No notes yet"}</p>
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setState((prev) => ({ ...prev, search: "" }))}
+                    className="mt-3 rounded-full bg-slate-100 px-4 py-2 text-xs font-bold text-[var(--app-text)] dark:bg-white/[0.06]"
+                  >
+                    Clear search
+                  </button>
+                )}
               </div>
             ) : (
               <div
@@ -853,6 +927,15 @@ export default function NotesApp({
             <div className="flex flex-col items-center justify-center px-6 py-[72px] text-center text-[var(--app-muted)]">
               <CheckCircle2 size={60} strokeWidth={1.2} className="mb-3.5 text-[var(--app-muted)] opacity-40" />
               <p className="text-[15px]">{query ? "No matching tasks" : "No tasks yet"}</p>
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setState((prev) => ({ ...prev, search: "" }))}
+                  className="mt-3 rounded-full bg-slate-100 px-4 py-2 text-xs font-bold text-[var(--app-text)] dark:bg-white/[0.06]"
+                >
+                  Clear search
+                </button>
+              )}
             </div>
           ) : (
             <div>
@@ -1387,6 +1470,34 @@ export default function NotesApp({
             className="max-h-[88vh] w-full overflow-y-auto rounded-t-[26px] bg-[var(--app-surface)] px-5 pb-[26px] pt-3 shadow-[0_-4px_24px_rgba(0,0,0,0.08)]"
           >
             <div className="mx-auto mb-3.5 h-1 w-9 rounded-sm bg-slate-300 dark:bg-slate-600" />
+
+            {activeSheet.type === "deleteFolder" && (
+              <>
+                <div className="mb-3 text-center text-[17px] font-semibold">
+                  Delete “{activeSheet.payload}”?
+                </div>
+                <p className="mb-4 text-center text-sm leading-relaxed text-[var(--app-muted)]">
+                  Notes in this folder will be moved to another folder. This cannot
+                  be undone.
+                </p>
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSheet(null)}
+                    className="h-11 flex-1 rounded-[22px] bg-slate-100 text-[15px] font-semibold dark:bg-white/[0.06]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteFolder(activeSheet.payload)}
+                    className="h-11 flex-1 rounded-[22px] bg-rose-600 text-[15px] font-semibold text-white"
+                  >
+                    Delete folder
+                  </button>
+                </div>
+              </>
+            )}
 
             {activeSheet.type === "newFolder" && (
               <>

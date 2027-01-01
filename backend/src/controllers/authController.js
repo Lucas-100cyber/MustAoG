@@ -16,6 +16,7 @@ import {
   anonymizeActiveUser,
 } from "../models/userRepository.js";
 import { normalizeDepartmentList } from "../models/userDepartmentRepository.js";
+import { roleHasCapability } from "../constants/roles.js";
 
 const sessionCookieName = "must_aog_session";
 const isProduction = process.env.NODE_ENV === "production";
@@ -374,7 +375,7 @@ export async function deleteCurrentUser(request, response) {
 }
 
 export async function listUsers(request, response) {
-  if (request.user.role !== "secretary") {
+  if (!roleHasCapability(request.user.role, "secretary:manage-users")) {
     return response.status(403).json({
       error: "Only secretaries can list users.",
     });
@@ -392,7 +393,7 @@ export async function listUsers(request, response) {
 }
 
 export async function listTodaysBirthdays(request, response) {
-  if (request.user.role !== "secretary") {
+  if (!roleHasCapability(request.user.role, "secretary:manage-users")) {
     return response.status(403).json({
       error: "Only secretaries can view today's birthdays.",
     });
@@ -490,8 +491,19 @@ export async function registerUser(request, response) {
       passwordHash,
     });
 
+    const token = createSessionToken(user, false);
+    if (
+      request.get("x-app-platform") !== "android" &&
+      request.get("x-app-platform") !== "ios"
+    ) {
+      setSessionCookie(response, token, false);
+    }
+
     return response.status(201).json({
-      data: user,
+      data: {
+        ...publicUser(user),
+        token,
+      },
       message: "Account created successfully.",
     });
   } catch (error) {

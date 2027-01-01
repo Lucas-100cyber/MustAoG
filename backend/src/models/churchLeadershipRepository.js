@@ -53,6 +53,17 @@ export async function getChurchLeadershipOverview() {
      ORDER BY c.name ASC, FIELD(cl.position, 'chair', 'secretary', 'treasurer') ASC,
               u.full_name ASC`,
   );
+  const [departmentOffices] = await pool.execute(
+    `SELECT u.id, u.full_name, u.email, u.department, u.cell_group,
+            u.role AS account_role, d.id AS department_id,
+            d.name AS department_name, doff.position
+     FROM department_offices doff
+     JOIN departments d ON d.id = doff.department_id
+     JOIN users u ON u.id = doff.user_id
+     WHERE u.status = 'active'
+     ORDER BY d.name ASC,
+              FIELD(doff.position, 'chair', 'secretary', 'treasurer') ASC`,
+  );
   const [history] = await pool.execute(
     `SELECT id, user_id, member_name, member_email, changed_by_user_id,
             changed_by_name, previous_role, new_role, action, cell_id, cell_name,
@@ -65,6 +76,7 @@ export async function getChurchLeadershipOverview() {
     ...leaders.map((leader) => leader.id),
     ...candidates.map((candidate) => candidate.id),
     ...cellLeaders.map((leader) => leader.id),
+    ...departmentOffices.map((office) => office.id),
   ]);
   const mapWithDepartments = (row) =>
     mapUser(row, departmentsByUser.get(String(row.id)) || []);
@@ -84,6 +96,12 @@ export async function getChurchLeadershipOverview() {
       role: `cell-${leader.position}`,
       cellId: String(leader.cell_id),
       cellName: leader.cell_name,
+    })),
+    departmentLeaders: departmentOffices.map((office) => ({
+      ...mapWithDepartments({ ...office, role: office.account_role }),
+      role: `department-${office.position}`,
+      departmentId: String(office.department_id),
+      departmentName: office.department_name,
     })),
     history: history.map((row) => ({
       id: String(row.id),

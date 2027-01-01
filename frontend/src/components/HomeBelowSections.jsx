@@ -6,7 +6,6 @@ import {
   Mail,
   MessageCircle,
   Send,
-  Sparkles,
 } from "lucide-react";
 import useAuth from "../context/useAuth.js";
 import { mustagEmail, mustagPhone } from "../lib/mustagLinks.js";
@@ -23,16 +22,13 @@ export default function HomeBelowSections() {
   return (
     <div className="space-y-6">
       <section className={`${sharedSurface} overflow-hidden`}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-300">
-              Daily devotion
-            </p>
-            <h2 className="mt-2 text-xl font-extrabold text-slate-900 dark:text-white">
-              Strength for today
-            </h2>
-          </div>
-          <Sparkles className="text-indigo-500" size={21} aria-hidden="true" />
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-300">
+            Daily devotion
+          </p>
+          <h2 className="mt-2 text-xl font-extrabold text-slate-900 dark:text-white">
+            Strength for today
+          </h2>
         </div>
         <blockquote className="mt-4 max-w-3xl text-sm leading-7 text-slate-700 dark:text-slate-300">
           “The Lord is my strength and my shield; my heart trusts in him, and he
@@ -41,12 +37,14 @@ export default function HomeBelowSections() {
             Psalm 28:7
           </cite>
         </blockquote>
-        <Link
-          to="/learn#daily-verse"
+        <a
+          href="https://www.biblegateway.com/passage/?search=Psalm%2028%3A7&version=NIV"
+          target="_blank"
+          rel="noopener noreferrer"
           className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-indigo-700 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-200"
         >
           Read and reflect <ArrowRight size={16} />
-        </Link>
+        </a>
       </section>
 
       <StayConnectedCard />
@@ -127,7 +125,7 @@ export default function HomeBelowSections() {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
-            to="/more#help"
+            to="/help"
             className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/[0.06]"
           >
             Help center <ArrowRight size={15} />

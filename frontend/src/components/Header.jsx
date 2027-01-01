@@ -1,24 +1,42 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Inbox, Settings, UserRound } from "lucide-react";
 
 import useAuth from "../context/useAuth.js";
 import logo from "../assets/logo.jpeg";
 import LogoutButton from "./LogoutButton.jsx";
+import Modal from "./Modal.jsx";
 import Sidebar from "./Sidebar.jsx";
-import { getRolePaths } from "../lib/rolePaths.js";
-import { getProfilePhotoSource } from "../lib/profilePhoto.js";
+import useUnreadNotifications from "../hooks/useUnreadNotifications.js";
+import { getRolePaths, isPrimaryRoute } from "../lib/rolePaths.js";
+import {
+  encodeProfilePhoto,
+  getProfilePhotoSource,
+  profileAvatars,
+} from "../lib/profilePhoto.js";
+import { getProfileProgress } from "../lib/profileStatus.js";
+import { updateCurrentUser } from "../lib/authApi.js";
 
 export default function Header({ className = "", title = "", backPath = "" }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const location = useLocation();
+  const { user, setUser } = useAuth();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [photoPromptOpen, setPhotoPromptOpen] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [photoSaving, setPhotoSaving] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, right: 12 });
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
+  const photoInputRef = useRef(null);
   const paths = getRolePaths(user?.role);
+  const inApp = !isPrimaryRoute(location.pathname, user?.role);
   const profilePhoto = getProfilePhotoSource(user?.profilePhoto);
+  const { unreadCount } = useUnreadNotifications();
+  const progress = getProfileProgress(user);
+  const settingsPending = Math.max(0, progress.totalSteps - progress.completedSteps);
+  const photoPromptKey = `must-aog-profile-photo-prompt-seen:${user?.id || "guest"}`;
   const initials = String(user?.fullName || "")
     .trim()
     .split(/\s+/)
@@ -34,6 +52,17 @@ export default function Header({ className = "", title = "", backPath = "" }) {
       right: Math.max(12, Math.round(window.innerWidth - rect.right)),
     });
   };
+
+  useEffect(() => {
+    if (!user?.id || user?.profilePhoto) return;
+    let promptSeen = false;
+    try {
+      promptSeen = window.localStorage.getItem(photoPromptKey) === "true";
+    } catch {
+      promptSeen = false;
+    }
+    if (!promptSeen) setPhotoPromptOpen(true);
+  }, [user?.id, user?.profilePhoto, photoPromptKey]);
 
   useEffect(() => {
     if (!profileMenuOpen) return undefined;
@@ -62,13 +91,71 @@ export default function Header({ className = "", title = "", backPath = "" }) {
     };
   }, [profileMenuOpen]);
 
+  const openProfileControl = () => {
+    if (!user?.profilePhoto) {
+      let promptSeen = false;
+      try {
+        promptSeen = window.localStorage.getItem(photoPromptKey) === "true";
+      } catch {
+        promptSeen = false;
+      }
+      if (!promptSeen) {
+        setPhotoError("");
+        setPhotoPromptOpen(true);
+        return;
+      }
+    }
+    updateMenuPosition();
+    setProfileMenuOpen((open) => !open);
+  };
+
+  const markPhotoPromptSeen = () => {
+    try {
+      window.localStorage.setItem(photoPromptKey, "true");
+    } catch {
+      // Ignore storage failures.
+    }
+  };
+
+  const savePhoto = async (profilePhotoValue) => {
+    setPhotoSaving(true);
+    setPhotoError("");
+    try {
+      const updated = await updateCurrentUser({ profilePhoto: profilePhotoValue });
+      setUser(updated);
+      markPhotoPromptSeen();
+      setPhotoPromptOpen(false);
+    } catch (error) {
+      setPhotoError(error.message || "Could not save your profile picture.");
+    } finally {
+      setPhotoSaving(false);
+    }
+  };
+
+  const handlePhotoUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setPhotoSaving(true);
+    setPhotoError("");
+    try {
+      const encoded = await encodeProfilePhoto(file);
+      await savePhoto(encoded);
+    } catch (error) {
+      setPhotoError(error.message || "Could not prepare that photo.");
+      setPhotoSaving(false);
+    }
+  };
+
   return (
     <>
       <Sidebar title={title} backPath={backPath} />
       <header
-        className={`app-navbar sticky top-3 z-40 mx-3 mt-3 flex items-center justify-between rounded-full border px-3 py-2 transition-colors sm:mx-6 sm:px-5 lg:hidden ${className}`}
+        className={`app-navbar sticky top-3 z-40 mx-3 mt-3 items-center justify-between rounded-full border px-3 py-2 transition-colors sm:mx-6 sm:px-5 ${
+          inApp ? "flex" : "flex lg:hidden"
+        } ${className}`}
       >
-        {title ? (
+        {inApp || title ? (
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -103,11 +190,8 @@ export default function Header({ className = "", title = "", backPath = "" }) {
             type="button"
             aria-label="Open profile menu"
             aria-expanded={profileMenuOpen}
-            onClick={() => {
-              updateMenuPosition();
-              setProfileMenuOpen((open) => !open);
-            }}
-            className="flex items-center justify-center rounded-full p-0.5 transition hover:bg-indigo-50 dark:hover:bg-white/10"
+            onClick={openProfileControl}
+            className="relative flex items-center justify-center rounded-full p-0.5 transition hover:bg-indigo-50 dark:hover:bg-white/10"
           >
             {profilePhoto ? (
               <img
@@ -118,6 +202,11 @@ export default function Header({ className = "", title = "", backPath = "" }) {
             ) : (
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-sm font-extrabold text-white shadow-sm ring-2 ring-white/70 dark:ring-white/10">
                 {initials || <UserRound size={19} />}
+              </span>
+            )}
+            {settingsPending > 0 && !profilePhoto && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
+                {settingsPending}
               </span>
             )}
           </button>
@@ -141,10 +230,10 @@ export default function Header({ className = "", title = "", backPath = "" }) {
               </p>
             </div>
             {[
-              ["Profile", paths.profile, UserRound],
-              ["Settings", paths.settings, Settings],
-              ["Inbox", paths.inbox, Inbox],
-            ].map(([label, href, Icon]) => (
+              ["Profile", paths.profile, UserRound, 0],
+              ["Settings", paths.settings, Settings, settingsPending],
+              ["Inbox", paths.inbox, Inbox, unreadCount],
+            ].map(([label, href, Icon, badge]) => (
               <button
                 key={label}
                 type="button"
@@ -156,7 +245,12 @@ export default function Header({ className = "", title = "", backPath = "" }) {
                 className="profile-menu-item mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition"
               >
                 <Icon size={17} strokeWidth={1.9} />
-                {label}
+                <span className="flex-1">{label}</span>
+                {badge > 0 && (
+                  <span className="flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-extrabold text-white">
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                )}
               </button>
             ))}
             <div className="profile-menu-divider mt-1 border-t pt-1">
@@ -165,6 +259,76 @@ export default function Header({ className = "", title = "", backPath = "" }) {
           </div>,
           document.body,
         )}
+
+      <Modal
+        isOpen={photoPromptOpen}
+        onClose={() => {
+          markPhotoPromptSeen();
+          setPhotoPromptOpen(false);
+        }}
+        title="Set up your profile photo"
+      >
+        <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+          Choose an avatar or upload a picture so the community can recognize you.
+        </p>
+        {photoError && (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200"
+          >
+            {photoError}
+          </p>
+        )}
+        <div className="mt-4 grid grid-cols-4 gap-2.5">
+          {profileAvatars.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              disabled={photoSaving}
+              onClick={() => void savePhoto(`avatar:${id}`)}
+              className="rounded-2xl border border-slate-200 p-2 text-center transition hover:border-indigo-400 disabled:opacity-50 dark:border-white/10"
+              aria-label={`Use ${label} avatar`}
+            >
+              <img
+                src={getProfilePhotoSource(`avatar:${id}`)}
+                alt=""
+                className="mx-auto h-12 w-12 rounded-full"
+              />
+              <span className="mt-1 block text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                {label}
+              </span>
+            </button>
+          ))}
+        </div>
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handlePhotoUpload}
+          className="hidden"
+        />
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            disabled={photoSaving}
+            onClick={() => photoInputRef.current?.click()}
+            className="h-11 flex-1 rounded-full bg-indigo-700 text-sm font-bold text-white transition hover:bg-indigo-800 disabled:opacity-50"
+          >
+            {photoSaving ? "Saving..." : "Upload a picture"}
+          </button>
+          <button
+            type="button"
+            disabled={photoSaving}
+            onClick={() => {
+              markPhotoPromptSeen();
+              setPhotoPromptOpen(false);
+            }}
+            className="h-11 flex-1 rounded-full border border-slate-200 text-sm font-bold text-slate-700 disabled:opacity-50 dark:border-white/10 dark:text-slate-200"
+          >
+            Maybe later
+          </button>
+        </div>
+      </Modal>
     </>
   );
 }

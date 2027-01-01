@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import {
   changeUserRole,
   changeUserStatus,
+  deleteUserByAdmin,
   listAdminUsers,
   listAuditLogs,
   resetUserPasswordByAdmin,
@@ -100,6 +101,29 @@ export async function postAdminUserPasswordReset(request, response) {
     data: { changed: true },
     message: "Password reset successfully.",
   });
+}
+
+export async function deleteAdminUser(request, response) {
+  const userId = String(request.params.userId || "");
+  if (!/^\d+$/.test(userId)) {
+    return response.status(400).json({ error: "A valid user ID is required." });
+  }
+  const result = await deleteUserByAdmin(request.user.id, userId);
+  if (result.forbidden) {
+    return response.status(403).json({ error: "Super administrator access required." });
+  }
+  if (result.selfChange) {
+    return response.status(400).json({ error: "You cannot delete your own account here." });
+  }
+  if (result.notFound) {
+    return response.status(404).json({ error: "Active user not found." });
+  }
+  if (result.lastSuperadmin) {
+    return response.status(409).json({
+      error: "At least one active super administrator account must remain.",
+    });
+  }
+  return response.status(200).json({ data: { deleted: true } });
 }
 
 export async function getAdminAuditLogs(request, response) {

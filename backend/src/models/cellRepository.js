@@ -40,7 +40,7 @@ export async function ensureCellForUser(userId) {
 
 export async function listCellMembers(cellId) {
   const [rows] = await pool.execute(
-    `SELECT u.id, u.full_name, l.position
+    `SELECT u.id, u.full_name, u.phone, l.position
      FROM users u
      LEFT JOIN cell_leaders l ON l.user_id = u.id AND l.cell_id = ?
      JOIN cells c ON c.id = ?
@@ -56,6 +56,7 @@ export async function listCellMembers(cellId) {
     return {
       id: String(row.id),
       fullName: row.full_name,
+      phone: row.phone || null,
       department: departments.join(", ") || null,
       departments,
       position: row.position || null,

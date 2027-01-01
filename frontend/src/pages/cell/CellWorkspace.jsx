@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, CalendarDays, MessageCircle, Plus, Send, Users, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, MessageCircle, Phone, Plus, Send, Users, Wallet } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import Header from "../../components/Header.jsx";
@@ -25,6 +25,14 @@ const roleBasePaths = {
   superadmin: "/superadmin",
   "program-coordinator": "/program-coordinator",
   secretary: "/secretary",
+  "vice-secretary": "/vice-secretary",
+  treasurer: "/treasurer",
+  chair: "/chair",
+  "vice-chair": "/vice-chair",
+  "cell-director": "/cell-director",
+  "media-director": "/media-director",
+  "chief-usher": "/chief-usher",
+  "prayer-director": "/prayer-director",
 };
 
 const tabs = [
@@ -91,6 +99,7 @@ export default function CellWorkspace() {
   const [openComments, setOpenComments] = useState({});
   const [comments, setComments] = useState({});
   const [commentDrafts, setCommentDrafts] = useState({});
+  const [contactMemberId, setContactMemberId] = useState("");
 
   const loadCell = useCallback(async () => {
     try {
@@ -514,15 +523,57 @@ export default function CellWorkspace() {
                   <h2 className="text-lg font-extrabold">Your cell</h2>
                   <p className="mt-1 text-sm text-slate-400">Meet the people in your cell and its leadership team.</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {cell.members.map((member) => (
-                      <article key={member.id} className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
-                        <div className="min-w-0">
-                          <p className="truncate font-bold text-white">{member.fullName}</p>
-                          {formatDepartments(member) && <p className="mt-0.5 truncate text-xs text-slate-400">{formatDepartments(member)}</p>}
-                        </div>
-                        {member.position && <span className="rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-200">{cellOfficeLabels[member.position] || member.position}</span>}
-                      </article>
-                    ))}
+                    {cell.members.map((member) => {
+                      const cleanPhone = String(member.phone || "").replace(/[^\d+]/g, "");
+                      const whatsappPhone = cleanPhone.replace(/^\+/, "");
+                      const contactOpen = contactMemberId === member.id;
+                      return (
+                        <article key={member.id} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate font-bold text-white">{member.fullName}</p>
+                              {formatDepartments(member) && <p className="mt-0.5 truncate text-xs text-slate-400">{formatDepartments(member)}</p>}
+                              {member.phone && (
+                                <button
+                                  type="button"
+                                  onClick={() => setContactMemberId(contactOpen ? "" : member.id)}
+                                  aria-expanded={contactOpen}
+                                  className="mt-3 inline-flex items-center gap-2 rounded-full border border-indigo-300/20 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold text-indigo-100 transition hover:bg-indigo-500/20"
+                                >
+                                  <Phone size={14} />
+                                  {member.phone}
+                                </button>
+                              )}
+                            </div>
+                            {member.position && <span className="shrink-0 rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-200">{cellOfficeLabels[member.position] || member.position}</span>}
+                          </div>
+                          {contactOpen && cleanPhone && (
+                            <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                              <a
+                                href={`tel:${cleanPhone}`}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+                              >
+                                <Phone size={14} /> Call
+                              </a>
+                              <a
+                                href={`sms:${cleanPhone}`}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/10"
+                              >
+                                <MessageCircle size={14} /> SMS
+                              </a>
+                              <a
+                                href={`https://wa.me/${whatsappPhone}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/20"
+                              >
+                                <MessageCircle size={14} /> WhatsApp
+                              </a>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
                   </div>
                 </section>
               )}

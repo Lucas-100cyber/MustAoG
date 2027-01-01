@@ -285,170 +285,160 @@ export async function updateActiveUser(id, updates) {
   return findActiveUserById(id);
 }
 
+export async function anonymizeUserWithConnection(connection, id) {
+  const [users] = await connection.execute(
+    "SELECT id FROM users WHERE id = ? AND status = 'active' FOR UPDATE",
+    [id],
+  );
+  if (users.length === 0) return false;
+
+  const deletedUserId = `deleted-${id}`;
+  await connection.execute("DELETE FROM cell_leaders WHERE user_id = ?", [id]);
+  await connection.execute("DELETE FROM department_leaders WHERE user_id = ?", [id]);
+  await connection.execute("DELETE FROM department_offices WHERE user_id = ?", [id]);
+  await connection.execute(
+    "UPDATE department_offices SET assigned_by = NULL WHERE assigned_by = ?",
+    [id],
+  );
+  await connection.execute(
+    "UPDATE feedback_reports SET user_id = NULL WHERE user_id = ?",
+    [id],
+  );
+  await connection.execute(
+    `UPDATE feedback_reports
+     SET resolved_by = NULL, resolved_at = NULL
+     WHERE resolved_by = ?`,
+    [id],
+  );
+  await connection.execute("DELETE FROM game_room_members WHERE user_id = ?", [id]);
+  await connection.execute(
+    "UPDATE game_rooms SET created_by = NULL WHERE created_by = ?",
+    [id],
+  );
+  await connection.execute(
+    "DELETE FROM password_reset_tokens WHERE user_id = ?",
+    [id],
+  );
+  await connection.execute(
+    "DELETE FROM community_chat_reads WHERE user_id = ?",
+    [id],
+  );
+  await connection.execute(
+    "DELETE FROM community_chat_reports WHERE reporter_id = ?",
+    [id],
+  );
+  await connection.execute(
+    "DELETE FROM member_personal_records WHERE user_id = ?",
+    [id],
+  );
+  await connection.execute("DELETE FROM role_records WHERE user_id = ?", [id]);
+  await connection.execute("DELETE FROM push_subscriptions WHERE user_id = ?", [id]);
+  await connection.execute("DELETE FROM member_activity_days WHERE user_id = ?", [id]);
+  await connection.execute(
+    "DELETE FROM community_chat_messages WHERE author_id = ?",
+    [id],
+  );
+  await connection.execute("DELETE FROM user_departments WHERE user_id = ?", [id]);
+  await connection.execute("DELETE FROM service_likes WHERE user_id = ?", [String(id)]);
+  await connection.execute(
+    "DELETE FROM birthday_record_likes WHERE user_id = ?",
+    [String(id)],
+  );
+  await connection.execute("DELETE FROM birthday_post_likes WHERE user_id = ?", [id]);
+  await connection.execute(
+    "DELETE FROM service_registrations WHERE member_id = ?",
+    [String(id)],
+  );
+  await connection.execute(
+    `UPDATE service_registrations
+     SET convener_id = ?, convener_name = 'Deleted member'
+     WHERE convener_id = ?`,
+    [deletedUserId, String(id)],
+  );
+  await connection.execute("DELETE FROM service_comments WHERE user_id = ?", [String(id)]);
+  await connection.execute(
+    "DELETE FROM birthday_record_comments WHERE user_id = ?",
+    [String(id)],
+  );
+  await connection.execute("DELETE FROM birthday_post_comments WHERE user_id = ?", [id]);
+  await connection.execute("DELETE FROM cell_post_comments WHERE author_id = ?", [id]);
+  await connection.execute(
+    `DELETE comments
+     FROM birthday_post_comments comments
+     JOIN birthday_posts posts ON posts.id = comments.post_id
+     WHERE posts.user_id = ?`,
+    [id],
+  );
+  await connection.execute(
+    `DELETE likes
+     FROM birthday_post_likes likes
+     JOIN birthday_posts posts ON posts.id = likes.post_id
+     WHERE posts.user_id = ?`,
+    [id],
+  );
+  await connection.execute(
+    `DELETE FROM birthday_push_jobs
+     WHERE recipient_user_id = ?
+        OR event_key IN (
+          SELECT CONCAT('birthday-post:', id)
+          FROM birthday_posts
+          WHERE user_id = ?
+        )`,
+    [id, id],
+  );
+  await connection.execute("DELETE FROM birthday_posts WHERE user_id = ?", [id]);
+  await connection.execute(
+    `DELETE FROM role_records
+     WHERE section = 'birthdays'
+       AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.memberId')) = ?`,
+    [String(id)],
+  );
+  await connection.execute(
+    `UPDATE church_leadership_history
+     SET member_name = 'Deleted member',
+         member_email = CONCAT('deleted+', ?, '@deleted.mustag.invalid')
+     WHERE user_id = ?`,
+    [String(id), id],
+  );
+  await connection.execute(
+    `UPDATE church_leadership_history
+     SET changed_by_name = 'Deleted member'
+     WHERE changed_by_user_id = ?`,
+    [id],
+  );
+  await connection.execute(
+    `UPDATE users
+     SET full_name = 'Deleted member',
+         email = CONCAT('deleted+', id, '@deleted.mustag.invalid'),
+         phone = NULL,
+         student_id = NULL,
+         department = NULL,
+         programme = NULL,
+         year_of_study = NULL,
+         cell_group = NULL,
+         date_of_birth = NULL,
+         profile_photo = NULL,
+         birthday_photo = NULL,
+         birthday_caption = NULL,
+         birthday_content_updated_at = NULL,
+         password_hash = '!account-deleted!',
+         role = 'member',
+         status = 'disabled'
+     WHERE id = ? AND status = 'active'`,
+    [id],
+  );
+  return true;
+}
+
 export async function anonymizeActiveUser(id) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    const [users] = await connection.execute(
-      "SELECT id FROM users WHERE id = ? AND status = 'active' FOR UPDATE",
-      [id],
-    );
-    if (users.length === 0) {
+    const anonymized = await anonymizeUserWithConnection(connection, id);
+    if (!anonymized) {
       await connection.rollback();
       return false;
     }
-
-    const deletedUserId = `deleted-${id}`;
-    await connection.execute(
-      "DELETE FROM cell_leaders WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM department_leaders WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM password_reset_tokens WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM community_chat_reads WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM community_chat_reports WHERE reporter_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM member_personal_records WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM role_records WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM push_subscriptions WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM member_activity_days WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM community_chat_messages WHERE author_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM user_departments WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM service_likes WHERE user_id = ?",
-      [String(id)],
-    );
-    await connection.execute(
-      "DELETE FROM birthday_record_likes WHERE user_id = ?",
-      [String(id)],
-    );
-    await connection.execute(
-      "DELETE FROM birthday_post_likes WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM service_registrations WHERE member_id = ?",
-      [String(id)],
-    );
-    await connection.execute(
-      `UPDATE service_registrations
-       SET convener_id = ?, convener_name = 'Deleted member'
-       WHERE convener_id = ?`,
-      [deletedUserId, String(id)],
-    );
-    await connection.execute(
-      "DELETE FROM service_comments WHERE user_id = ?",
-      [String(id)],
-    );
-    await connection.execute(
-      "DELETE FROM birthday_record_comments WHERE user_id = ?",
-      [String(id)],
-    );
-    await connection.execute(
-      "DELETE FROM birthday_post_comments WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      "DELETE FROM cell_post_comments WHERE author_id = ?",
-      [id],
-    );
-    await connection.execute(
-      `DELETE comments
-       FROM birthday_post_comments comments
-       JOIN birthday_posts posts ON posts.id = comments.post_id
-       WHERE posts.user_id = ?`,
-      [id],
-    );
-    await connection.execute(
-      `DELETE likes
-       FROM birthday_post_likes likes
-       JOIN birthday_posts posts ON posts.id = likes.post_id
-       WHERE posts.user_id = ?`,
-      [id],
-    );
-    await connection.execute(
-      `DELETE FROM birthday_push_jobs
-       WHERE recipient_user_id = ?
-          OR event_key IN (
-            SELECT CONCAT('birthday-post:', id)
-            FROM birthday_posts
-            WHERE user_id = ?
-          )`,
-      [id, id],
-    );
-    await connection.execute(
-      "DELETE FROM birthday_posts WHERE user_id = ?",
-      [id],
-    );
-    await connection.execute(
-      `DELETE FROM role_records
-       WHERE section = 'birthdays'
-         AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.memberId')) = ?`,
-      [String(id)],
-    );
-    await connection.execute(
-      `UPDATE church_leadership_history
-       SET member_name = 'Deleted member',
-           member_email = CONCAT('deleted+', ?, '@deleted.mustag.invalid')
-       WHERE user_id = ?`,
-      [String(id), id],
-    );
-    await connection.execute(
-      `UPDATE church_leadership_history
-       SET changed_by_name = 'Deleted member'
-       WHERE changed_by_user_id = ?`,
-      [id],
-    );
-    await connection.execute(
-      `UPDATE users
-       SET full_name = 'Deleted member',
-           email = CONCAT('deleted+', id, '@deleted.mustag.invalid'),
-           phone = NULL,
-           student_id = NULL,
-           department = NULL,
-           programme = NULL,
-           year_of_study = NULL,
-           cell_group = NULL,
-           date_of_birth = NULL,
-           profile_photo = NULL,
-           birthday_photo = NULL,
-           birthday_caption = NULL,
-           birthday_content_updated_at = NULL,
-           password_hash = '!account-deleted!',
-           role = 'member',
-           status = 'disabled'
-       WHERE id = ? AND status = 'active'`,
-      [id],
-    );
     await connection.commit();
     return true;
   } catch (error) {
