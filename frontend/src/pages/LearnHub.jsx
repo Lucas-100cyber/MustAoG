@@ -31,7 +31,16 @@ import useAuth from "../context/useAuth.js";
 import BibleQuizGame from "../components/BibleQuizGame.jsx";
 import RapidRecognitionGame from "../components/RapidRecognitionGame.jsx";
 import FlashCardGame from "../components/FlashCardGame.jsx";
-import { getPersonalData, savePersonalData } from "../lib/authApi.js";
+import {
+  createGameRoom,
+  getGameCells,
+  getGameMembers,
+  getGameRooms,
+  getPersonalData,
+  getPrayerPartner,
+  joinGameRoom,
+  savePersonalData,
+} from "../lib/authApi.js";
 
 const cardClass = "ui-card rounded-[26px] border p-5 sm:p-6";
 const buttonClass =
@@ -304,6 +313,21 @@ export default function LearnHub() {
   );
   const [storageError, setStorageError] = useState("");
   const [personalSyncStatus, setPersonalSyncStatus] = useState("loading");
+  const [gameRooms, setGameRooms] = useState([]);
+  const [gameMembers, setGameMembers] = useState([]);
+  const [gameCells, setGameCells] = useState([]);
+  const [gameRoomLoading, setGameRoomLoading] = useState(false);
+  const [gameRoomSaving, setGameRoomSaving] = useState(false);
+  const [gameRoomError, setGameRoomError] = useState("");
+  const [gameRoomForm, setGameRoomForm] = useState({
+    name: "",
+    gameType: "bible-quiz",
+    scope: "open",
+    opponentId: "",
+    cellId: "",
+  });
+  const [prayerPartner, setPrayerPartner] = useState(null);
+  const [prayerPartnerLoading, setPrayerPartnerLoading] = useState(false);
   const personalSyncReady = useRef(false);
   const personalSaveTimer = useRef(null);
   const verse = verses[dailyVerseIndex()];
@@ -328,6 +352,83 @@ export default function LearnHub() {
     0,
     Math.min(100, (recognitionTimeLeft / RECOGNITION_SECONDS) * 100),
   );
+
+  useEffect(() => {
+    if (activityMode !== "interactive-learning") return;
+    let active = true;
+    setGameRoomLoading(true);
+    const roomManagers = ["cell-admin", "cell-director", "church-admin", "superadmin"];
+    Promise.all([
+      getGameRooms(),
+      getGameMembers(),
+      roomManagers.includes(user?.role) ? getGameCells() : Promise.resolve([]),
+    ])
+      .then(([rooms, members, cells]) => {
+        if (!active) return;
+        setGameRooms(Array.isArray(rooms) ? rooms : []);
+        setGameMembers(Array.isArray(members) ? members : []);
+        setGameCells(Array.isArray(cells) ? cells : []);
+      })
+      .catch((loadError) => {
+        if (active) setGameRoomError(loadError.message || "Rooms could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setGameRoomLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activityMode, user?.role]);
+
+  const createCompetitionRoom = async (event) => {
+    event.preventDefault();
+    if (gameRoomSaving) return;
+    setGameRoomError("");
+    setGameRoomSaving(true);
+    try {
+      const room = await createGameRoom({
+        name: gameRoomForm.name,
+        gameType: gameRoomForm.gameType,
+        scope: gameRoomForm.scope,
+        opponentId: gameRoomForm.opponentId || null,
+        cellId: gameRoomForm.scope === "cell" ? gameRoomForm.cellId : null,
+      });
+      setGameRooms((current) => [room, ...current.filter((item) => item.id !== room.id)]);
+      setGameRoomForm((current) => ({
+        ...current,
+        name: "",
+        opponentId: "",
+        cellId: "",
+      }));
+    } catch (createError) {
+      setGameRoomError(createError.message || "The room could not be created.");
+    } finally {
+      setGameRoomSaving(false);
+    }
+  };
+
+  const enterCompetitionRoom = async (roomId) => {
+    setGameRoomError("");
+    try {
+      const room = await joinGameRoom(roomId);
+      setGameRooms((current) => [room, ...current.filter((item) => item.id !== room.id)]);
+    } catch (joinError) {
+      setGameRoomError(joinError.message || "The room could not be opened.");
+    }
+  };
+
+  const findPrayerPartner = async () => {
+    setPrayerPartnerLoading(true);
+    setGameRoomError("");
+    try {
+      setPrayerPartner(await getPrayerPartner());
+    } catch (partnerError) {
+      setPrayerPartner(null);
+      setGameRoomError(partnerError.message || "No active prayer partner is available.");
+    } finally {
+      setPrayerPartnerLoading(false);
+    }
+  };
   const scrambledPuzzle = useMemo(
     () => [...puzzleWords].sort((left, right) => right.localeCompare(left)),
     [],
@@ -570,7 +671,7 @@ export default function LearnHub() {
               </button>
             </div>
             {activityMode === "interactive-learning" && (
-              <section className={cardClass}>
+              <section className={`${cardClass} space-y-5`}>
                 <SectionHeading
                   title="Interactive learning"
                   subtitle="Choose an activity to launch its game mode"
@@ -597,6 +698,138 @@ export default function LearnHub() {
                       <span className="font-extrabold">{label}</span>
                     </button>
                   ))}
+                </div>
+                <div className="border-t border-slate-200 pt-5 dark:border-white/10">
+                  <SectionHeading
+                    title="Competition rooms"
+                    subtitle="Create a room or join an open room to compete with another member."
+                  />
+                  <form onSubmit={createCompetitionRoom} className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <input
+                      value={gameRoomForm.name}
+                      onChange={(event) =>
+                        setGameRoomForm((current) => ({ ...current, name: event.target.value }))
+                      }
+                      maxLength={120}
+                      required
+                      placeholder="Room name"
+                      className="ui-input px-4 py-3 text-sm"
+                    />
+                    <select
+                      value={gameRoomForm.gameType}
+                      onChange={(event) =>
+                        setGameRoomForm((current) => ({ ...current, gameType: event.target.value }))
+                      }
+                      className="ui-input ui-select px-4 py-3 text-sm"
+                    >
+                      <option value="bible-quiz">Bible quiz</option>
+                      <option value="rapid-recognition">Rapid recognition</option>
+                      <option value="flashcards">Flashcards</option>
+                      <option value="general">General</option>
+                    </select>
+                    {["cell-admin", "cell-director", "church-admin", "superadmin"].includes(
+                      user?.role,
+                    ) && (
+                      <>
+                        <select
+                          value={gameRoomForm.scope}
+                          onChange={(event) =>
+                            setGameRoomForm((current) => ({
+                              ...current,
+                              scope: event.target.value,
+                              cellId: "",
+                            }))
+                          }
+                          className="ui-input ui-select px-4 py-3 text-sm"
+                        >
+                          <option value="open">Open room</option>
+                          <option value="cell">Cell room</option>
+                        </select>
+                        {gameRoomForm.scope === "cell" && (
+                          <select
+                            value={gameRoomForm.cellId}
+                            onChange={(event) =>
+                              setGameRoomForm((current) => ({
+                                ...current,
+                                cellId: event.target.value,
+                              }))
+                            }
+                            required
+                            className="ui-input ui-select px-4 py-3 text-sm"
+                          >
+                            <option value="">Choose a cell</option>
+                            {gameCells.map((cell) => (
+                              <option key={cell.id} value={cell.id}>
+                                {cell.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </>
+                    )}
+                    <select
+                      value={gameRoomForm.opponentId}
+                      onChange={(event) =>
+                        setGameRoomForm((current) => ({ ...current, opponentId: event.target.value }))
+                      }
+                      className="ui-input ui-select px-4 py-3 text-sm"
+                    >
+                      <option value="">Open room (any active member)</option>
+                      {gameMembers
+                        .filter((member) => String(member.id) !== String(user?.id))
+                        .map((member) => (
+                          <option key={member.id} value={member.id}>
+                            Invite {member.fullName}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="submit"
+                      disabled={gameRoomSaving}
+                      className="h-12 rounded-full bg-indigo-700 px-5 text-sm font-extrabold text-white disabled:opacity-50"
+                    >
+                      {gameRoomSaving ? "Creating..." : "Create room"}
+                    </button>
+                  </form>
+                  {gameRoomError && (
+                    <p role="alert" className="mt-3 text-sm font-semibold text-rose-600 dark:text-rose-300">
+                      {gameRoomError}
+                    </p>
+                  )}
+                  <div className="mt-4 space-y-2">
+                    {gameRoomLoading ? (
+                      <p className="text-sm text-slate-500">Loading rooms...</p>
+                    ) : gameRooms.length === 0 ? (
+                      <p className="text-sm text-slate-500">No open rooms yet.</p>
+                    ) : (
+                      gameRooms.map((room) => (
+                        <div
+                          key={room.id}
+                          className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 p-3 dark:border-white/10"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-bold">{room.name}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {room.gameType.replace(/-/g, " ")} · {room.scope}
+                              {room.cellName ? ` · ${room.cellName}` : ""}
+                            </p>
+                          </div>
+                          {room.inviteCode && (
+                            <code className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold dark:bg-white/10">
+                              {room.inviteCode}
+                            </code>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void enterCompetitionRoom(room.id)}
+                            className={secondaryButtonClass}
+                          >
+                            Join room
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
               </section>
             )}
@@ -678,7 +911,7 @@ export default function LearnHub() {
               </section>
             )}
             {activityMode === "prayer-warrior" && (
-              <section className={cardClass}>
+              <section className={`${cardClass} space-y-5`}>
                 <SectionHeading title="Prayer warrior" subtitle="Keep prayer requests and mark them as prayed." />
                 <form onSubmit={addPrayerRequest} className="mt-4 flex gap-2">
                   <input value={prayerDraft} onChange={(event) => setPrayerDraft(event.target.value)} placeholder="Add a prayer request" className="ui-input min-w-0 flex-1 px-4 py-3" />
@@ -690,6 +923,30 @@ export default function LearnHub() {
                       {item.prayed ? "✓ " : ""}{item.body}
                     </button>
                   ))}
+                </div>
+                <div className="border-t border-slate-200 pt-5 dark:border-white/10">
+                  <SectionHeading
+                    title="Pray with another member"
+                    subtitle="Get matched with a random active member for shared prayer."
+                  />
+                  {prayerPartner && (
+                    <div className="mt-4 rounded-2xl bg-indigo-50 px-4 py-3 text-sm dark:bg-indigo-950/40">
+                      <p className="font-extrabold">{prayerPartner.fullName}</p>
+                      {prayerPartner.cellGroup && (
+                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                          {prayerPartner.cellGroup}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void findPrayerPartner()}
+                    disabled={prayerPartnerLoading}
+                    className={`${buttonClass} mt-4`}
+                  >
+                    {prayerPartnerLoading ? "Finding..." : "Find random prayer partner"}
+                  </button>
                 </div>
               </section>
             )}
