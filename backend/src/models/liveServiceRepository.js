@@ -150,6 +150,14 @@ export async function updateLiveServiceSchedule(id, scheduledFor, description) {
   return findLiveServiceById(id);
 }
 
+export async function updateLiveServiceSemester(id, semester) {
+  await pool.execute(
+    "UPDATE live_services SET semester = ? WHERE id = ?",
+    [semester, id],
+  );
+  return findLiveServiceById(id);
+}
+
 export async function setLiveServiceBreak(id, onBreak, breakEndsAt = null) {
   await pool.execute(
     `UPDATE live_services
@@ -196,7 +204,36 @@ export async function expireOldLiveServices() {
      WHERE status IN ('scheduled', 'live', 'break')
        AND scheduled_for < UTC_TIMESTAMP() - INTERVAL 5 DAY`,
   );
-  return result.affectedRows;
+  const [expiredAudits] = await pool.execute(
+    `SELECT live_service_id
+     FROM live_service_audit
+     WHERE scheduled_for < UTC_TIMESTAMP() - INTERVAL 5 DAY`,
+  );
+  if (expiredAudits.length > 0) {
+    await pool.execute(
+      `UPDATE live_service_audit
+       SET status = 'ended'
+       WHERE live_service_id IN (${expiredAudits.map(() => "?").join(",")})`,
+      expiredAudits.map((row) => row.live_service_id),
+    );
+  }
+  const [liveIds] = await pool.execute(
+    `SELECT id FROM live_services
+     WHERE status = 'ended'
+       AND ended_at <= UTC_TIMESTAMP() - INTERVAL 5 DAY`,
+  );
+  if (liveIds.length > 0) {
+    await pool.execute(
+      `DELETE FROM live_services
+       WHERE id IN (${liveIds.map(() => "?").join(",")})
+         AND status = 'ended'`,
+      liveIds.map((row) => row.id),
+    );
+  }
+  if (result.affectedRows > 0) {
+    return liveIds.map((row) => String(row.id));
+  }
+  return [];
 }
 
 export async function endLiveService(id) {
@@ -281,6 +318,7 @@ function mapLiveService(row) {
     createdByName: row.created_by_name,
     facilitatorId: String(row.facilitator_id),
     facilitatorName: row.facilitator_name,
+    semester: row.semester,
     status: row.status,
     breakEndsAt: row.break_ends_at,
     startedAt: row.started_at,

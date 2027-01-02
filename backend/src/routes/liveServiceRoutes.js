@@ -4,6 +4,7 @@ import {
   endLiveServiceRoom,
   getLiveServiceAccess,
   getLiveServiceInteraction,
+  getLiveServiceAudits,
   getLiveServices,
   openLiveServiceRoom,
   patchLiveServiceFacilitator,
@@ -23,6 +24,7 @@ const liveServiceRoutes = Router();
 
 liveServiceRoutes.use(authenticate);
 liveServiceRoutes.get("/", getLiveServices);
+liveServiceRoutes.get("/audit", getLiveServiceAudits);
 liveServiceRoutes.post("/", postLiveService);
 liveServiceRoutes.patch("/:liveServiceId/facilitator", patchLiveServiceFacilitator);
 liveServiceRoutes.patch("/:liveServiceId/schedule", patchLiveServiceSchedule);

@@ -751,6 +751,10 @@ export function getLiveServices() {
   return request("/live-services");
 }
 
+export function getLiveServiceAudits(limit = 100) {
+  return request(`/live-services/audit?limit=${encodeURIComponent(limit)}`);
+}
+
 export function createLiveService(details) {
   return request("/live-services", {
     method: "POST",

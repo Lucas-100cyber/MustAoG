@@ -62,6 +62,26 @@ function mapRecord(row) {
   };
 }
 
+export async function backfillServiceSemesterLogs() {
+  const [activeSemesters] = await pool.execute(
+    "SELECT name FROM academic_semesters WHERE is_active = TRUE LIMIT 1",
+  );
+  const activeSemester = activeSemesters[0]?.name || "Unassigned";
+  await pool.execute(
+    `UPDATE service_semester_logs
+     SET semester = ?
+     WHERE semester = 'Unassigned'`,
+    [activeSemester],
+  );
+  await pool.execute(
+    `UPDATE service_semester_logs logs
+     JOIN live_services live ON live.service_record_id = logs.service_id
+     SET logs.semester = COALESCE(live.semester, ?)`,
+    [activeSemester],
+  );
+  return activeSemester;
+}
+
 export async function listRecords(section, role, userId = null) {
   const isPublicSection = ["announcements", "birthdays", "services"].includes(
     section,

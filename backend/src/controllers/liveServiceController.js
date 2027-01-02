@@ -12,6 +12,7 @@ import {
   addLiveServiceComment,
   createLiveService,
   endLiveService,
+  expireOldLiveServices,
   findLiveServiceById,
   listLiveServiceComments,
   listLiveServiceHands,
@@ -26,6 +27,7 @@ import {
   updateLiveServiceFacilitator,
   updateLiveServiceRecord,
   updateLiveServiceSchedule,
+  updateLiveServiceSemester,
   setLiveServiceBreak,
   disableLiveService,
   enableLiveService,
@@ -37,6 +39,10 @@ import {
   deleteRecord,
 } from "../models/recordRepository.js";
 import { checkInMemberToLiveService } from "../models/memberActivityRepository.js";
+import { upsertLiveServiceAudit } from "../models/liveServiceAuditRepository.js";
+import { listLiveServiceAudits } from "../models/liveServiceAuditRepository.js";
+import { getActiveAcademicSemester } from "../models/communityRepository.js";
+import { backfillServiceSemesterLogs } from "../models/recordRepository.js";
 
 const creators = new Set([
   roles.SECRETARY,
@@ -62,11 +68,27 @@ function canManageLiveService(user, liveService) {
 }
 
 export async function getLiveServices(request, response) {
+  await expireOldLiveServices();
+  const activeSemester = await getActiveAcademicSemester();
+  if (activeSemester) {
+    await backfillServiceSemesterLogs();
+  }
   return response.status(200).json({
     data: {
       sessions: await listLiveServices(),
       liveKitConfigured: Boolean(liveKitConfiguration()),
     },
+  });
+}
+
+export async function getLiveServiceAudits(request, response) {
+  if (!creators.has(request.user.role)) {
+    return response.status(403).json({
+      error: "Live service audit access required.",
+    });
+  }
+  return response.status(200).json({
+    data: await listLiveServiceAudits(request.query.limit),
   });
 }
 
@@ -110,6 +132,12 @@ export async function postLiveService(request, response) {
   if (!facilitator) {
     return response.status(404).json({ error: "Facilitator not found." });
   }
+  const activeSemester = await getActiveAcademicSemester();
+  if (!activeSemester) {
+    return response.status(409).json({
+      error: "Set an active semester before creating a live service.",
+    });
+  }
   const roomName = `mustag-service-${crypto.randomUUID()}`;
   const liveService = await createLiveService({
     serviceRecordId,
@@ -120,6 +148,7 @@ export async function postLiveService(request, response) {
     createdBy: request.user.id,
     facilitatorId,
   });
+  await updateLiveServiceSemester(liveService.id, activeSemester.name);
   const serviceRecord = await createRecord(
     "services",
     request.user.role,
@@ -130,6 +159,7 @@ export async function postLiveService(request, response) {
       time: scheduledFor.slice(11, 16),
       convenerId: String(facilitatorId),
       convenerName: facilitator.fullName,
+      semester: activeSemester.name,
       liveServiceId: liveService.id,
       isLiveService: true,
       liveStatus: "scheduled",
@@ -250,9 +280,9 @@ export async function openLiveServiceRoom(request, response) {
       throw createError;
     }
   });
-  return response.status(200).json({
-    data: await openLiveService(liveService.id),
-  });
+  const opened = await openLiveService(liveService.id);
+  await upsertLiveServiceAudit(opened);
+  return response.status(200).json({ data: opened });
 }
 
 export async function endLiveServiceRoom(request, response) {
@@ -292,6 +322,7 @@ export async function endLiveServiceRoom(request, response) {
       request.user.id,
     );
   }
+  await upsertLiveServiceAudit(ended);
   return response.status(200).json({ data: ended });
 }
 
@@ -307,6 +338,9 @@ export async function getLiveServiceAccess(request, response) {
   }
   const facilitator = String(liveService.facilitatorId) === String(request.user.id);
   await markLiveServiceParticipantJoined(liveService.id, request.user.id);
+  await upsertLiveServiceAudit(
+    await findLiveServiceById(liveService.id),
+  );
   if (liveService.serviceRecordId) {
     await checkInMemberToLiveService(
       String(request.user.id),
@@ -386,6 +420,7 @@ export async function postLiveServiceLeave(request, response) {
   const liveService = await findLiveServiceById(request.params.liveServiceId);
   if (!liveService) return response.status(404).json({ error: "Live service not found." });
   await markLiveServiceParticipantLeft(liveService.id, request.user.id);
+  await upsertLiveServiceAudit(await findLiveServiceById(liveService.id));
   return response.status(200).json({ data: { left: true } });
 }
 

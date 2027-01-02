@@ -25,6 +25,7 @@ import {
   getLiveServiceAccess,
   getLiveServiceInteractions,
   getLiveServices,
+  getLiveServiceAudits,
   getGameMembers,
   leaveLiveService,
   allowLiveServiceScreenShare,
@@ -74,6 +75,7 @@ export default function LiveServices() {
   const wakeLockRef = useRef(null);
   const breakPromptRef = useRef("");
   const [sessions, setSessions] = useState([]);
+  const [audits, setAudits] = useState([]);
   const [configured, setConfigured] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -143,6 +145,13 @@ export default function LiveServices() {
     const timer = window.setInterval(() => void loadSessions(), 5000);
     return () => window.clearInterval(timer);
   }, [loadSessions]);
+
+  useEffect(() => {
+    if (!creators.has(user?.role)) return;
+    getLiveServiceAudits()
+      .then((items) => setAudits(Array.isArray(items) ? items : []))
+      .catch(() => {});
+  }, [user?.role]);
 
   useEffect(() => {
     if (!creators.has(user?.role)) return;
@@ -801,6 +810,44 @@ export default function LiveServices() {
                 </button>
               </div>
             </form>
+          )}
+
+          {canCreate && audits.length > 0 && (
+            <section className="ui-card rounded-[24px] border p-5">
+              <h2 className="font-extrabold">Live service audit log</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Facilitator, scheduled/start/end times, and participant joins.
+              </p>
+              <div className="mt-4 space-y-3">
+                {audits.slice(0, 20).map((audit) => (
+                  <article
+                    key={audit.id}
+                    className="rounded-2xl border border-slate-200 p-4 dark:border-white/10"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-extrabold">{audit.title}</p>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          Facilitator: {audit.facilitatorName}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold dark:bg-white/10">
+                        {audit.status}
+                      </span>
+                    </div>
+                    <div className="mt-3 grid gap-2 text-xs text-slate-600 sm:grid-cols-2 dark:text-slate-300">
+                      <p>Scheduled: {formatScheduledFor(audit.scheduledFor)}</p>
+                      <p>Started: {formatScheduledFor(audit.startedAt)}</p>
+                      <p>Ended: {formatScheduledFor(audit.endedAt)}</p>
+                      <p>
+                        Participants: {audit.uniqueParticipantCount} unique ·{" "}
+                        {audit.participantCount} join records
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
           )}
 
           <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
